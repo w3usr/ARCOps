@@ -5833,4 +5833,4 @@ carries the actual running model ID.
 - **Sections/Files Affected**: templates/help/creating.html, publishing.html, on-the-day.html (new); templates/help/index.html (the Running an event list); config/urls.py (HELP_TOPICS).
 - **Nature of Contribution**: Draft. Each step's wording read from the step templates, views and services it describes (Manage's steps and what holds Publish back, the captains panel, the slot dialog, the warnings and late-arrival notices); three claims corrected against the code before saving. tools/check.sh: all clear except the three Firefox tests, Firefox not being installed on this machine (CI runs it). The labels the pages name checked on a published test event by the acceptance script T54 in the club's private repository.
 - **Human Review Status**: Pending review
-- **Git Hash**:
+- **Git Hash**: 29a109e
