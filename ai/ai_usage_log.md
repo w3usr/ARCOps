@@ -5825,4 +5825,4 @@ carries the actual running model ID.
 - **Sections/Files Affected**: templates/help/_topic.html, account.html, license.html, station.html, slots.html, guardians.html, mail.html (new); templates/help/index.html (the Using ARCOps list); config/urls.py (HELP_TOPICS and their routes); apps/ops/tests/test_shell.py (every help page has a route, opens signed out and is on the index; every topic the index lists opens); tools/a11y/test_axe.py (every help page in the signed-out sweep); tools/a11y/test_page_snapshot.py (/help/ signed out).
 - **Nature of Contribution**: Draft and code generation. Each step's wording was read from the templates and views it names; the passkey page's labels from the page rendered locally. tools/check.sh: all clear except the three Firefox tests, Firefox not being installed on this machine (CI runs it). Not yet walked on the development server.
 - **Human Review Status**: Pending review
-- **Git Hash**:
+- **Git Hash**: 68524d9
