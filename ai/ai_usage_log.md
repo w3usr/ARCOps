@@ -5753,4 +5753,4 @@ carries the actual running model ID.
 - **Sections/Files Affected**: apps/accounts/views_members.py, templates/accounts/member_edit.html (the review and waiver controls, checked and drawn only for those who may use them); apps/accounts/views_entry.py, apps/accounts/entry.py (verification sign-in, archived accounts); apps/comms/announce.py (escaping); apps/ops/retention.py (the 30-day floor); apps/comms/services.py, apps/accounts/adapter.py (sent, failed, not sent; formataddr); docs/TECHNICAL_REQUIREMENTS.md (addendum A30); tests in apps/accounts/tests/test_entry_links.py, test_phase6.py, test_phase7.py, apps/comms/tests/test_announce.py, test_messages.py.
 - **Nature of Contribution**: Code generation and tests (the self-review test was run against the old view and failed there, as the others would); draft (A30). Full application suite passes (756); the accessibility sweep passes in Chromium and WebKit, Firefox left to CI.
 - **Human Review Status**: Pending review
-- **Git Hash**: [filled in after committing]
+- **Git Hash**: 5b97139
