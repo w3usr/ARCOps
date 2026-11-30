@@ -5777,4 +5777,4 @@ carries the actual running model ID.
 - **Sections/Files Affected**: config/settings/base.py (ACCOUNT_RATE_LIMITS); apps/accounts/tests/test_flows.py (a room on one address signs in after seven typos; a comment); docs/TECHNICAL_REQUIREMENTS.md (A31, A32); apps/ops/retention.py (a comment citing A32).
 - **Nature of Contribution**: Edit, a test, and draft (A31, A32). The new test fails on the old limit. Acceptance scenario T21's steps 3 and 5 were rewritten to match in the orchestration repository and pass locally.
 - **Human Review Status**: Pending review
-- **Git Hash**: [filled in after committing]
+- **Git Hash**: d1b176e
