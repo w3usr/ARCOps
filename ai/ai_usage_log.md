@@ -5849,4 +5849,4 @@ carries the actual running model ID.
 - **Sections/Files Affected**: apps/accounts/account.py (may_manage: a provisional account's edit page opens for a reader who may open member pages, not their own); templates/accounts/_account_form.html (Save only when the reader has a field to save); templates/help/bringing-in.html (reviewing needs the one capability again); apps/accounts/tests/test_entry_links.py (a level with only the directory and member pages reviews a provisional member, and gets no edit page for anyone else).
 - **Nature of Contribution**: Code generation and a test; the test fails on the previous code, at the missing edit link. tools/check.sh: all clear except the three Firefox tests, Firefox not being installed on this machine (CI runs it).
 - **Human Review Status**: Pending review
-- **Git Hash**:
+- **Git Hash**: 6a88310
