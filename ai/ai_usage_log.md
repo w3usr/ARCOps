@@ -5794,3 +5794,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Code generation, tests and draft (A33). Application suite passes (771). The acceptance scenarios T42 and T29, updated in the orchestration repository, pass locally.
 - **Human Review Status**: Pending review
 - **Git Hash**: 08b80a0
+
+## [2026-11-30 15:03 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: Reconciliation after the audit's fixes: functional addendum A50 records two promises the fixes changed (a slot that has ended takes no sign-up, a captain's included; a waitlist offer holds its seat for its window), decided by SK in asking for the findings fixed as filed.
+- **Sections/Files Affected**: docs/REQUIREMENTS.md (A50; the addendum's footer).
+- **Nature of Contribution**: Draft, from the code as built (apps/events/services/waitlist.py seats_open) and FR-55, FR-57, FR-58, FR-86 as written.
+- **Human Review Status**: Pending review
+- **Git Hash**: [filled in after committing]
