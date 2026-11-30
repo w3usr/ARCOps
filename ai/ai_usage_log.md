@@ -5770,3 +5770,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Code generation and tests. Measured in a test database: the slot page 108 queries for a two-hour or a day-long event (122 and 408 before); the members directory 49 for 10 members and 79 for 40 (91 and 241 before). Application suite and the accessibility sweep pass, Firefox left to CI.
 - **Human Review Status**: Pending review
 - **Git Hash**: d4d2d25
+
+## [2026-11-30 11:37 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: The per-address sign-in limits sized for a room behind one address (technical addendum A31, decided by SK): 60 failed sign-ins and 30 reset requests per address in 5 minutes, the per-account lock unchanged at 10. Job runs kept 90 days recorded as technical addendum A32 (decided by SK).
+- **Sections/Files Affected**: config/settings/base.py (ACCOUNT_RATE_LIMITS); apps/accounts/tests/test_flows.py (a room on one address signs in after seven typos; a comment); docs/TECHNICAL_REQUIREMENTS.md (A31, A32); apps/ops/retention.py (a comment citing A32).
+- **Nature of Contribution**: Edit, a test, and draft (A31, A32). The new test fails on the old limit. Acceptance scenario T21's steps 3 and 5 were rewritten to match in the orchestration repository and pass locally.
+- **Human Review Status**: Pending review
+- **Git Hash**: [filled in after committing]

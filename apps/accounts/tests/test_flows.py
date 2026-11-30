@@ -251,7 +251,7 @@ def test_ten_failed_sign_ins_lock_the_account_and_tell_its_owner_once():
     other = User.objects.create_user(
         "busy@example.org", "pw-Testing-123", groups=["member"], first_name="Bu", last_name="Sy"
     )
-    for _ in range(7):  # one address, five a window: it is stopped, and nobody is told
+    for _ in range(7):  # under the account's own limit: nobody is told
         c.post(
             "/accounts/login/",
             {"login": "busy@example.org", "password": "nope-nope-nope-1"},
@@ -735,3 +735,30 @@ def test_an_error_about_the_whole_form_is_a_problem_message():
     )
     assert re.search(r'<div class="msg error nonfield"><span class="lvl">Problem:</span> \S', body)
     assert 'class="errorlist nonfield"' not in body
+
+
+def test_a_room_behind_one_address_is_not_locked_out_by_a_few_typos():
+    """A31: the per-address limit was 5 in 5 minutes, and allauth counts before it checks the
+    password, so a meeting signing in from the campus's one address was refused after five typos,
+    the right password included. It is 60 now; one account's own limit is still 10."""
+    for i in range(8):
+        User.objects.create_user(
+            f"room{i}@example.org",
+            "pw-Testing-123",
+            groups=["member"],
+            first_name="R",
+            last_name=f"{i}",
+        )
+    for i in range(7):  # seven people mistype once each, from one address
+        Client().post(
+            "/accounts/login/",
+            {"login": f"room{i}@example.org", "password": "typo-typo-typo-1"},
+            HTTP_X_REAL_IP="10.8.8.8",
+        )
+    c = Client()
+    c.post(
+        "/accounts/login/",
+        {"login": "room7@example.org", "password": "pw-Testing-123"},
+        HTTP_X_REAL_IP="10.8.8.8",
+    )
+    assert "_auth_user_id" in c.session

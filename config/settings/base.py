@@ -211,7 +211,9 @@ ACCOUNT_PREVENT_ENUMERATION = True  # FR-107
 ACCOUNT_FORMS = {
     "reset_password": "apps.accounts.forms.ResetPasswordForm"
 }  # any address on file; no mail to unknown ones
-ACCOUNT_RATE_LIMITS = {"login_failed": "5/5m/ip,10/5m/key", "reset_password": "5/5m/ip"}
+# Per address, loose enough for a room behind one campus address (technical addendum A31); per
+# account, the lock FR-99 asks for. allauth spends the budget before checking the password.
+ACCOUNT_RATE_LIMITS = {"login_failed": "60/5m/ip,10/5m/key", "reset_password": "30/5m/ip"}
 MFA_SUPPORTED_TYPES = ["totp", "recovery_codes", "webauthn"]
 MFA_PASSKEY_LOGIN_ENABLED = True
 MFA_TOTP_ISSUER = "ARCOps"

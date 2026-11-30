@@ -1238,7 +1238,39 @@ still set any period of 30 days or more.
 
 **Decided by** SK on 2026-11-30.
 
+### A31. TR-18: the per-address sign-in limits fit a room on one address
+
+**Original (TR-18).** "nginx `limit_req` on the sign-in, reset, and invitation endpoints, plus
+application-level lockout after repeated failures with a notice to the account owner (FR-99).
+*Why:* nginx stops the flood before Python sees it; the application handles the per-account rule."
+The application also carried a per-address limit of its own: 5 failed sign-ins and 5 reset requests
+in 5 minutes.
+
+**Decision.** The application's per-address limits are 60 failed sign-ins and 30 reset requests in
+5 minutes; the per-account lock is unchanged at 10 in 5 minutes, with its notice to the owner.
+allauth spends the budget before it checks the password, so a meeting signing in from the
+campus's one public address was refused after five typos between them, the right password
+included, for five minutes. nginx's own limit (TR-18) was already sized for that room; the
+application's per-address limit now sits above it, and the per-account rule does the locking, as
+TR-18 says.
+
+**Decided by** SK on 2026-11-30.
+
+### A32. TR-28: job runs are kept 90 days
+
+**Original (TR-28).** "`retention:apply` (TR-11) implements §4.3 exactly." §4.3 names what is
+deleted about people; it says nothing of the job-run table (`JobRun`), which every scheduled run
+adds a row to, about 630 a day, and which nothing pruned.
+
+**Decision.** `retention:apply` also deletes job runs older than 90 days, keeping each job's last
+good run and the last good weekly FCC import however old, so a job failing for months still shows
+as stale rather than as never run. Job runs are the application's own operating record, not a
+member's. The table gets an index for "the last run of each job" (migration `ops/0012`), which
+`/healthz`, the self-check and the status page ask every few minutes.
+
+**Decided by** SK on 2026-11-30.
+
 <sub>Addendum drafted by Claude (Anthropic), `claude-opus-5-5`, at SK's direction on 2026-10-19
-(A1 to A4), 2026-10-20 (A5), 2026-10-26 (A6), 2026-10-28 (A7), 2026-10-30 (A8), 2026-11-03 (A9), 2026-11-06 (A10), 2026-11-12 (A11), 2026-11-16 (A12, A13), 2026-11-19 (A14, A15), 2026-11-23 (A16 to A19), 2026-11-24 (A20), 2026-11-25 (A21 to A27), 2026-11-27 (A28 and its amendment, A29) and 2026-11-30 (A30), from the dated decision records named in each entry; the
+(A1 to A4), 2026-10-20 (A5), 2026-10-26 (A6), 2026-10-28 (A7), 2026-10-30 (A8), 2026-11-03 (A9), 2026-11-06 (A10), 2026-11-12 (A11), 2026-11-16 (A12, A13), 2026-11-19 (A14, A15), 2026-11-23 (A16 to A19), 2026-11-24 (A20), 2026-11-25 (A21 to A27), 2026-11-27 (A28 and its amendment, A29) and 2026-11-30 (A30 to A32), from the dated decision records named in each entry; the
 technical requirements above are unchanged.<br>Co-Authored-By: Claude Opus 5.5
 &lt;noreply@anthropic.com&gt;</sub>

@@ -80,8 +80,9 @@ def apply(now=None) -> dict:
     counts["invitations_deleted"] = qs.count()
     qs.delete()
 
-    # Job runs: about 630 a day, read only for the latest. Each job's last good run is kept
-    # however old, so a job that has failed for months still shows as stale, not as never run.
+    # Job runs (technical addendum A32): about 630 a day, read only for the latest. Each job's
+    # last good run is kept however old, so a job failing for months still shows as stale, not
+    # as never run.
     from . import jobs
     from .models import JobRun
 
