@@ -1,0 +1,33 @@
+{% extends "help/_topic.html" %}
+{% block title %}Bringing people in · Help · {{ club.short_name }} · {{ product.name }}{% endblock %}
+{% block heading %}Bringing people in{% endblock %}
+{% block steps %}
+  <p>Inviting and entry links need <strong>Send invitations and manage entry links</strong> in your permission level.</p>
+  <h2>Inviting one person</h2>
+  <ol>
+    <li>Open <a href="{% url 'invitations' %}">Invite</a>, type the <strong>Invitee's email</strong>, choose their category, and press <strong>Create invitation</strong>.</li>
+    <li>For someone under 18, tick <strong>The invitee is under 18</strong> and give the <strong>Guardian's email</strong>: the guardian completes it. See <a href="{% url 'help_guardians' %}">Guardians</a>.</li>
+    <li>The invitation is emailed. Where the club's mail is not being sent, the page shows its link and a ready-to-send text instead: <strong>Copy link</strong> or <strong>Copy text</strong> and send it yourself.</li>
+    <li><strong>Invitations so far</strong> lists each one and its state, with <strong>Make a new link</strong> and <strong>Revoke</strong>. A new invitation to the same address withdraws the earlier one.</li>
+  </ol>
+  <h2>Entry links, for many people</h2>
+  <ol>
+    <li>On <a href="{% url 'entry_links' %}">Entry links</a>, give the link a <strong>Label</strong>: the course or organization, recorded on every account that joins through it.</li>
+    <li>
+      Choose its kind.
+      <ul>
+        <li><strong>Class</strong>: only addresses at its <strong>Required email domain</strong>. Each person is a member as soon as they finish the form, and confirms their address within the days the page names.</li>
+        <li><strong>Community</strong>: anyone. Each person confirms their address and is then provisional until reviewed.</li>
+      </ul>
+    </li>
+    <li>Set <strong>Expires on</strong> and, if you like, a <strong>Cap on accounts</strong> and an event under <strong>Land on this event</strong>. Press <strong>Create link</strong>, then <strong>Copy link</strong> to send it.</li>
+    <li>Under <strong>Links</strong>: <strong>Pause</strong> and <strong>Resume</strong>, <strong>Give it 30 more days</strong>, or <strong>Revoke</strong>.</li>
+  </ol>
+  <h2>Reviewing a provisional member</h2>
+  <p>This needs <strong>Open a member's page, with their contact details and standing</strong>, and one that changes something on their account, such as <strong>Decide an account's permission level</strong>.</p>
+  <ol>
+    <li><a href="{% url 'dashboard' %}">Home</a> lists the <strong>Provisional members waiting for review</strong>.</li>
+    <li>Open one, and their edit page. Under <strong>Waiting for review</strong>, press <strong>Admit as member</strong>, or type a <strong>Reason</strong> and press <strong>Decline</strong>. The reason is sent to them.</li>
+    <li>Until they are admitted, they can see the events and sign up for slots, but not other members' names or the agreements.</li>
+  </ol>
+{% endblock %}

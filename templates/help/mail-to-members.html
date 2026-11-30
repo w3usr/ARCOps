@@ -1,0 +1,23 @@
+{% extends "help/_topic.html" %}
+{% block title %}Mail to members · Help · {{ club.short_name }} · {{ product.name }}{% endblock %}
+{% block heading %}Mail to members{% endblock %}
+{% block steps %}
+  <h2>Announcing</h2>
+  <p>This needs <strong>Send an announcement to members</strong> in your permission level.</p>
+  <ol>
+    <li>Open <a href="{% url 'announcements' %}">Announcements</a> and press <strong>Announce to every member</strong>. For the people on one event, use <strong>Announce to this event's participants</strong> on the event's Publish step instead.</li>
+    <li>Under <strong>Who gets it</strong>, narrow it if you like, by category for the club, or by day, role, how the slot stands or confirmation for an event, and press <strong>Count again</strong>.</li>
+    <li>Write it under <strong>What it says</strong> and press <strong>Send to</strong>, which gives the count. It goes out within a minute, and replies come to you and to the club's address.</li>
+    <li>Or press <strong>Give me the addresses instead</strong>: it is recorded as sent from outside, and you get the address list for your own email's BCC field, with the text.</li>
+  </ol>
+  <p>A member who turned announcements off by email still finds them under Messages. Announcements lists every one sent, with who sent it and to whom.</p>
+  <h2>The outbox</h2>
+  <p>This needs <strong>Read the outbox of everything the site has sent</strong>. <a href="{% url 'outbox' %}">Outbox</a> lists every message the application composed and what happened to it: <strong>Queued</strong> for up to a minute, then <strong>Sent</strong> or <strong>Failed</strong>; <strong>Not emailed (preference off)</strong> where the member chose that; <strong>Not sent (email off)</strong> while the club's mail is not being sent. In that last case the invitation links and notices are there for you to deliver yourself.</p>
+  <h2>Message text</h2>
+  <p>This needs <strong>Edit the club's configuration and message templates</strong>.</p>
+  <ol>
+    <li><a href="{% url 'message_templates' %}">Message text</a> lists every message the application sends, and who gets it.</li>
+    <li><strong>Edit</strong> one to change its subject or text, using the values listed beside it. The <strong>Preview</strong> fills them with sample values.</li>
+    <li>Press <strong>Save</strong>. <strong>Go back to the shipped text</strong> undoes your changes.</li>
+  </ol>
+{% endblock %}

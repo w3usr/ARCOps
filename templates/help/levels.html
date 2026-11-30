@@ -1,0 +1,26 @@
+{% extends "help/_topic.html" %}
+{% block title %}Permission levels · Help · {{ club.short_name }} · {{ product.name }}{% endblock %}
+{% block heading %}Permission levels{% endblock %}
+{% block steps %}
+  <p>A permission level is a set of things its holders may do, and it is what the club grants an account. The club names its own levels and decides what each allows. Station and computer access are a separate thing, signed for and approved: see <a href="{% url 'help_approving' %}">Approving station access</a>. An account at no level can do nothing.</p>
+  <h2>Changing someone's level</h2>
+  <p>This needs <strong>Decide an account's permission level</strong>.</p>
+  <ol>
+    <li>Open them from <a href="{% url 'members' %}">Members</a> and press <strong>Edit profile</strong>.</li>
+    <li>Choose their <strong>Permission level</strong> and press <strong>Save</strong>.</li>
+    <li>You can give only levels below your own, to accounts below yours, unless your level can <strong>Appoint somebody to your own level, not only below it</strong>.</li>
+  </ol>
+  <h2>Changing the levels themselves</h2>
+  <p>This needs <strong>Create and change the permission levels themselves</strong>.</p>
+  <ol>
+    <li>On <a href="{% url 'groups_page' %}">Permission levels</a>, each row is something a level lets someone do. Tick it under each level that should, and press <strong>Save the levels</strong>.</li>
+    <li><strong>Add a level</strong> with a <strong>Name</strong>, or <strong>Remove a level</strong>.</li>
+    <li>Changes take effect at once and are recorded in the audit log.</li>
+  </ol>
+  <h2>The level you act at</h2>
+  <ol>
+    <li>An account that holds more than one level acts at one of them at a time. Yours shows under your name at the foot of the menu.</li>
+    <li>Open it to reach <a href="{% url 'acting_view' %}">Your level</a>, choose a level, and press <strong>Act at this level</strong>.</li>
+    <li>Moving up asks you to confirm it is you, with your password or a passkey.</li>
+  </ol>
+{% endblock %}

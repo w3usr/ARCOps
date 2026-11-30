@@ -1,0 +1,22 @@
+{% extends "help/_topic.html" %}
+{% block title %}Approving station access · Help · {{ club.short_name }} · {{ product.name }}{% endblock %}
+{% block heading %}Approving station access{% endblock %}
+{% block steps %}
+  <p>This needs <strong>Approve a signed access agreement, and revoke an approval</strong> in your permission level. Members sign on Agreements; see <a href="{% url 'help_station' %}">Station access</a> for their side.</p>
+  <h2>Deciding</h2>
+  <ol>
+    <li><a href="{% url 'approvals' %}">Approvals</a> lists every signature waiting, and its menu entry counts them. Everyone who can approve is told when one arrives.</li>
+    <li>On a row, check <strong>Access expires</strong> and press <strong>Approve</strong>. Or press <strong>Decline</strong>, give a <strong>Reason</strong>, and press <strong>Decline and tell them</strong>. The member is told either way.</li>
+    <li>To approve several with their expiry as shown, tick them, press <strong>Approve the ticked ones</strong>, and confirm. Each is approved on its own, and each member is told.</li>
+    <li>Where an agreement needs the member's institution address and it is not confirmed, the row says so: confirm it yourself from there, or add it.</li>
+    <li><strong>Decisions taken</strong> lists every act that changed who holds access, with <strong>Reverse this decision</strong> and <strong>Download CSV</strong>.</li>
+  </ol>
+  <h2>When an approval expires</h2>
+  <ul>
+    <li>An approval holds through its expiry date. Ahead of it, each member is told, and again the day after the date, when it has expired and the access has ended; everyone who can approve gets one summary each time.</li>
+    <li>A member who signs again before then waits in Approvals as usual, and keeps their access in the meantime.</li>
+    <li>When the club puts out a new version with a date to sign it by, approvals of the old version end after that date.</li>
+  </ul>
+  <h2>Who holds access now</h2>
+  <p><a href="{% url 'access_rosters' %}">Access rosters</a> lists who holds station and computer access, with <strong>Download CSV</strong>. <strong>Revoke</strong> takes someone's access away, with a reason they are told.</p>
+{% endblock %}

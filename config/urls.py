@@ -15,6 +15,7 @@ from apps.ops.views import branding_file, healthz, manifest, service_worker, too
 HELP_TOPICS = (
     *("account", "license", "station", "slots", "guardians", "mail"),  # Using ARCOps
     *("creating", "publishing", "on-the-day"),  # Running an event
+    *("bringing-in", "mail-to-members", "approving", "levels"),  # Running the club
 )
 
 urlpatterns = [

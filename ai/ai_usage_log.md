@@ -5834,3 +5834,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Draft. Each step's wording read from the step templates, views and services it describes (Manage's steps and what holds Publish back, the captains panel, the slot dialog, the warnings and late-arrival notices); three claims corrected against the code before saving. tools/check.sh: all clear except the three Firefox tests, Firefox not being installed on this machine (CI runs it). The labels the pages name checked on a published test event by the acceptance script T54 in the club's private repository.
 - **Human Review Status**: Pending review
 - **Git Hash**: 29a109e
+
+## [2026-11-30 17:30 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: The club help pages (functional A51), under Running the club: bringing people in, mail to members, approving station access, permission levels. Each names the capability it needs in the Permission levels page's own words, never a group.
+- **Sections/Files Affected**: templates/help/bringing-in.html, mail-to-members.html, approving.html, levels.html (new); templates/help/index.html (the Running the club list); config/urls.py (HELP_TOPICS).
+- **Nature of Contribution**: Draft. Wording read from the templates, views and services each page describes (invitations, entry links, the review card, announcements, the outbox's states, message text, approvals and the expiry job, access rosters, permission levels, the acting level). A review then corrected two claims: the expiry notice comes the day after the date, not on it; and reviewing a provisional member also needs a capability that opens the edit page. tools/check.sh: all clear except the three Firefox tests, Firefox not being installed on this machine (CI runs it). The labels checked by the acceptance script T54 in the club's private repository.
+- **Human Review Status**: Pending review
+- **Git Hash**:
