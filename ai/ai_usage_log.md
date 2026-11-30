@@ -5778,3 +5778,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Edit, a test, and draft (A31, A32). The new test fails on the old limit. Acceptance scenario T21's steps 3 and 5 were rewritten to match in the orchestration repository and pass locally.
 - **Human Review Status**: Pending review
 - **Git Hash**: d1b176e
+
+## [2026-11-30 11:55 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: Two findings of an AI-assisted review of the day's changes: a push failure on the server's side or the network's no longer counts toward dropping a device (only the push service refusing it does); removing someone's access saves the withdrawal before the captains are told and the freed seats offered, and deleting an account withdraws first and erases the identity in a transaction of its own.
+- **Sections/Files Affected**: apps/comms/push.py; apps/events/services/notify.py (`access_removed`); apps/accounts/services.py (`delete_account`, new `_erase`); tests in apps/comms/tests/test_push.py and apps/accounts/tests/test_phase6.py.
+- **Nature of Contribution**: Code generation and tests; both tests fail on the previous code. Application suite passes (768).
+- **Human Review Status**: Pending review
+- **Git Hash**: [filled in after committing]

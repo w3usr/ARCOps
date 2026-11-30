@@ -163,6 +163,13 @@ def test_a_device_that_keeps_failing_is_dropped_after_five():
             compose(u, "cancellation", "Cancelled", "<p>x</p>")
         sub.refresh_from_db()
         assert sub.failures == 0  # a success starts the count again
+        # Our side or the service's failing is not the device's: an outage drops nobody.
+        down = WebPushException("unavailable", response=mock.Mock(status_code=503))
+        with mock.patch("pywebpush.webpush", side_effect=[down, OSError("dns")] * 4):
+            for _ in range(8):
+                compose(u, "cancellation", "Cancelled", "<p>x</p>")
+        sub.refresh_from_db()
+        assert sub.failures == 0
         with mock.patch("pywebpush.webpush", side_effect=stale):
             for _ in range(5):
                 compose(u, "cancellation", "Cancelled", "<p>x</p>")

@@ -638,14 +638,11 @@ def deletion_effects(user: User) -> dict:
     }
 
 
-@transaction.atomic  # all of it or none: never an account with its MFA gone and its name kept
 def delete_account(actor: User, user: User, reason: str) -> dict:
     """FR-118: irreversible. Future sign-ups are canceled and their captains told; every
     identifying field is removed and the row stays as "deleted member" so past rosters and
     participation counts keep their shape; signed agreements and their PDFs stay for the §4.3
     period and the retention job purges them; the audit log keeps its entries and records this."""
-    from apps.accounts.models import NotificationPreference, PushSubscription
-    from apps.events.models import ResponsibleAdult
     from apps.events.services.notify import access_removed
 
     effects = deletion_effects(user)
@@ -655,7 +652,19 @@ def delete_account(actor: User, user: User, reason: str) -> dict:
         raise DeletionRefused(
             "a guardian is deleted only after every linked minor has been converted, re-linked, or deleted"
         )
-    withdrawn = access_removed(actor, user)  # future sign-ups go, captains told
+    # Withdrawn first, and only then are the captains told, so what they hear is saved. If the
+    # erasing below fails, the sign-ups are still withdrawn and a second try finishes the job.
+    withdrawn = access_removed(actor, user)
+    _erase(actor, user, reason, effects, withdrawn)
+    return {"withdrawn": withdrawn, **effects}
+
+
+@transaction.atomic  # all of it or none: never an account with its MFA gone and its name kept
+def _erase(actor: User, user: User, reason: str, effects: dict, withdrawn: int) -> None:
+    """Every identifying field off the account, in one transaction (FR-118, A39)."""
+    from apps.accounts.models import NotificationPreference, PushSubscription
+    from apps.events.models import ResponsibleAdult
+
     ResponsibleAdult.objects.filter(signup__user=user).delete()
     # Where they were someone else's responsible adult, the row stays, so the minor's slot reads
     # as it did, but nothing in it names them (A39).
@@ -737,4 +746,3 @@ def delete_account(actor: User, user: User, reason: str) -> dict:
             "notes_cleared": notes,
         },
     )
-    return {"withdrawn": withdrawn, **effects}

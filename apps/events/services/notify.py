@@ -601,6 +601,21 @@ def access_removed(actor: User, user: User) -> int:
     by_event: dict[int, list[SignUp]] = {}
     for su in signups:
         by_event.setdefault(su.slot.event.pk, []).append(su)
+    from . import waitlist
+    from .adults import release_guardian
+
+    # Saved first, told after: nobody hears of a withdrawal that did not happen.
+    with transaction.atomic():
+        for su in signups:
+            record(
+                actor,
+                "signup.cancelled",
+                su,
+                before={"role": su.role, "user": su.user_id, "by": "access removed"},
+            )
+            release_guardian(actor, su)
+        SignUp.objects.filter(pk__in=[s.pk for s in signups]).delete()
+        waitlist.access_removed(actor, user)  # off every waitlist
     for sus in by_event.values():
         event = sus[0].slot.event
         for c in captains_of(event) or officers():
@@ -619,21 +634,6 @@ def access_removed(actor: User, user: User) -> int:
                     "link": dj.SITE_URL + reverse("event_detail", args=[event.pk]),
                 },
             )
-        for su in sus:
-            record(
-                actor,
-                "signup.cancelled",
-                su,
-                before={"role": su.role, "user": su.user_id, "by": "access removed"},
-            )
-    from .adults import release_guardian
-
-    for su in signups:
-        release_guardian(actor, su)
-    SignUp.objects.filter(pk__in=[s.pk for s in signups]).delete()
-    from . import waitlist
-
-    waitlist.access_removed(actor, user)  # off every waitlist
     for su in signups:  # each place freed is offered, as a cancellation's is
         waitlist.on_place_opened(su.slot, su.role)
     return len(signups)

@@ -82,10 +82,12 @@ def send_push(user, title: str, url: str = "/") -> int:
             if status in (404, 410):
                 sub.delete()  # the browser unsubscribed
                 continue
-            _failed(sub)
+            if status and 400 <= status < 500:  # the service refused this device, e.g. a stale key
+                _failed(sub)
             log.warning("push failed (%s) for %s: %s", status, sub.endpoint[:60], exc)
         except Exception as exc:  # noqa: BLE001
-            _failed(sub)
+            # Our side or the network (DNS, a timeout): not the device's fault, so not counted;
+            # an outage would otherwise drop every member's devices.
             log.warning("push error for %s: %s", sub.endpoint[:60], exc)
     return delivered
 

@@ -346,3 +346,33 @@ def test_old_job_runs_are_pruned_but_each_job_keeps_its_last_good_one():
     left = set(JobRun.objects.values_list("pk", flat=True))
     assert left == {last_good.pk, weekly.pk, daily.pk, recent.pk}
     assert failed_after.pk not in left
+
+
+def test_captains_hear_of_a_withdrawal_only_once_it_is_saved():
+    """A deletion told the captains, then withdrew the sign-ups: a failure between left them told
+    of a withdrawal that did not happen. And a failure erasing the account afterwards leaves the
+    sign-ups withdrawn, as the captains were told, with the account intact to try again."""
+    s = _user("sys@example.org", "sysadmin")
+    cap = _user("cap@example.org", "officer")
+    m = _user("mem@example.org", callsign="AB1CDE")
+    future = _slot(cap, days=5)
+    SignUp.objects.create(slot=future, user=m, role="operator")
+    told = Outbox.objects.filter(user=cap)
+
+    with mock.patch(
+        "apps.events.services.waitlist.access_removed", side_effect=RuntimeError("partway")
+    ):
+        with pytest.raises(RuntimeError):
+            delete_account(s, m, "testing")
+    assert SignUp.objects.filter(user=m).exists() and not told.exists()
+
+    with mock.patch("apps.accounts.services._erase", side_effect=RuntimeError("erasing")):
+        with pytest.raises(RuntimeError):
+            delete_account(s, m, "testing")
+    m.refresh_from_db()
+    assert not SignUp.objects.filter(user=m).exists() and told.count() == 1
+    assert m.callsign == "AB1CDE" and m.deleted_at is None
+
+    delete_account(s, m, "testing")  # the second try finishes it
+    m.refresh_from_db()
+    assert m.deleted_at is not None and told.count() == 1
