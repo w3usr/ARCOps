@@ -5793,4 +5793,4 @@ carries the actual running model ID.
 - **Sections/Files Affected**: apps/comms/models.py (Outbox state "queued"), apps/comms/migrations/0006_outbox_queued.py; apps/comms/services.py (`deliver_queued`, `send(queued=)`, the early states save their error); apps/comms/announce.py; apps/events/services/lifecycle.py (`announce_published`); apps/comms/management/commands/outbox_send.py (new); apps/ops/jobs.py (outbox:send registered); apps/comms/views_announce.py, apps/events/views.py (the officer's confirmations); apps/comms/views.py, templates/ops/outbox.html (the queued count); apps/ops/management/commands/seed_demo.py (the demo announcement is sent at once); docs/JOBS.md; docs/TECHNICAL_REQUIREMENTS.md (A33); apps/comms/tests/test_announce.py.
 - **Nature of Contribution**: Code generation, tests and draft (A33). Application suite passes (771). The acceptance scenarios T42 and T29, updated in the orchestration repository, pass locally.
 - **Human Review Status**: Pending review
-- **Git Hash**: [filled in after committing]
+- **Git Hash**: 08b80a0
