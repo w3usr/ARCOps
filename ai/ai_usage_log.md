@@ -5818,3 +5818,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Draft (A51) and code generation. tools/check.sh quick clear; axe signed out in Chromium and WebKit, and as a member in Chromium, pass; the page looked at in a browser at 1280 and 390 px. No topic pages yet.
 - **Human Review Status**: Pending review
 - **Git Hash**: 0c27f7e
+
+## [2026-11-30 16:28 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: The member help pages (functional A51): your account, your license, station access, signing up for a slot, guardians, your mail; a test that opens every help page, so a dead link from one fails the build; the help in the page snapshot tool's signed-out list.
+- **Sections/Files Affected**: templates/help/_topic.html, account.html, license.html, station.html, slots.html, guardians.html, mail.html (new); templates/help/index.html (the Using ARCOps list); config/urls.py (HELP_TOPICS and their routes); apps/ops/tests/test_shell.py (every help page has a route, opens signed out and is on the index; every topic the index lists opens); tools/a11y/test_axe.py (every help page in the signed-out sweep); tools/a11y/test_page_snapshot.py (/help/ signed out).
+- **Nature of Contribution**: Draft and code generation. Each step's wording was read from the templates and views it names; the passkey page's labels from the page rendered locally. tools/check.sh: all clear except the three Firefox tests, Firefox not being installed on this machine (CI runs it). Not yet walked on the development server.
+- **Human Review Status**: Pending review
+- **Git Hash**:

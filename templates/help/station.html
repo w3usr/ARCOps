@@ -1,0 +1,17 @@
+{% extends "help/_topic.html" %}
+{% block title %}Station access · Help · {{ club.short_name }} · {{ product.name }}{% endblock %}
+{% block heading %}Station access{% endblock %}
+{% block steps %}
+  <p>The club's station and its computer are open to members whose access agreements are approved.</p>
+  <ol>
+    <li><a href="{% url 'agreements' %}">Agreements</a> lists every agreement that applies to your membership. Sign them all in one visit.</li>
+    <li>For each, open <strong>Read the agreement</strong>, type your name exactly as the page shows it, tick <strong>I have read this agreement and I agree to it.</strong>, and press <strong>Sign it</strong>.</li>
+    <li>If the page says an address must be proved first, add it on your <a href="{% url 'profile' %}">profile</a>, have a link sent to it from beside it, and open that link. Then sign.</li>
+    <li>Each signature waits for someone who can approve agreements. Its state shows beside its title, and you get a message when it is decided.</li>
+    <li>Once the agreement for computer access is approved, <a href="{% url 'computer_password' %}">Computer password</a> appears in the menu. It asks you to confirm it is you, with your password or a passkey, then shows the password. Every view is recorded, and you get a message whenever the password changes.</li>
+  </ol>
+  <h2>Keeping access</h2>
+  <p>An approval holds until its expiry date. Before then, your profile and Agreements ask you to sign again; your access carries on while the new signature waits. When the club puts out a new version of an agreement, Agreements says the date to sign it by.</p>
+  <h2>Who signs</h2>
+  <p>A provisional account signs nothing until it is admitted. Members under 18 do not sign access agreements, and their guardians do not sign for them.</p>
+{% endblock %}

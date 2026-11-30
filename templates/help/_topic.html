@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% comment %}A51: one help page per task. A topic fills "heading" and "steps", and repeats its heading in "title". Steps name buttons and links as they read on their page and link to it; a change to that page changes its help in the same change.{% endcomment %}
+{% block content %}
+  <p class="crumbs"><a href="{% url 'help' %}">Help</a></p>
+  <h1>
+    {% block heading %}{% endblock %}
+  </h1>
+  <article class="prose">
+    {% block steps %}{% endblock %}
+  </article>
+{% endblock %}

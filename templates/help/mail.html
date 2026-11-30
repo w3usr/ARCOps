@@ -1,0 +1,14 @@
+{% extends "help/_topic.html" %}
+{% block title %}Your mail · Help · {{ club.short_name }} · {{ product.name }}{% endblock %}
+{% block heading %}Your mail{% endblock %}
+{% block steps %}
+  <ol>
+    <li><a href="{% url 'my_messages' %}">Messages</a> keeps everything the club has sent you, newest first, whether or not the email arrived.</li>
+    <li>To choose what also reaches you by email, open <a href="{% url 'profile' %}">Profile</a>, press <strong>Edit profile and preferences</strong>, tick the kinds you want under <strong>Notifications</strong>, and press <strong>Save notification settings</strong>.</li>
+    <li>Some always reach you by email, because they change something you rely on or protect your account: cancellations, changes others make to your sign-ups, account security, agreement decisions, and messages about your account.</li>
+    <li>An announcement's email ends with a link to stop that kind of email. <strong>Unsubscribe</strong> turns off that one kind; <strong>Keep them</strong> changes nothing.</li>
+  </ol>
+  <h2>Browser notifications</h2>
+  <p>Where the club offers them, the same page has <strong>Browser notifications</strong>. Press <strong>Allow notifications on this device</strong>, tick the box, and press <strong>Save</strong>; <strong>Send a test notification</strong> shows whether they arrive. On an iPhone or iPad, add the site to the home screen first.</p>
+  <p>Reminders before your slots are described in <a href="{% url 'help_slots' %}">Signing up for a slot</a>.</p>
+{% endblock %}

@@ -40,6 +40,7 @@ def anonymous_pages() -> list[tuple[str, int]]:
     from apps.comms import announce
     from apps.events.models import SignUp
     from apps.events.services import notify
+    from config.urls import HELP_TOPICS
 
     ada = User.objects.by_address("ada@example.org").get()
     member = User.objects.by_address("cy@example.org").get()
@@ -72,6 +73,7 @@ def anonymous_pages() -> list[tuple[str, int]]:
         ("/privacy/", 200),
         ("/acknowledgments/", 200),
         ("/help/", 200),
+        *((f"/help/{t}/", 200) for t in HELP_TOPICS),
         ("/accounts/password/reset/", 200),
         (f"/join/{class_link.token}/form/", 200),
         (f"/mentors/{community.token}/", 200),

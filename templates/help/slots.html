@@ -1,0 +1,21 @@
+{% extends "help/_topic.html" %}
+{% block title %}Signing up for a slot · Help · {{ club.short_name }} · {{ product.name }}{% endblock %}
+{% block heading %}Signing up for a slot{% endblock %}
+{% block steps %}
+  <ol>
+    <li><a href="{% url 'event_list' %}">Events</a> lists what is coming up. Open an event to see its roster: the slots, and who holds each.</li>
+    <li>Choose a slot. Under <strong>Sign up</strong>, pick your <strong>Role</strong>, add a <strong>Note to the captains</strong> if you like, and press <strong>Sign up</strong>.</li>
+    <li>To take several slots at once, tick them on the roster and press <strong>Sign up for these</strong>.</li>
+    <li>A slot that is not open to you says why, under <strong>Not open to you here</strong>.</li>
+    <li>A full slot offers <strong>Join the waitlist</strong>. If a place opens, the first person waiting gets a message: <strong>Take the place</strong> before the time it names, or <strong>Leave it</strong>. After that it passes to the next person.</li>
+  </ol>
+  <h2>Before the day</h2>
+  <ol>
+    <li>Your slots are on <a href="{% url 'my_schedule' %}">My {{ product.sked }}</a>. Its <strong>Calendar feed</strong> address puts them in your phone's or computer's calendar.</li>
+    <li>A reminder comes before each day you hold slots, listing them. <strong>Confirm</strong> from it, or on My {{ product.sked }}.</li>
+    <li>Cannot go? Press <strong>I cannot make it</strong> in the slot, or <strong>Cannot make it</strong> on My {{ product.sked }}. If giving it up would leave the slot unable to run, you are asked first. The captains are told. Once the roster is locked, ask a captain instead.</li>
+  </ol>
+  <h2>On the day</h2>
+  <p>Shortly before your slot starts, <strong>Check in</strong> appears at the top of <a href="{% url 'my_schedule' %}">My {{ product.sked }}</a>. One tap checks in a run of back-to-back slots.</p>
+  <p>A member under 18 is signed up and checked in by their guardian: see <a href="{% url 'help_guardians' %}">Guardians</a>.</p>
+{% endblock %}

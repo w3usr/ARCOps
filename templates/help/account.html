@@ -1,0 +1,35 @@
+{% extends "help/_topic.html" %}
+{% block title %}Your account · Help · {{ club.short_name }} · {{ product.name }}{% endblock %}
+{% block heading %}Your account{% endblock %}
+{% block steps %}
+  <p>{{ club.short_name }} has no open sign-up: you join through an invitation or a link the club gives out.</p>
+  <h2>Joining</h2>
+  <ol>
+    <li>Open the link in your invitation email, or the link the club gave you.</li>
+    <li>Type your callsign first, if you have one. The FCC's record for it appears: tick <strong>This is me</strong>, and your name and license come from it. Without a callsign, tick <strong>I do not have a callsign</strong> and type your name.</li>
+    <li>Fill in the rest, choose a password, tick the box for the privacy notice, and press <strong>Create my account</strong>.</li>
+    <li>
+      What happens next depends on the link.
+      <ul>
+        <li>An invitation signs you in straight away.</li>
+        <li>A link for a class signs you in straight away. Confirm your address from the email it sends within the days it names, or sign-in pauses until you do.</li>
+        <li>A link for mentors and visitors shows <strong>Check your email</strong>. Open the link in that email. Your account is then provisional until someone who can review new members admits you; meanwhile you can see the events and sign up for slots.</li>
+      </ul>
+    </li>
+    <li>Under 18? Your parent or guardian completes the invitation: see <a href="{% url 'help_guardians' %}">Guardians</a>.</li>
+  </ol>
+  <h2>Signing in</h2>
+  <ol>
+    <li>On <a href="{% url 'account_login' %}">Sign in</a>, type your email and password, or press <strong>Sign in with a passkey</strong>.</li>
+    <li>Forgot your password? <a href="{% url 'account_reset_password' %}">Forgot your password?</a> on the same page emails you a link to set a new one.</li>
+    <li>To change it, open <a href="{% url 'profile' %}">Profile</a> and, under Security, <a href="{% url 'account_change_password' %}">Change password</a>.</li>
+  </ol>
+  <h2>Passkeys and two-step verification</h2>
+  <ol>
+    <li>On <a href="{% url 'profile' %}">Profile</a>, under Security, <a href="{% url 'mfa_index' %}">Manage passkeys</a> opens Two-Factor Authentication.</li>
+    <li>Under Passkeys, <strong>Add</strong> keeps a passkey on this device or your phone. A passkey signs you in without a password. Under Authenticator App, <strong>Activate</strong> links an app that shows a code instead.</li>
+    <li>To have sign-in ask for one of these after your password, press <strong>Turn it on</strong> under Two-step verification on your <a href="{% url 'profile' %}">Profile</a>, then <strong>Turn it on</strong> on the page it opens. Some permission levels require it: your profile then says so, and by when.</li>
+  </ol>
+  <h2>Leaving</h2>
+  <p>On <a href="{% url 'profile' %}">Profile</a>, press <strong>Edit profile and preferences</strong>, then <strong>Close my account</strong> and confirm. Your access ends at once and your record is archived.</p>
+{% endblock %}

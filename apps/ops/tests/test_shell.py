@@ -1,10 +1,12 @@
 """The application shell and the sign-in page."""
 
 import re
+from pathlib import Path
 
 import pytest
 from django.contrib.auth.models import Group
 from django.test import Client
+from django.urls import reverse
 
 from apps.accounts.models import User
 from apps.ops import config
@@ -62,6 +64,25 @@ def test_help_opens_signed_out_in_the_clubs_own_words(client: Client):
     assert "<h1>Help</h1>" in body
     assert "at EXRC" in body
     assert 'href="mailto:club@example.org"' in body
+    # Every topic the index lists opens: a route whose template is missing fails here.
+    topics = re.findall(r'href="(/help/[^"]+/)"', body)
+    assert topics and all(client.get(t).status_code == 200 for t in topics)
+
+
+HELP_PAGES = sorted(
+    p.stem
+    for p in (Path(__file__).resolve().parents[3] / "templates" / "help").glob("*.html")
+    if p.stem != "index" and not p.stem.startswith("_")
+)
+
+
+@pytest.mark.parametrize("page", HELP_PAGES)
+def test_every_help_page_has_its_route_opens_signed_out_and_is_on_the_index(client, page):
+    """A51: rendering each page resolves every link on it, so a renamed or removed page it links
+    fails here rather than in front of a member; a page without a route fails too."""
+    url = reverse(f"help_{page}")
+    assert client.get(url).status_code == 200
+    assert f'href="{url}"' in client.get("/help/").content.decode()
 
 
 def test_acknowledgments_carry_the_award_sentence_and_disclaimer(client: Client):

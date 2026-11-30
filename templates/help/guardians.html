@@ -1,0 +1,27 @@
+{% extends "help/_topic.html" %}
+{% block title %}Guardians · Help · {{ club.short_name }} · {{ product.name }}{% endblock %}
+{% block heading %}Guardians{% endblock %}
+{% block steps %}
+  <p>A member under 18 has an account their parent or guardian manages. The member signs in read-only; the guardian acts for them.</p>
+  <h2>Joining</h2>
+  <ol>
+    <li>The club's invitation for a member under 18 goes to their guardian's email.</li>
+    <li>The guardian opens it, fills in both people's details, and presses <strong>Create the accounts</strong>. The member's own email and mobile number are optional; the guardian's are required.</li>
+    <li>A guardian who already has an account is asked to <a href="{% url 'account_login' %}">sign in</a> first and open the link again. The button then reads <strong>Create the account</strong>, and the two accounts are linked.</li>
+  </ol>
+  <h2>Acting for the member</h2>
+  <ol>
+    <li>On your <a href="{% url 'profile' %}">Profile</a>, under <strong>Members you act for</strong>, press <strong>Act for</strong> and their name.</li>
+    <li>A banner says you are acting for them. Sign them up, cancel, check them in, or edit their profile as you would your own. Everything you do is recorded in your name.</li>
+    <li>Press <strong>Stop acting for them</strong> to return to your own account.</li>
+    <li><strong>Set a temporary password</strong>, beside their name, gives them a password to sign in with.</li>
+  </ol>
+  <h2>Responsible adults</h2>
+  <ol>
+    <li>A member under 18 is accompanied for the whole of every slot by a responsible adult their guardian names. The adult takes no seat.</li>
+    <li>Right after you sign them up, you are asked who accompanies them. Pick someone from <strong>Named before</strong>, find <strong>A member, by name</strong>, or <strong>Name an adult</strong> with their name and mobile number.</li>
+    <li>To change who it is later, open <strong>Responsible adults</strong> beside the slot on <a href="{% url 'my_schedule' %}">My {{ product.sked }}</a> while acting for them.</li>
+  </ol>
+  <h2>Messages and agreements</h2>
+  <p>Every message to the member also reaches every active guardian. Members under 18 do not sign access agreements, and guardians do not sign for them.</p>
+{% endblock %}

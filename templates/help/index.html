@@ -6,6 +6,15 @@
   <article class="prose">
     <p>How to get things done in {{ product.name }} at {{ club.short_name }}, one task to a page. Each page names the buttons and links as they read on the screen.</p>
     <p>Some tasks need a permission the club gives to a few people. A page says what you need to be able to do; if you cannot, ask someone in the club who can.</p>
+    <h2>Using {{ product.name }}</h2>
+    <ul>
+      <li><a href="{% url 'help_account' %}">Your account</a>: joining, signing in, passkeys, leaving</li>
+      <li><a href="{% url 'help_license' %}">Your license</a>: your callsign and the FCC's record</li>
+      <li><a href="{% url 'help_station' %}">Station access</a>: the agreements, and the computer password</li>
+      <li><a href="{% url 'help_slots' %}">Signing up for a slot</a>: the waitlist, canceling, checking in</li>
+      <li><a href="{% url 'help_guardians' %}">Guardians</a>: a member under 18, and the adult who acts for them</li>
+      <li><a href="{% url 'help_mail' %}">Your mail</a>: what the club sends you, and how to change it</li>
+    </ul>
     {% if club.contact_email %}<p>Something not covered here? Write to the club at <a href="mailto:{{ club.contact_email }}">{{ club.contact_email }}</a>.</p>{% endif %}
   </article>
 {% endblock %}

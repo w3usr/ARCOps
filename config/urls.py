@@ -11,6 +11,9 @@ from apps.ops import views_settings
 from apps.ops.api import api
 from apps.ops.views import branding_file, healthz, manifest, service_worker, too_many_requests
 
+# A51: the help topics, each templates/help/<slug>.html at /help/<slug>/.
+HELP_TOPICS = ("account", "license", "station", "slots", "guardians", "mail")
+
 urlpatterns = [
     path("healthz", healthz, name="healthz"),
     path("too-many-requests/", too_many_requests, name="too_many_requests"),
@@ -61,6 +64,10 @@ urlpatterns = [
     ),
     # A51: the help, open signed in or not, so someone holding an invitation can read it.
     path("help/", TemplateView.as_view(template_name="help/index.html"), name="help"),
+    *(
+        path(f"help/{t}/", TemplateView.as_view(template_name=f"help/{t}.html"), name=f"help_{t}")
+        for t in HELP_TOPICS
+    ),
     path("verify-address/<str:token>/", verify_address, name="verify_address"),
     path("sw.js", service_worker, name="service_worker"),
     path("branding/<str:name>", branding_file, name="branding_file"),

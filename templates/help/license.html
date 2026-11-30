@@ -1,0 +1,17 @@
+{% extends "help/_topic.html" %}
+{% block title %}Your license · Help · {{ club.short_name }} · {{ product.name }}{% endblock %}
+{% block heading %}Your license{% endblock %}
+{% block steps %}
+  <p>Your license comes from the FCC's own records, so nobody types your class or expiry date by hand.</p>
+  <ol>
+    <li>On <a href="{% url 'profile' %}">Profile</a>, press <strong>Edit profile and preferences</strong>, type your callsign under <strong>Callsign</strong>, and press <strong>Save</strong>.</li>
+    <li>The callsign is looked up in the FCC's records. Where the name there matches your account, your license class and expiry appear under License on your profile, and your name follows the FCC's record.</li>
+    <li>Where the names differ, every page asks <strong>Is this you?</strong> Answer <strong>Yes, that is me</strong> or <strong>No, not my callsign</strong>. Until you answer, the callsign does not count as your license.</li>
+    <li>A callsign granted in the last few days may not be in the FCC's data yet. It is held as unverified until the nightly import finds it.</li>
+    <li>To be known by another name in the club, set <strong>Preferred name</strong> on the same page.</li>
+  </ol>
+  <h2>Upgrades and renewals</h2>
+  <p>Every license is refreshed from the FCC overnight, so an upgrade or a renewal shows the night after the FCC publishes it. As your expiry date nears, your profile counts down the days: renew with the FCC.</p>
+  <h2>When the FCC's record is wrong</h2>
+  <p>For a license issued outside the United States, or an FCC record that is out of date, ask someone in the club who can set a license by hand. What they set stays until they lift it.</p>
+{% endblock %}
