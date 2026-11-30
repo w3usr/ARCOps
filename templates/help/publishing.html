@@ -1,0 +1,26 @@
+{% extends "help/_topic.html" %}
+{% block title %}Publishing and after · Help · {{ club.short_name }} · {{ product.name }}{% endblock %}
+{% block heading %}Publishing and after{% endblock %}
+{% block steps %}
+  <p>For an event's captains and anyone who can manage events. Everything here is on the event's <strong>Manage</strong> page, under its <strong>Publish</strong> step.</p>
+  <h2>Publishing</h2>
+  <ol>
+    <li>Tick <strong>Announce to members</strong> to send them an announcement about it, or leave it unticked to let them find it on the calendar.</li>
+    <li>Press <strong>Publish</strong>. Members see the event and sign up as its openings allow.</li>
+    <li>An event that has already ended cannot be published.</li>
+  </ol>
+  <h2>Captains</h2>
+  <p>Under <strong>Captains</strong>, someone who can appoint captains presses <strong>Appoint captain</strong> to give a member a captain's powers on this one event. Some permission levels have them on every event already.</p>
+  <h2>Changing a published event</h2>
+  <ul>
+    <li>Every step can still be changed. A change to a slot someone holds tells them: a slot moved to a new time asks them to confirm again, a canceled slot is gone from their schedule, and removing someone asks for a reason, which they are told.</li>
+    <li><strong>Announce to this event's participants</strong> writes to everyone signed up, or to some of them, by day, role, slot status or confirmation.</li>
+    <li><strong>Take it back to draft</strong> hides it from members again.</li>
+  </ul>
+  <h2>Locking and completing</h2>
+  <ol>
+    <li><strong>Lock the roster</strong> when sign-ups should stop changing. Members still see the event; a change to a sign-up then goes through a captain. <strong>Unlock</strong> undoes it.</li>
+    <li>An event completes on its own once its last slot has ended, and moves to Past.</li>
+    <li>To end it sooner, press <strong>Mark completed</strong>. It cannot be undone, and anyone still holding a slot to come is told their slot will not run.</li>
+  </ol>
+{% endblock %}

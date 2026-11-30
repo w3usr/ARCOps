@@ -12,7 +12,10 @@ from apps.ops.api import api
 from apps.ops.views import branding_file, healthz, manifest, service_worker, too_many_requests
 
 # A51: the help topics, each templates/help/<slug>.html at /help/<slug>/.
-HELP_TOPICS = ("account", "license", "station", "slots", "guardians", "mail")
+HELP_TOPICS = (
+    *("account", "license", "station", "slots", "guardians", "mail"),  # Using ARCOps
+    *("creating", "publishing", "on-the-day"),  # Running an event
+)
 
 urlpatterns = [
     path("healthz", healthz, name="healthz"),

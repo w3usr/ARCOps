@@ -1,0 +1,21 @@
+{% extends "help/_topic.html" %}
+{% block title %}Creating an event · Help · {{ club.short_name }} · {{ product.name }}{% endblock %}
+{% block heading %}Creating an event{% endblock %}
+{% block steps %}
+  <p>For anyone who can create events. An event is built in <strong>Manage</strong>, one step at a time: the numbered steps in order, then the optional ones whenever you like. The step to do next is marked <strong>Next</strong>.</p>
+  <ol>
+    <li><strong>Details.</strong> On <a href="{% url 'event_list' %}">Events</a>, press <strong>New event</strong>, fill in the title and the rest, and press <strong>Create draft and continue</strong>. A draft is seen only by the people who manage events and its captains. For a net or a meeting, tick <strong>Display only</strong>: it goes on the calendar with no roster, and says when it meets instead.</li>
+    <li><strong>Event start and end.</strong> <strong>Set start and end</strong>, in your own time zone. The slots are made inside it.</li>
+    <li><strong>Locations.</strong> <strong>Add location</strong>, then <strong>Add position</strong> under it for each operating seat there. Each position gets its own column of slots.</li>
+    <li><strong>Slots.</strong> Under <strong>On-air hours</strong>, keep the whole event or add ranges, for a contest with a break. Then <strong>Generate slots</strong> builds the grid: one slot per position for each interval of the length you choose, with setup and breakdown slots at the ends. <strong>Add a slot</strong> adds one by hand, and <strong>Add slots to the empty hours</strong> fills the gaps.</li>
+    <li><strong>Publish.</strong> The Summary shows every step with a <strong>Change</strong> link. Publishing is offered once the numbered steps are done; until then the page says what is missing. See <a href="{% url 'help_publishing' %}">Publishing and after</a>.</li>
+  </ol>
+  <h2>The optional steps</h2>
+  <ul>
+    <li><strong>Sign-up rules</strong>: who may take each role (the minimum license class, whether minors may), each starting from the club's rule, and <strong>Add opening</strong> for when a role opens and to whom, such as students first and everyone later.</li>
+    <li><strong>Contest details</strong>, for a contest: the calendar's fields, with the exchange and logging lines going into every reminder.</li>
+    <li><strong>Know before you go</strong>: where to go, how to get in, what to bring. It is on the event page and in every reminder.</li>
+  </ul>
+  <h2>Next year's running</h2>
+  <p>On the Publish step, <strong>Duplicate this event</strong> makes a draft copy on new dates, with the same hours, locations, slot grid and sign-up rules, and nobody signed up.</p>
+{% endblock %}

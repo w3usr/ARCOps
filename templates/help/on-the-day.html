@@ -1,0 +1,27 @@
+{% extends "help/_topic.html" %}
+{% block title %}On the day · Help · {{ club.short_name }} · {{ product.name }}{% endblock %}
+{% block heading %}On the day{% endblock %}
+{% block steps %}
+  <p>For an event's captains. Open the event from <a href="{% url 'event_list' %}">Events</a>: its roster shows every slot, and choosing one opens it.</p>
+  <h2>Before it starts</h2>
+  <ul>
+    <li><strong>Coverage</strong>, on the event page, counts the slots covered, needing someone, open and closed, and the sign-ups still unconfirmed in the next 48 hours. Anyone who can manage events also has <strong>Upcoming coverage</strong> on Events, across every event coming up.</li>
+    <li>You get a warning by message when a slot coming up soon cannot run, or holds a sign-up still unconfirmed in its last day, with any notes members have added for the captains.</li>
+  </ul>
+  <h2>Managing a slot</h2>
+  <ol>
+    <li>Open the slot and press <strong>Manage this slot</strong>.</li>
+    <li><strong>Sign someone up</strong>: choose the <strong>Role</strong>, find the member by name or callsign, and press <strong>Add</strong>. This works once the event is published and until the slot ends; their eligibility still applies, and they are told.</li>
+    <li>Change the seats with <strong>Save seats</strong>; choose the <strong>Control operator</strong> if not by the rule; <strong>Close slot</strong> to stop sign-ups to it.</li>
+    <li>Under <strong>Change the time, split or merge</strong>, <strong>Move the slot</strong>, <strong>Split the slot</strong> or <strong>Merge with the next slot</strong>. Anyone whose hours change is told and asked to confirm again.</li>
+    <li><strong>Remove them</strong>, beside a person, takes them off with a reason they are told.</li>
+  </ol>
+  <p>To act on many slots at once, tick them on the roster and use the bar below it: <strong>Change seats</strong>, <strong>Close</strong>, <strong>Reopen</strong> or <strong>Cancel slots</strong>.</p>
+  <h2>Checking people in</h2>
+  <ol>
+    <li>Members check themselves in from their own schedule, shortly before their slot.</li>
+    <li>For someone who has not, open the slot: <strong>Check in</strong> beside their name. For a member under 18, tick the adult who is with them.</li>
+    <li>A little way into a slot, you get one notice naming the confirmed people who have not checked in.</li>
+    <li>Someone checked in who did not operate after all: <strong>Mark as a no-show</strong>, and their hours are not credited. <strong>Undo the no-show</strong> restores them.</li>
+  </ol>
+{% endblock %}
