@@ -21,7 +21,9 @@
     {% elif f.field.widget.input_type == "checkbox" %}<div class="check">{{ f }}<label for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f.errors }}{% if f.help_text %}<span class="helptext">{{ f.help_text }}</span>{% endif %}</div>
   {% else %}<div class="field">{{ f.label_tag }}{{ f }}{% if f.help_text %}<span class="helptext">{{ f.help_text }}</span>{% endif %}{{ f.errors }}</div>{% endif %}
 {% endfor %}
-<div>
-  <button type="submit">Save</button>
-</div>
+{% if form.fields %}
+  <div>
+    <button type="submit">Save</button>
+  </div>
+{% endif %}
 </form>

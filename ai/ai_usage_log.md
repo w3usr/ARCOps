@@ -5842,3 +5842,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Draft. Wording read from the templates, views and services each page describes (invitations, entry links, the review card, announcements, the outbox's states, message text, approvals and the expiry job, access rosters, permission levels, the acting level). A review then corrected two claims: the expiry notice comes the day after the date, not on it; and reviewing a provisional member also needs a capability that opens the edit page. tools/check.sh: all clear except the three Firefox tests, Firefox not being installed on this machine (CI runs it). The labels checked by the acceptance script T54 in the club's private repository.
 - **Human Review Status**: Pending review
 - **Git Hash**: 09a4757
+
+## [2026-11-30 17:58 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: Fix a gap a review of the club help found: Home listed the members waiting for review to anyone who may open member pages, but the edit page holding Admit as member opened only for someone who could also change something on the account.
+- **Sections/Files Affected**: apps/accounts/account.py (may_manage: a provisional account's edit page opens for a reader who may open member pages, not their own); templates/accounts/_account_form.html (Save only when the reader has a field to save); templates/help/bringing-in.html (reviewing needs the one capability again); apps/accounts/tests/test_entry_links.py (a level with only the directory and member pages reviews a provisional member, and gets no edit page for anyone else).
+- **Nature of Contribution**: Code generation and a test; the test fails on the previous code, at the missing edit link. tools/check.sh: all clear except the three Firefox tests, Firefox not being installed on this machine (CI runs it).
+- **Human Review Status**: Pending review
+- **Git Hash**:

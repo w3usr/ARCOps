@@ -335,3 +335,36 @@ def test_nobody_admits_themselves_or_waives_their_own_verification(world):
     assert c.post(f"/members/{u.pk}/edit/", {"action": "mark_verified"}).status_code == 404
     u.refresh_from_db()
     assert not u.has_confirmed_address
+
+
+def test_a_level_that_may_open_member_pages_reviews_provisional_members(world):
+    """Home lists the members waiting for review to anyone who can open a member's page, so that
+    is enough to admit or decline them: the edit page opens for a provisional account, and for
+    nobody else's, since such a reader has nothing else to change."""
+    from django.contrib.auth.models import Group, Permission
+
+    from apps.ops.capabilities import APP_LABEL
+
+    readers = Group.objects.create(name="readers")
+    readers.permissions.set(
+        Permission.objects.filter(
+            content_type__app_label=APP_LABEL,
+            codename__in=["view_directory", "view_member_records"],
+        )
+    )
+    reader = User.objects.create_user(
+        "reader@uni.example", "pw-Testing-123", groups=["readers"], first_name="Re", last_name="Ad"
+    )
+    prov = User.objects.create_user(
+        "p@gmail.example", "pw-Testing-123", groups=["provisional"], first_name="P", last_name="V"
+    )
+    c = _as(reader)
+    assert "Provisional members waiting for review" in c.get("/").content.decode()
+    assert f'href="/members/{prov.pk}/edit/"' in c.get(f"/members/{prov.pk}/").content.decode()
+    page = c.get(f"/members/{prov.pk}/edit/").content.decode()
+    assert "Admit as member" in page
+    assert ">Save</button>" not in page  # nothing of the account's own is theirs to change
+    c.post(f"/members/{prov.pk}/edit/", {"action": "admit"})
+    prov.refresh_from_db()
+    assert not prov.is_provisional
+    assert c.get(f"/members/{world['off'].pk}/edit/").status_code == 404

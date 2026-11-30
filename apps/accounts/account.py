@@ -260,6 +260,10 @@ def may_manage(actor: User, subject: User) -> bool:
     # when it is not needed, which on the members directory was several queries per row.
     if any(actor.may(c) for c in MANAGING_CAPABILITIES):
         return True
+    # A provisional account waits for review by whoever may open member pages (FR-121), and Home
+    # lists it to them; admitting is on the edit page, so that page is theirs for it.
+    if subject.is_provisional and subject != actor and actor.may("view_member_records"):
+        return True
     return bool(editable_fields(actor, subject))
 
 
