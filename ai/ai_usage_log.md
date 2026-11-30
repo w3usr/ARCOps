@@ -5801,4 +5801,4 @@ carries the actual running model ID.
 - **Sections/Files Affected**: docs/REQUIREMENTS.md (A50; the addendum's footer).
 - **Nature of Contribution**: Draft, from the code as built (apps/events/services/waitlist.py seats_open) and FR-55, FR-57, FR-58, FR-86 as written.
 - **Human Review Status**: Pending review
-- **Git Hash**: [filled in after committing]
+- **Git Hash**: 01cbca5
