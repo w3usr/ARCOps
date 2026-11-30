@@ -3,9 +3,11 @@ pending entry is offered it by message and has a window to accept before it pass
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import datetime, timedelta
 
 from django.conf import settings as dj
+from django.db import transaction
 from django.db.models import Exists
 from django.urls import reverse
 from django.utils import timezone
@@ -23,24 +25,45 @@ def offer_hours() -> int:
     return int(setting("defaults.waitlist_offer_hours", 12))
 
 
-def seats_open(slot: Slot, role: str) -> bool:
-    """A place in `role` that can be taken now: the slot is live, its event published or locked,
-    and the role has a seat free. Offering and accepting both ask this, so an offer on a slot or
-    an event canceled since cannot be made or taken. A slot a captain has
-    closed takes nobody either, as joining its waitlist is refused."""
-    if slot.cancelled or slot.closed:
+def seats_open(slot: Slot, role: str, user=None) -> bool:
+    """A place in `role` that can be taken now: the slot is live and not over, its event
+    published or locked, and the role has a seat free. Offering and accepting both ask this, so an
+    offer on a slot or an event canceled since cannot be made or taken. A slot a captain has
+    closed takes nobody either, as joining its waitlist is refused, and nor does one that has
+    ended: it could never be attended, and would count as scheduled in the participation report.
+
+    An offer out to somebody else holds its seat until it lapses (FR-57), so a direct sign-up
+    cannot jump the line; `user` is the person taking it, whose own offer does not count."""
+    now = timezone.now()
+    if slot.cancelled or slot.closed or slot.end <= now:
         return False
     if slot.event.state not in (Event.State.PUBLISHED, Event.State.LOCKED):
         return False
     cap = RoleCapacity.objects.filter(slot=slot, role=role).first()
-    return bool(cap) and slot.signups.filter(role=role).count() < cap.capacity
+    if not cap:
+        return False
+    offered = Waitlist.objects.filter(
+        slot=slot, role=role, state=Waitlist.State.OFFERED, offer_expires_at__gt=now
+    )
+    if user is not None:
+        offered = offered.exclude(user=user)
+    return slot.signups.filter(role=role).count() + offered.count() < cap.capacity
+
+
+def take_seat[T](slot: Slot, role: str, make: Callable[[], T], user=None) -> T | None:
+    """`make()` if a seat in `role` is open, else None, the check and the write in one transaction.
+    Every path that fills a seat goes through here: under the IMMEDIATE transaction mode the write
+    lock is taken before the count, so two requests for the last seat cannot both pass it."""
+    with transaction.atomic():
+        return make() if seats_open(slot, role, user) else None
 
 
 def join(user, slot: Slot, role: str) -> Waitlist:
     entry, _ = Waitlist.objects.get_or_create(
         slot=slot, user=user, role=role, defaults={"state": Waitlist.State.PENDING}
     )
-    if entry.state in (Waitlist.State.WITHDRAWN, Waitlist.State.EXPIRED):
+    # Any finished entry goes back in line: withdrawn, lapsed, or accepted for a place since given up.
+    if entry.state not in (Waitlist.State.PENDING, Waitlist.State.OFFERED):
         entry.state = Waitlist.State.PENDING
         entry.save(update_fields=["state"])
     record(user, "waitlist.joined", entry, after={"role": role})
@@ -48,9 +71,12 @@ def join(user, slot: Slot, role: str) -> Waitlist:
 
 
 def withdraw(user, entry: Waitlist) -> None:
+    held_an_offer = entry.state == Waitlist.State.OFFERED
     entry.state = Waitlist.State.WITHDRAWN
     entry.save(update_fields=["state"])
     record(user, "waitlist.withdrawn", entry)
+    if held_an_offer:  # the seat it held goes to the next in line
+        offer_next(entry.slot, entry.role)
 
 
 def offer_next(slot: Slot, role: str, now: datetime | None = None) -> Waitlist | None:
@@ -62,9 +88,9 @@ def offer_next(slot: Slot, role: str, now: datetime | None = None) -> Waitlist |
     entry = next(
         (
             e
-            for e in Waitlist.objects.filter(
-                slot=slot, role=role, state=Waitlist.State.PENDING
-            ).select_related("user")
+            for e in Waitlist.objects.filter(slot=slot, role=role, state=Waitlist.State.PENDING)
+            .exclude(user__in=slot.signups.values("user"))  # already in the slot in another role
+            .select_related("user")
             if e.user.has_access
         ),
         None,
@@ -110,7 +136,7 @@ def accept(user, entry: Waitlist) -> SignUp | None:
         return None
     if entry.offer_expires_at and entry.offer_expires_at < timezone.now():
         return None
-    if not seats_open(entry.slot, entry.role):
+    if not seats_open(entry.slot, entry.role, user):
         return None
     holds = entry.slot.signups.filter(user=user).exists()
     if holds or not can_sign_up(user, entry.slot, entry.role)[0]:
@@ -121,11 +147,19 @@ def accept(user, entry: Waitlist) -> SignUp | None:
         record(user, "waitlist.withdrawn", entry, after={"by": "not taken up at acceptance"})
         offer_next(entry.slot, entry.role)
         return None
-    su = SignUp.objects.create(slot=entry.slot, user=user, role=entry.role, note="")
+    su = take_seat(
+        entry.slot,
+        entry.role,
+        lambda: SignUp.objects.create(slot=entry.slot, user=user, role=entry.role, note=""),
+        user,
+    )
+    if su is None:
+        return None
     entry.state = Waitlist.State.ACCEPTED
     entry.save(update_fields=["state"])
     record(user, "signup.created", su, after={"role": entry.role, "waitlist": entry.pk})
     name_guardians_on_slot(user, su)
+    offer_next(entry.slot, entry.role)  # a second seat freed with this one goes to the next
     return su
 
 

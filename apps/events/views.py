@@ -16,6 +16,7 @@ from apps.ops.templatetags.labels import role_label
 
 from . import contest_fields
 from .models import Event, RoleCapacity, SignUp, Slot
+from .services import waitlist
 from .services.adults import name_guardians_on_slot, release_guardian
 from .services.eligibility import can_sign_up
 from .services.notify import drop_empty_sections
@@ -139,18 +140,27 @@ def sign_up(request, slot_id):
     if not cap:
         messages.error(request, "That role is not open in this slot.")
         return roster_or_slot(request, slot)
-    if slot.signups.filter(role=role).count() >= cap.capacity:
-        messages.error(request, "That role is full. You can join the waitlist from the slot.")
-        return redirect("slot_detail", pk=event.pk, slot_id=slot.pk)
     allowed, reason = can_sign_up(request.user, slot, role)
     if not allowed:
         messages.error(request, f"You cannot take that role: {reason}.")
         return roster_or_slot(request, slot)
-    su, created = SignUp.objects.get_or_create(
-        slot=slot,
-        user=request.user,
-        defaults={"role": role, "note": request.POST.get("note", "")[:500]},
+    taken = waitlist.take_seat(
+        slot,
+        role,
+        lambda: SignUp.objects.get_or_create(
+            slot=slot,
+            user=request.user,
+            defaults={"role": role, "note": request.POST.get("note", "")[:500]},
+        ),
+        request.user,
     )
+    if taken is None:
+        if slot.end <= timezone.now():
+            messages.error(request, "That slot has ended.")
+        else:
+            messages.error(request, "That role is full. You can join the waitlist from the slot.")
+        return redirect("slot_detail", pk=event.pk, slot_id=slot.pk)
+    su, created = taken
     if not created:
         messages.info(request, "You already hold this slot.")
     else:

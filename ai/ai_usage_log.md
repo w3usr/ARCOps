@@ -5754,3 +5754,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Code generation and tests (the self-review test was run against the old view and failed there, as the others would); draft (A30). Full application suite passes (756); the accessibility sweep passes in Chromium and WebKit, Firefox left to CI.
 - **Human Review Status**: Pending review
 - **Git Hash**: 5b97139
+
+## [2026-11-30 11:22 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: Seats and the waitlist, from the same audit: the last seat in a role could go to two people at once; an open offer did not hold its seat (FR-57); a slot that had ended still took sign-ups; the waitlist stopped moving after a withdrawn offer, an accept, or a rejoin, and could offer a seat to somebody already in the slot.
+- **Sections/Files Affected**: apps/events/services/waitlist.py (`seats_open` counts others' live offers and refuses an ended slot; new `take_seat`, the check and the write in one transaction; `join`, `withdraw`, `offer_next`, `accept`); apps/events/views.py (`sign_up`), apps/events/views_slots.py (`slot_assign`, bulk sign-up), apps/events/views_member.py (`signup_change_role`), each through `take_seat`; tests in apps/events/tests/test_bug_batch.py (three new, one updated for the passed-over holder) and test_roster.py (five tests whose 2026 fixture slots have ended read the clock a week before, as two others there already did).
+- **Nature of Contribution**: Code generation and tests. Application suite and the accessibility sweep pass, Firefox left to CI. The concurrent case is not tested directly: the test database cannot run two requests at once; the transaction is what closes it.
+- **Human Review Status**: Pending review
+- **Git Hash**: [filled in after committing]

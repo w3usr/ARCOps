@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 from datetime import timedelta
+from functools import partial
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -271,17 +272,22 @@ def slot_assign(request, pk, slot_id):
         return back_to_slot(request, pk, slot_id)
     member = get_object_or_404(User, pk=request.POST.get("user"))
     role = request.POST.get("role", "")
-    cap = RoleCapacity.objects.filter(slot=slot, role=role).first()
-    if not cap or slot.signups.filter(role=role).count() >= cap.capacity:
-        messages.error(request, "No seat open in that role.")
-        return back_to_slot(request, pk, slot_id)
     ok, reason = can_sign_up(member, slot, role, by_captain=True)
     if not ok:
         messages.error(request, f"{member.short_name} cannot take that role: {reason}.")
         return back_to_slot(request, pk, slot_id)
-    su, created = SignUp.objects.get_or_create(
-        slot=slot, user=member, defaults={"role": role, "note": ""}
+    taken = waitlist.take_seat(
+        slot,
+        role,
+        lambda: SignUp.objects.get_or_create(
+            slot=slot, user=member, defaults={"role": role, "note": ""}
+        ),
+        member,
     )
+    if taken is None:
+        messages.error(request, "No seat open in that role.")
+        return back_to_slot(request, pk, slot_id)
+    su, created = taken
     if created:
         record(request.user, "signup.assigned", su, after={"role": role, "user": member.pk})
         name_guardians_on_slot(request.user, su)
@@ -327,7 +333,7 @@ def event_bulk(request, pk):
             if s.closed:
                 refused.append(f"{when.local(s.start)}: closed")
                 continue
-            if not waitlist.seats_open(s, role):
+            if not waitlist.seats_open(s, role, request.user):
                 refused.append(f"{when.local(s.start)}: no {role_label(role)} seat open")
                 continue
             if s.signups.filter(user=request.user).exists():
@@ -337,7 +343,15 @@ def event_bulk(request, pk):
             if not ok:
                 refused.append(f"{when.local(s.start)}: {reason}")
                 continue
-            su = SignUp.objects.create(slot=s, user=request.user, role=role, note=note)
+            su = waitlist.take_seat(
+                s,
+                role,
+                partial(SignUp.objects.create, slot=s, user=request.user, role=role, note=note),
+                request.user,
+            )
+            if su is None:  # the last seat went while this ran
+                refused.append(f"{when.local(s.start)}: no {role_label(role)} seat open")
+                continue
             record(request.user, "signup.created", su, after={"role": role, "bulk": True})
             name_guardians_on_slot(request.user, su)
             done.append(s)

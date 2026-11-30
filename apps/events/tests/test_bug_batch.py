@@ -197,9 +197,9 @@ def test_losing_access_leaves_every_waitlist_and_each_place_freed_is_offered(off
 
 
 def test_one_place_per_person_in_a_slot_and_eligibility_again_at_acceptance(officer):
-    """Holding the slot, a member cannot wait for another role in it; an offer to someone
-    already in the slot or no longer eligible is not marked taken, and passes on; eligibility is
-    asked again at acceptance."""
+    """Holding the slot, a member cannot wait for another role in it; somebody already in the slot
+    is passed over when a place is offered, and an offer to someone no longer eligible is not
+    marked taken, and passes on; eligibility is asked again at acceptance."""
     from apps.events.models import EligibilityRule
 
     now = timezone.now()
@@ -215,11 +215,64 @@ def test_one_place_per_person_in_a_slot_and_eligibility_again_at_acceptance(offi
     SignUp.objects.filter(user=holder).delete()
     waitlist.on_place_opened(slot, "operator")
     early.refresh_from_db()
-    assert early.state == Waitlist.State.OFFERED and waitlist.accept(mem, early) is None
-    assert SignUp.objects.get(slot=slot, user=mem).role == "observer"
     later.refresh_from_db()
-    assert later.state == Waitlist.State.OFFERED  # passed on
+    assert early.state == Waitlist.State.PENDING and later.state == Waitlist.State.OFFERED
+    assert waitlist.accept(mem, early) is None
+    assert SignUp.objects.get(slot=slot, user=mem).role == "observer"
     EligibilityRule.objects.create(event=ev, role="operator", categories=["faculty"])
     assert waitlist.accept(w, later) is None  # a student, no longer eligible
     last.refresh_from_db()
     assert last.state == Waitlist.State.OFFERED
+
+
+# -----------------------------------------------------------------------------------------------
+# Seats and the waitlist, from an audit: an offer holds its seat, an ended slot takes nobody, and
+# the line keeps moving after a withdrawal, an accept, or a rejoin.
+
+
+def test_an_open_offer_holds_its_seat_against_a_direct_sign_up(officer):
+    now = timezone.now()
+    holder, bob, carol = (_user(f"{n}@example.org") for n in ("oh3", "bob3", "carol3"))
+    ev, (slot, _) = _event(now + timedelta(days=2), captain=officer)
+    su = SignUp.objects.create(slot=slot, user=holder, role="operator")
+    entry = waitlist.join(bob, slot, "operator")
+    _client(holder).post(f"/events/signup/{su.pk}/cancel/", {"confirmed": "yes"})
+    entry.refresh_from_db()
+    assert entry.state == Waitlist.State.OFFERED
+    _client(carol).post(f"/events/slot/{slot.pk}/signup/", {"role": "operator"})
+    assert not SignUp.objects.filter(slot=slot, user=carol).exists()
+    assert waitlist.accept(bob, entry) is not None
+
+
+def test_a_slot_that_has_ended_takes_no_sign_up(officer):
+    mem = _user("late3@example.org")
+    ev, (slot, _) = _event(timezone.now() - timedelta(hours=3), captain=officer)
+    r = _client(mem).post(f"/events/slot/{slot.pk}/signup/", {"role": "operator"}, follow=True)
+    assert "That slot has ended." in r.content.decode()
+    assert not SignUp.objects.filter(slot=slot).exists()
+    assert not waitlist.seats_open(slot, "operator")
+
+
+def test_the_line_moves_after_a_withdrawn_offer_an_accept_and_a_rejoin(officer):
+    now = timezone.now()
+    a, b, c, d = (_user(f"{n}@example.org") for n in ("wa", "wb", "wc", "wd"))
+    ev, (slot, _) = _event(now + timedelta(days=2), captain=officer)
+    slot.capacities.filter(role="operator").update(capacity=2)
+    holders = [SignUp.objects.create(slot=slot, user=u, role="operator") for u in (a, b)]
+    first, second = waitlist.join(c, slot, "operator"), waitlist.join(d, slot, "operator")
+    # Both seats free at once: one offer goes out, and the accept passes the second on.
+    SignUp.objects.filter(pk__in=[h.pk for h in holders]).delete()
+    waitlist.on_place_opened(slot, "operator")
+    first.refresh_from_db()
+    assert first.state == Waitlist.State.OFFERED
+    assert waitlist.accept(c, first) is not None
+    second.refresh_from_db()
+    assert second.state == Waitlist.State.OFFERED
+    # A withdrawn offer passes to the next in line: c gives the seat up and rejoins (an accepted
+    # entry goes back in line), then d withdraws the offer, and c is offered it.
+    SignUp.objects.filter(slot=slot, user=c).delete()
+    SignUp.objects.create(slot=slot, user=a, role="operator")  # somebody took c's seat directly
+    assert waitlist.join(c, slot, "operator").state == Waitlist.State.PENDING
+    waitlist.withdraw(d, second)
+    first.refresh_from_db()
+    assert first.state == Waitlist.State.OFFERED

@@ -75,8 +75,7 @@ def signup_change_role(request, signup_id):
     new_role = request.POST.get("role", "")
     if new_role == su.role:
         return redirect("slot_detail", pk=event.pk, slot_id=slot.pk)
-    cap = RoleCapacity.objects.filter(slot=slot, role=new_role).first()
-    if not cap or slot.signups.filter(role=new_role).count() >= cap.capacity:
+    if not waitlist.seats_open(slot, new_role, request.user):
         messages.error(request, f"No {role_label(new_role)} seat is open in this slot.")
         return redirect("slot_detail", pk=event.pk, slot_id=slot.pk)
     ok, reason = can_sign_up(request.user, slot, new_role)
@@ -93,8 +92,15 @@ def signup_change_role(request, signup_id):
             {"signup": su, "new_role": new_role, "broken": after},
         )
     old = su.role
-    su.role = new_role
-    su.save(update_fields=["role"])
+
+    def change():
+        su.role = new_role
+        su.save(update_fields=["role"])
+        return su
+
+    if waitlist.take_seat(slot, new_role, change, request.user) is None:  # taken meanwhile
+        messages.error(request, f"No {role_label(new_role)} seat is open in this slot.")
+        return redirect("slot_detail", pk=event.pk, slot_id=slot.pk)
     record(request.user, "signup.role_changed", su, before={"role": old}, after={"role": new_role})
     cutoff = int(setting("defaults.cancellation_cutoff_hours", 24))
     if slot.start - timezone.now() <= timedelta(hours=cutoff):

@@ -71,6 +71,15 @@ def world():
         yield {"off": off, "mem": mem, "ev": ev, "run": run, "mult": mult}
 
 
+@pytest.fixture
+def before_the_event(monkeypatch):
+    """The world's slots are dated 2026, and a slot that has ended takes no sign-up: these tests
+    read the clock as a week before the event, as the zone tests below do."""
+    monkeypatch.setattr(
+        "django.utils.timezone.now", lambda: datetime(2026, 9, 19, 12, 0, tzinfo=UTC)
+    )
+
+
 def _as(u, view="sysadmin"):
     c = Client()
     c.force_login(u)
@@ -190,7 +199,7 @@ def test_a_row_names_its_zone_where_the_clocks_have_changed(world):
     assert rows[0].lead_hours == "11:00 PM–midnight" and rows[-1].lead_hours.endswith(" EST")
 
 
-def test_slot_page_and_fragment_and_signup_from_it(world):
+def test_slot_page_and_fragment_and_signup_from_it(world, before_the_event):
     c = _as(world["mem"])
     ev = world["ev"]
     slot = Slot.objects.filter(position=world["run"], kind="operating").first()
@@ -204,7 +213,7 @@ def test_slot_page_and_fragment_and_signup_from_it(world):
     assert 'class="you"' in body
 
 
-def test_the_roster_dialog_answers_htmx_with_the_slot_and_its_cell(world):
+def test_the_roster_dialog_answers_htmx_with_the_slot_and_its_cell(world, before_the_event):
     """An action in the roster's dialog comes back to the slot there, with the slot's roster
     cell out of band, instead of leaving the roster for the slot's own page. One URL answers both
     ways, so the answer varies on the header."""
@@ -230,7 +239,7 @@ def test_the_roster_dialog_answers_htmx_with_the_slot_and_its_cell(world):
     assert r.status_code == 200 and r["HX-Redirect"].startswith("/accounts/login/")
 
 
-def test_captain_edits_seats_control_operator_and_assigns(world):
+def test_captain_edits_seats_control_operator_and_assigns(world, before_the_event):
     c = _as(world["off"])
     ev, mem = world["ev"], world["mem"]
     slot = Slot.objects.filter(position=world["mult"], kind="operating").first()
@@ -277,7 +286,7 @@ def test_seats_below_the_people_holding_a_role_are_refused(world):
     assert "Seats updated." not in body and "1 person holds Observer" in body
 
 
-def test_sign_someone_up_needs_a_live_slot_and_a_published_or_locked_event(world):
+def test_sign_someone_up_needs_a_live_slot_and_a_published_or_locked_event(world, before_the_event):
     """A crafted request put a member into a canceled slot and mailed them. No captain sign-ups
     while the event is a draft."""
     c = _as(world["off"])
@@ -300,7 +309,7 @@ def test_sign_someone_up_needs_a_live_slot_and_a_published_or_locked_event(world
     assert not SignUp.objects.filter(slot=slot).exists()
 
 
-def test_bulk_signup_reports_per_slot_and_captain_bulk_close(world):
+def test_bulk_signup_reports_per_slot_and_captain_bulk_close(world, before_the_event):
     c = _as(world["mem"])
     ev = world["ev"]
     run_slots = list(Slot.objects.filter(position=world["run"], kind="operating").order_by("start"))
