@@ -73,6 +73,7 @@ def test_audience_filters_count_and_send_with_reply_to_and_unsubscribe():
     }
     assert [u.pk for u in announce.resolve_audience(e, {"categories": ["community"]})] == [b.pk]
     assert len(announce.resolve_audience(None, {})) == 4  # every member, officers included
+    Event.objects.filter(pk=e.pk).update(title="Sprint <img src=x>")  # a title is member input
     cl = Client()
     cl.force_login(cap)
     body = cl.get(f"/events/{e.pk}/announce/?role=observer").content.decode()
@@ -100,6 +101,10 @@ def test_audience_filters_count_and_send_with_reply_to_and_unsubscribe():
     # The stored copy carries the message and who sent it to whom; the unsubscribe line belongs
     # to the mail, where it can be acted on without signing in.
     assert "Sent by Cap Tain" in msgs.first().body_html
+    assert (
+        "Sprint &lt;img src=x&gt;" in msgs.first().body_html
+        and "<img" not in msgs.first().body_html
+    )
     assert "<p>Please bring a headset.</p>" in msgs.first().body_html
     assert "unsubscribe" not in msgs.first().body_html
     sent = mail.outbox[-1]

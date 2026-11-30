@@ -585,6 +585,10 @@ def member_edit(request, pk):
         raise Http404
     temp_password = None
     form = AccountForm(instance=member, actor=actor)
+    # Everyone may open their own page here, so these two are checked as well as reached:
+    # nobody reviews their own entry (FR-121) or waives their own verification (FR-120).
+    may_review = actor.may("view_member_records") and member != actor
+    may_waive = member != actor and views_addresses.may_edit(actor, member)
 
     if request.method == "POST":
         action = request.POST.get("action", "save")
@@ -784,15 +788,17 @@ def member_edit(request, pk):
                 "Give them access back when they are a member again.",
             )
             return redirect("member_edit", pk=member.pk)
-        elif action == "admit" and member.is_provisional:  # FR-121: any officer reviews
+        elif (
+            action == "admit" and member.is_provisional and may_review
+        ):  # FR-121: any officer reviews
             entry.admit(actor, member)
             messages.success(request, f"{member.short_name} is now a member.")
             return redirect("member_edit", pk=member.pk)
-        elif action == "decline" and member.is_provisional:
+        elif action == "decline" and member.is_provisional and may_review:
             entry.decline(actor, member, request.POST.get("reason", "").strip()[:300])
             messages.success(request, f"{member.short_name} declined.")
             return redirect("member_edit", pk=member.pk)
-        elif action == "mark_verified":  # FR-120: the officer's waiver
+        elif action == "mark_verified" and may_waive:  # FR-120: the officer's waiver
             entry.mark_verified(actor, member)
             messages.success(request, "Address marked verified.")
             return redirect("member_edit", pk=member.pk)
@@ -827,6 +833,8 @@ def member_edit(request, pk):
             "is_self": member == actor,
             "security": _security(member) if member == actor else None,
             "can_set_access": may_set_access(actor, member),
+            "may_review": may_review,
+            "may_waive": may_waive,
             "can_issue_temp": may_issue_temporary_password(actor, member),
             "can_readmit": _may_readmit(actor, member),
             # Archiving is the second step, offered only for an account already Closed or

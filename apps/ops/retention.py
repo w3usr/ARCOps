@@ -15,9 +15,14 @@ from django.utils import timezone
 from .audit import record
 from .config import setting
 
+# The settings page takes any whole number, and what this job deletes cannot be brought back: a 0
+# would blank every message at the next run, a negative number reach rows still ahead (technical
+# addendum A30).
+MINIMUM_DAYS = 30
+
 
 def _days(key: str, default_days: int) -> dt.timedelta:
-    return dt.timedelta(days=int(setting(key, default_days)))
+    return dt.timedelta(days=max(MINIMUM_DAYS, int(setting(key, default_days))))
 
 
 def apply(now=None) -> dict:

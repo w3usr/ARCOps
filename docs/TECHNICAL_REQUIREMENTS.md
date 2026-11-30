@@ -1223,7 +1223,22 @@ No decision changes the model here; the entry records what is there.
 
 **Recorded** at SK's request on 2026-11-27, from the models as they stand at ARCOps `7135f62`.
 
+### A30. TR-28: no retention period shorter than 30 days
+
+**Original (TR-28).** "`retention:apply` (TR-11) implements §4.3 exactly: it deletes on schedule
+what is not a member's own record, logs what it did to the audit log by count, and never touches a
+row under a legal hold flag." The periods are configuration (`defaults.retention_*_days`), which
+the settings page takes as any whole number.
+
+**Decision.** The job reads any period below 30 days as 30. What it deletes cannot be brought back,
+and the settings page put no bound on the number: a 0 for messages would have blanked every
+message body at the next 03:30 run, and a negative number for responsible adults would have
+reached slots still ahead. The shipped periods (365, 365 and 90 days) are unchanged; a club may
+still set any period of 30 days or more.
+
+**Decided by** SK on 2026-11-30.
+
 <sub>Addendum drafted by Claude (Anthropic), `claude-opus-5-5`, at SK's direction on 2026-10-19
-(A1 to A4), 2026-10-20 (A5), 2026-10-26 (A6), 2026-10-28 (A7), 2026-10-30 (A8), 2026-11-03 (A9), 2026-11-06 (A10), 2026-11-12 (A11), 2026-11-16 (A12, A13), 2026-11-19 (A14, A15), 2026-11-23 (A16 to A19), 2026-11-24 (A20), 2026-11-25 (A21 to A27) and 2026-11-27 (A28 and its amendment, A29), from the dated decision records named in each entry; the
+(A1 to A4), 2026-10-20 (A5), 2026-10-26 (A6), 2026-10-28 (A7), 2026-10-30 (A8), 2026-11-03 (A9), 2026-11-06 (A10), 2026-11-12 (A11), 2026-11-16 (A12, A13), 2026-11-19 (A14, A15), 2026-11-23 (A16 to A19), 2026-11-24 (A20), 2026-11-25 (A21 to A27), 2026-11-27 (A28 and its amendment, A29) and 2026-11-30 (A30), from the dated decision records named in each entry; the
 technical requirements above are unchanged.<br>Co-Authored-By: Claude Opus 5.5
 &lt;noreply@anthropic.com&gt;</sub>

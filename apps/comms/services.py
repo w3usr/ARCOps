@@ -9,6 +9,8 @@ key and a context into a subject and body (FR-78); `send` does both in one call.
 
 from __future__ import annotations
 
+from email.utils import formataddr
+
 import html2text
 from django.conf import settings as dj
 from django.core.mail import EmailMultiAlternatives
@@ -169,7 +171,18 @@ def deliver(msg: Outbox) -> Outbox:
         msg.state = Outbox.State.NOT_SENT
         msg.save(update_fields=["state"])
         return msg
-    from_addr = f"{setting('club.sending_display_name', 'Club Operations')} <{setting('club.sending_address', 'ops@example.org')}>"
+    if not msg.to_addresses:
+        # A member with no address, or a minor with no active guardian and none of their own:
+        # nobody was told, and the outbox says so rather than "sent".
+        msg.state, msg.error = Outbox.State.FAILED, "No address to send it to."
+        msg.save(update_fields=["state", "error"])
+        return msg
+    from_addr = formataddr(  # quotes a name with a comma in it, which would read as two mailboxes
+        (
+            setting("club.sending_display_name", "Club Operations"),
+            setting("club.sending_address", "ops@example.org"),
+        )
+    )
     reply_to = msg.reply_to or (
         [setting("club.contact_email", "")] if setting("club.contact_email", "") else None
     )
@@ -198,8 +211,10 @@ def deliver(msg: Outbox) -> Outbox:
                 f", <mailto:{club}?subject=unsubscribe>" if club else ""
             )
             email.extra_headers["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click"
-        email.send()
-        msg.state, msg.sent_at = Outbox.State.SENT, timezone.now()
+        if email.send():
+            msg.state, msg.sent_at = Outbox.State.SENT, timezone.now()
+        else:
+            msg.state, msg.error = Outbox.State.FAILED, "The mail backend sent nothing."
     except Exception as exc:  # noqa: BLE001
         msg.state, msg.error = Outbox.State.FAILED, str(exc)[:500]
     msg.save(update_fields=["state", "sent_at", "error"])

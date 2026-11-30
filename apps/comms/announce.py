@@ -16,6 +16,7 @@ from datetime import timedelta
 from django.core import signing
 from django.db.models.functions import Lower
 from django.utils import timezone
+from django.utils.html import escape
 
 from apps.accounts.models import User
 from apps.events.models import Event, SignUp
@@ -166,9 +167,12 @@ def send_announcement(
     # Who sent this and to whom: provenance about this message, which belongs with it in the
     # member's own copy too. The unsubscribe line and the club's address are the small print
     # under every bulk message and are added at delivery (apps.comms.services._small_print).
-    audience = "the people signed up for " + event.title if event else "every member"
+    # Added after the body was sanitised, so what comes from a member is escaped here.
+    audience = "the people signed up for " + escape(event.title) if event else "every member"
+    footer = (
+        f'<p class="muted"><small>Sent by {escape(sender.full_name)} to {audience}.</small></p>'
+    )
     for u in recipients:
-        footer = f'<p class="muted"><small>Sent by {sender.full_name} to {audience}.</small></p>'
         msg = compose(u, "announcement", subject, body_html + footer, deliver_now=False)
         msg.reply_to = reply_to
         msg.announcement = ann

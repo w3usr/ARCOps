@@ -460,3 +460,24 @@ def test_a_browser_notification_opens_the_page_the_message_is_about(monkeypatch)
         f"{dj.SITE_URL}/credentials/approvals/",
         f"{dj.SITE_URL}/me/messages/",  # never the token
     ]
+
+
+def test_a_message_with_no_address_is_failed_not_sent():
+    _on()
+    m = send(
+        "invitation",
+        None,
+        "account",
+        {"link": "https://x/i/1/", "expires": None, "category": "student"},
+        to=[],
+    )
+    assert m.state == Outbox.State.FAILED and m.sent_at is None and len(mail.outbox) == 0
+
+
+def test_a_comma_in_the_sending_name_is_quoted_in_the_from_header():
+    _on()
+    ClubSetting.objects.update_or_create(
+        key="club.sending_display_name", defaults={"value": "Test Radio Club, N0CLB"}
+    )
+    compose(_user(), "cancellation", "Cancelled", "<p>Sorry</p>")
+    assert mail.outbox[0].from_email == '"Test Radio Club, N0CLB" <ops@example.org>'

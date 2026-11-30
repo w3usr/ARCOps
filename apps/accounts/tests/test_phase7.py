@@ -537,3 +537,16 @@ def test_a_guardian_resets_their_minor_s_password_and_nobody_else_can():
     stranger = Client()
     stranger.force_login(f.UserFactory())
     assert stranger.post(f"/me/wards/{minor.pk}/password/").status_code == 404
+
+
+def test_a_reset_filed_while_club_mail_is_off_says_not_sent(settings):
+    from django.core import mail
+
+    from apps.comms.models import Outbox
+
+    settings.EMAIL_BACKEND = "apps.comms.backends.GatedSMTPBackend"  # delivery is off by default
+    _officer, _guardian, minor = _family()
+    Client().post("/accounts/password/reset/", {"email": "kid@example.org"})
+    filed = Outbox.objects.get(user=minor, category="security")
+    assert len(mail.outbox) == 0
+    assert filed.state == Outbox.State.NOT_SENT and filed.sent_at is None

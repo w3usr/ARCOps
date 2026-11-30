@@ -165,6 +165,7 @@ def complete_verification(user: User, base_url: str, address: str = "") -> str:
     became_provisional = False
     if (
         not user.is_active
+        and not user.is_archived  # a replayed link never brings an archived account back
         and not user.has_access
         and user.joined_via
         and user.joined_via.kind == EntryLink.Kind.COMMUNITY

@@ -178,7 +178,7 @@ class AccountAdapter(DefaultAccountAdapter):
         request = context.request
         ctx = {"request": request, "email": email, "current_site": get_current_site(request)}
         msg = self.render_mail(template_prefix, email, {**ctx, **context_})
-        msg.send()
+        sent = msg.send()  # 0 while club mail is switched off (GatedSMTPBackend)
         user = context_.get("user")
         if user is None or not getattr(user, "pk", None):
             return
@@ -193,7 +193,8 @@ class AccountAdapter(DefaultAccountAdapter):
             deliver_now=False,
             to=list(msg.to),
         )
-        filed.state, filed.sent_at, filed.reply_to = Outbox.State.SENT, timezone.now(), msg.reply_to
+        filed.state = Outbox.State.SENT if sent else Outbox.State.NOT_SENT
+        filed.sent_at, filed.reply_to = (timezone.now() if sent else None), msg.reply_to
         filed.save(update_fields=["state", "sent_at", "reply_to"])
 
 

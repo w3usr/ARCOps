@@ -5746,3 +5746,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Draft. Every tool named in ai/ai_usage_log.md is Claude (Anthropic); the section says so and points to the log as the record.
 - **Human Review Status**: Pending review
 - **Git Hash**: 3ed7a6e
+
+## [2026-11-30 10:43 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: Six fixes from an AI-assisted audit of the application, each checked against the code before it was made: nobody admits themselves or waives their own verification (FR-120, FR-121); a verification link signs in only on a community account's first activation, and never brings an archived account back; the announcement's "Sent by" line is escaped; no retention period below 30 days (technical addendum A30, decided by SK); the outbox records "failed" or "not sent" when no mail left; the From header quotes the club's sending name.
+- **Sections/Files Affected**: apps/accounts/views_members.py, templates/accounts/member_edit.html (the review and waiver controls, checked and drawn only for those who may use them); apps/accounts/views_entry.py, apps/accounts/entry.py (verification sign-in, archived accounts); apps/comms/announce.py (escaping); apps/ops/retention.py (the 30-day floor); apps/comms/services.py, apps/accounts/adapter.py (sent, failed, not sent; formataddr); docs/TECHNICAL_REQUIREMENTS.md (addendum A30); tests in apps/accounts/tests/test_entry_links.py, test_phase6.py, test_phase7.py, apps/comms/tests/test_announce.py, test_messages.py.
+- **Nature of Contribution**: Code generation and tests (the self-review test was run against the old view and failed there, as the others would); draft (A30). Full application suite passes (756); the accessibility sweep passes in Chromium and WebKit, Firefox left to CI.
+- **Human Review Status**: Pending review
+- **Git Hash**: [filled in after committing]

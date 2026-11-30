@@ -356,6 +356,9 @@ def verify_email(request, token):
         outcome = entry.complete_verification(user, _base(request), address)
     if request.user.is_authenticated and request.user.pk != user.pk:
         pass  # someone else's link opened while signed in: show the result, change nothing else
-    elif not request.user.is_authenticated and user.is_active:
+    elif outcome == "provisional" and not request.user.is_authenticated:
+        # Only the first activation of a community account signs in. The link lives a month
+        # and is never spent, and this login skips the second factor, so any later visit with
+        # it, or anybody it was forwarded to, goes through the sign-in page instead.
         login(request, user, backend="django.contrib.auth.backends.ModelBackend")
     return render(request, "accounts/verify_result.html", {"outcome": outcome, "person": user})

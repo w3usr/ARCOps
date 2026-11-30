@@ -309,3 +309,18 @@ def test_an_ended_guardian_link_keeps_its_note_until_the_minor_is_converted_or_c
     apply()
     link.refresh_from_db()
     assert link.relationship == ""
+
+
+def test_a_retention_period_below_thirty_days_counts_as_thirty():
+    from apps.ops.models import ClubSetting
+    from apps.ops.retention import _days
+
+    for typed in (0, -1, 7):
+        ClubSetting.objects.update_or_create(
+            key="defaults.retention_message_days", defaults={"value": typed}
+        )
+        assert _days("defaults.retention_message_days", 365) == dt.timedelta(days=30)
+    ClubSetting.objects.update_or_create(
+        key="defaults.retention_message_days", defaults={"value": 400}
+    )
+    assert _days("defaults.retention_message_days", 365) == dt.timedelta(days=400)

@@ -10,10 +10,10 @@ set one. The name on the record is in Details, in the three fields it is
   {% if not member.has_access %}<p class="msg warning"><span class="lvl">Careful:</span> this account has no access. It is in no group, so it can do nothing.</p>{% endif %}
   {% if member.verification_deadline and not member.has_confirmed_address %}
     <div class="msg warning"><p><span class="lvl">Careful:</span> their address is not verified{% if member.verification_overdue %}, the deadline has passed, and sign-in is paused{% else %}; the deadline is {{ member.verification_deadline|utc_time }}{% endif %}.</p>
-      <form method="post" class="inline">{% csrf_token %}<input type="hidden" name="action" value="mark_verified"><button type="submit" class="secondary">Mark address verified</button></form></div>
+    {% if may_waive %}<form method="post" class="inline">{% csrf_token %}<input type="hidden" name="action" value="mark_verified"><button type="submit" class="secondary">Mark address verified</button></form>{% endif %}</div>
   {% endif %}
 
-  {% if member.is_provisional %}
+  {% if member.is_provisional and may_review %}
     <section class="card" aria-labelledby="rv">
       <h2 id="rv">Waiting for review</h2>
       <p>Joined {{ member.date_joined|plain_day }} through <strong>{{ member.joined_via.label|default:"a community link" }}</strong>{% if member.callsign %}; callsign {{ member.callsign }} ({{ member.license_letter }}){% endif %}. As a member they will see other members' names and may sign the agreements.</p>

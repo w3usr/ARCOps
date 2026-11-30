@@ -229,9 +229,21 @@ def test_community_link_makes_a_provisional_member_after_verification_and_office
     assert Outbox.objects.filter(
         user=world["off"], subject__startswith="New provisional member"
     ).exists()
+    assert int(c.session["_auth_user_id"]) == u.pk  # the first activation signs in
+    # The same link again, say forwarded: verified already, and nobody is signed in by it.
+    again = Client()
+    again.get(f"/verify/{entry.verification_token(u)}/")
+    assert "_auth_user_id" not in again.session
     # Officer's Home lists them; the member page offers admit and decline.
     body = _as(world["off"]).get("/").content.decode()
     assert "waiting for review" in body and "New Person" in body
+    # Nor does a replay bring the account back once it is archived.
+    u.is_active, u.archived_at = False, timezone.now()
+    u.save(update_fields=["is_active", "archived_at"])
+    u.groups.clear()
+    Client().get(f"/verify/{entry.verification_token(u)}/")
+    u.refresh_from_db()
+    assert not u.is_active and not u.has_access
 
 
 def test_provisional_sees_counts_not_names_and_no_directory_or_agreements(world):
@@ -298,3 +310,28 @@ def test_existing_address_gets_the_same_page_and_an_email(world):
     assert Outbox.objects.filter(
         user=world["off"], body_html__contains="already has an account"
     ).exists()
+
+
+def test_nobody_admits_themselves_or_waives_their_own_verification(world):
+    prov = User.objects.create_user(
+        "self@gmail.example",
+        "pw-Testing-123",
+        groups=["provisional"],
+        first_name="S",
+        last_name="F",
+    )
+    c = _as(prov)
+    assert "Admit as member" not in c.get(f"/members/{prov.pk}/edit/").content.decode()
+    for action in ("admit", "decline"):
+        assert c.post(f"/members/{prov.pk}/edit/", {"action": action}).status_code == 404
+    prov.refresh_from_db()
+    assert prov.is_provisional
+
+    link = _link(world["off"], "class", required_domain="uni.example")
+    c = Client()
+    c.post(f"/join/{link.token}/form/", {**FORM, "email": "own@uni.example", "category": "student"})
+    u = User.objects.by_address("own@uni.example").get()
+    assert "Mark address verified" not in c.get(f"/members/{u.pk}/edit/").content.decode()
+    assert c.post(f"/members/{u.pk}/edit/", {"action": "mark_verified"}).status_code == 404
+    u.refresh_from_db()
+    assert not u.has_confirmed_address
