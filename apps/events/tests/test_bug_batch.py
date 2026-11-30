@@ -241,7 +241,11 @@ def test_an_open_offer_holds_its_seat_against_a_direct_sign_up(officer):
     assert entry.state == Waitlist.State.OFFERED
     _client(carol).post(f"/events/slot/{slot.pk}/signup/", {"role": "operator"})
     assert not SignUp.objects.filter(slot=slot, user=carol).exists()
-    assert waitlist.accept(bob, entry) is not None
+    # The offer page offers it to Bob: his own offer does not count against him.
+    page = _client(bob).get(f"/events/waitlist/{entry.pk}/accept/").content.decode()
+    assert "Take the place" in page and "lapsed or the place is gone" not in page
+    r = _client(bob).post(f"/events/waitlist/{entry.pk}/accept/")
+    assert r.status_code == 302 and SignUp.objects.filter(slot=slot, user=bob).exists()
 
 
 def test_a_slot_that_has_ended_takes_no_sign_up(officer):

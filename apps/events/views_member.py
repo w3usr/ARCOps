@@ -151,7 +151,7 @@ def waitlist_join(request, slot_id):
     if not ok:
         messages.error(request, f"You cannot wait for that role: {reason}.")
         return redirect("slot_detail", pk=event.pk, slot_id=slot.pk)
-    if waitlist.seats_open(slot, role):
+    if waitlist.seats_open(slot, role, request.user):
         messages.info(request, f"A place as {role_label(role)} is open; sign up directly.")
         return redirect("slot_detail", pk=event.pk, slot_id=slot.pk)
     waitlist.join(request.user, slot, role)
@@ -191,7 +191,8 @@ def waitlist_accept(request, pk):
         {
             "entry": entry,
             "slot": slot,
-            "open": waitlist.seats_open(slot, entry.role),
+            # their own offer holds the seat for them, so it must not count against them
+            "open": waitlist.seats_open(slot, entry.role, request.user),
             "now": timezone.now(),
         },
     )

@@ -5802,3 +5802,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Draft, from the code as built (apps/events/services/waitlist.py seats_open) and FR-55, FR-57, FR-58, FR-86 as written.
 - **Human Review Status**: Pending review
 - **Git Hash**: 01cbca5
+
+## [2026-11-30 15:19 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: Fix a regression of the same day's waitlist change (an offer holds its seat): the offer page counted the member's own offer against them, so it read "This offer has lapsed or the place is gone" with no Take the place button; the join path did the same for its message. Found while writing acceptance scenario T36's checks.
+- **Sections/Files Affected**: apps/events/views_member.py (waitlist_join, waitlist_accept pass the member to seats_open); apps/events/tests/test_bug_batch.py (the offer page shows Take the place, and posting it takes the seat).
+- **Nature of Contribution**: Code generation and a test; the test fails on the previous code. Application suite passes (771).
+- **Human Review Status**: Pending review
+- **Git Hash**: [filled in after committing]
