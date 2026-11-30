@@ -5809,4 +5809,4 @@ carries the actual running model ID.
 - **Sections/Files Affected**: apps/events/views_member.py (waitlist_join, waitlist_accept pass the member to seats_open); apps/events/tests/test_bug_batch.py (the offer page shows Take the place, and posting it takes the seat).
 - **Nature of Contribution**: Code generation and a test; the test fails on the previous code. Application suite passes (771).
 - **Human Review Status**: Pending review
-- **Git Hash**: [filled in after committing]
+- **Git Hash**: 4a48e00
