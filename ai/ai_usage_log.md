@@ -5817,4 +5817,4 @@ carries the actual running model ID.
 - **Sections/Files Affected**: docs/REQUIREMENTS.md (A51; the addendum's footer); config/urls.py (/help/); templates/help/index.html (new); templates/_footer.html (Help link); apps/ops/tests/test_shell.py (footer link; /help/ signed out in the club's words); apps/accounts/tests/test_permission_matrix.py (/help/ open to everyone); tools/a11y/test_axe.py (/help/ in the signed-out and signed-in sweeps).
 - **Nature of Contribution**: Draft (A51) and code generation. tools/check.sh quick clear; axe signed out in Chromium and WebKit, and as a member in Chromium, pass; the page looked at in a browser at 1280 and 390 px. No topic pages yet.
 - **Human Review Status**: Pending review
-- **Git Hash**:
+- **Git Hash**: 0c27f7e
