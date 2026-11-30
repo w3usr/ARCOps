@@ -5843,7 +5843,7 @@ carries the actual running model ID.
 - **Human Review Status**: Pending review
 - **Git Hash**: 09a4757
 
-## [2026-11-30 17:58 EST]
+## [2026-11-30 17:56 EST]
 - **Tool**: Claude (Anthropic), claude-opus-5-5
 - **Session Purpose**: Fix a gap a review of the club help found: Home listed the members waiting for review to anyone who may open member pages, but the edit page holding Admit as member opened only for someone who could also change something on the account.
 - **Sections/Files Affected**: apps/accounts/account.py (may_manage: a provisional account's edit page opens for a reader who may open member pages, not their own); templates/accounts/_account_form.html (Save only when the reader has a field to save); templates/help/bringing-in.html (reviewing needs the one capability again); apps/accounts/tests/test_entry_links.py (a level with only the directory and member pages reviews a provisional member, and gets no edit page for anyone else).
