@@ -3484,7 +3484,36 @@ notice to the person affected."
 
 **Decided by** SK on 2026-11-30, asking for the audit's findings on them to be fixed as filed.
 
+### A51. Help pages: one page per task, at `/help/`, in the club's own words
+
+**Original.** The requirements are silent on help. The only guidance is `docs/INTERFACE.md`'s
+"One sentence of help, under the field it helps", which explains a field but not a task that
+spans pages and emails: getting from an invitation to the station password, or taking an event
+through Manage's steps. A new member, a new officer a year later, or a new club has nothing to
+read.
+
+**Decision.** The application carries its own help.
+- **One index at `/help/`**, its topics grouped by task: *Using ARCOps* (every member),
+  *Running an event* and *Running the club*. **Everyone sees every topic**, signed in or not, so
+  that someone holding an invitation can read how to accept it.
+- **One page per task**: a short numbered list of steps naming the buttons and links as they
+  read on the page, each linking to the page it describes. **Text only**, no screenshots, so
+  that a changed page does not leave a stale picture behind.
+- **A Help link in the footer** of every page.
+- **The club's own words.** The club's name, callsign and configured labels come from its
+  configuration, never written into the text, so the pages read right on every installation.
+  Because a club names and invents its own groups (§2.1), a topic says what you must be able to
+  do ("if you can send mail to members"), never which group does it.
+- **The help follows the application.** A change that renames a button, link or step a help
+  page names updates that page in the same change. Links are drawn from the routes, so a
+  removed page fails the build rather than leaving a dead link.
+- **Not covered:** running the server. Installation and operation belong to whoever hosts the
+  installation, not to the club's members.
+
+**Decided** by SK on 2026-11-27 (the defaults: one index, every topic for everyone, grouped by
+task, text only) and 2026-11-30. *Record:* this addendum.
+
 <sub>Addendum drafted by Claude (Anthropic), `claude-opus-5-5`, at SK's direction on 2026-10-19
-(A1 to A4), 2026-10-22 (A5 to A8), 2026-10-26 (A9, A10), 2026-10-27 (A11), 2026-10-30 (A12), 2026-10-31 (A13, A12's amendment), 2026-11-03 (A14), 2026-11-05 (A15), 2026-11-06 (A16) and 2026-11-10 (A17, A18), and with `claude-fable-5-2` on 2026-11-11 (A19 to A23), and with `claude-opus-5-5` on 2026-11-12 (A24 to A27), 2026-11-16 (A28 to A35) and 2026-11-17 (A36, A37), 2026-11-18 (A38), 2026-11-19 (A39), 2026-11-23 (A40 to A42) 2026-11-24 (A43 to A45), 2026-11-25 (A46), 2026-11-26 (A47, A48), 2026-11-27 (A49) and 2026-11-30 (A50), from the dated decision records named
+(A1 to A4), 2026-10-22 (A5 to A8), 2026-10-26 (A9, A10), 2026-10-27 (A11), 2026-10-30 (A12), 2026-10-31 (A13, A12's amendment), 2026-11-03 (A14), 2026-11-05 (A15), 2026-11-06 (A16) and 2026-11-10 (A17, A18), and with `claude-fable-5-2` on 2026-11-11 (A19 to A23), and with `claude-opus-5-5` on 2026-11-12 (A24 to A27), 2026-11-16 (A28 to A35) and 2026-11-17 (A36, A37), 2026-11-18 (A38), 2026-11-19 (A39), 2026-11-23 (A40 to A42) 2026-11-24 (A43 to A45), 2026-11-25 (A46), 2026-11-26 (A47, A48), 2026-11-27 (A49) and 2026-11-30 (A50, A51), from the dated decision records named
 in each entry; the requirements above are unchanged.
 <br>Co-Authored-By: Claude Opus 5.5 &lt;noreply@anthropic.com&gt;</sub>

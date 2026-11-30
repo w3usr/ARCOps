@@ -51,6 +51,17 @@ def test_footer_links_the_club_page_and_credits_the_product(client: Client):
     assert '<a href="https://example.edu/radio">N0CLB Example Radio Club</a>' in body
     assert "Powered by" in body
     assert '<a href="/acknowledgments/">NASA award 80NSSC25K7026</a>' in body
+    assert '<p class="credit"><a href="/help/">Help</a> · ' in body
+
+
+def test_help_opens_signed_out_in_the_clubs_own_words(client: Client):
+    """A51: the help names the club as configured, and an invitation's holder can read it."""
+    _set("club.short_name", "EXRC")
+    _set("club.contact_email", "club@example.org")
+    body = client.get("/help/").content.decode()
+    assert "<h1>Help</h1>" in body
+    assert "at EXRC" in body
+    assert 'href="mailto:club@example.org"' in body
 
 
 def test_acknowledgments_carry_the_award_sentence_and_disclaimer(client: Client):

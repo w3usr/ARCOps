@@ -71,6 +71,7 @@ def anonymous_pages() -> list[tuple[str, int]]:
         ("/accounts/login/", 200),
         ("/privacy/", 200),
         ("/acknowledgments/", 200),
+        ("/help/", 200),
         ("/accounts/password/reset/", 200),
         (f"/join/{class_link.token}/form/", 200),
         (f"/mentors/{community.token}/", 200),
@@ -120,6 +121,7 @@ def pages_for(role: str) -> list[str]:
         "/credentials/agreements/",
         "/credentials/computer-password/",
         "/privacy/",
+        "/help/",
     ]
     if role == "minor":
         # A member under 18 reads their profile; the guardian edits it while acting (§2.4).

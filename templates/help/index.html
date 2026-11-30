@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% comment %}A51: the help index, open to everyone signed in or not. Topics are grouped by task, and a topic says what you must be able to do, never a group's name: a club names its own groups.{% endcomment %}
+{% block title %}Help · {{ club.short_name }} · {{ product.name }}{% endblock %}
+{% block content %}
+  <h1>Help</h1>
+  <article class="prose">
+    <p>How to get things done in {{ product.name }} at {{ club.short_name }}, one task to a page. Each page names the buttons and links as they read on the screen.</p>
+    <p>Some tasks need a permission the club gives to a few people. A page says what you need to be able to do; if you cannot, ask someone in the club who can.</p>
+    {% if club.contact_email %}<p>Something not covered here? Write to the club at <a href="mailto:{{ club.contact_email }}">{{ club.contact_email }}</a>.</p>{% endif %}
+  </article>
+{% endblock %}

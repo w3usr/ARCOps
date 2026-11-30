@@ -59,6 +59,8 @@ urlpatterns = [
         TemplateView.as_view(template_name="ops/acknowledgments.html"),
         name="acknowledgments",
     ),
+    # A51: the help, open signed in or not, so someone holding an invitation can read it.
+    path("help/", TemplateView.as_view(template_name="help/index.html"), name="help"),
     path("verify-address/<str:token>/", verify_address, name="verify_address"),
     path("sw.js", service_worker, name="service_worker"),
     path("branding/<str:name>", branding_file, name="branding_file"),

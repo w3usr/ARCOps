@@ -138,6 +138,7 @@ def _pages(world):
         ("messages", "/me/messages/", {"anonymous": AWAY, **everyone_in}),
         ("privacy", "/privacy/", dict.fromkeys(("anonymous", *ROLES[1:]), OK)),
         ("acknowledgments", "/acknowledgments/", dict.fromkeys(("anonymous", *ROLES[1:]), OK)),
+        ("help", "/help/", dict.fromkeys(("anonymous", *ROLES[1:]), OK)),
         # a provisional member sees no directory and no agreements (FR-121)
         (
             "member directory",

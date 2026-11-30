@@ -5810,3 +5810,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Code generation and a test; the test fails on the previous code. Application suite passes (771).
 - **Human Review Status**: Pending review
 - **Git Hash**: 4a48e00
+
+## [2026-11-30 15:54 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: In-app help, first part: the decision recorded as functional A51 (shown to SK and approved before any code), then the /help/ frame.
+- **Sections/Files Affected**: docs/REQUIREMENTS.md (A51; the addendum's footer); config/urls.py (/help/); templates/help/index.html (new); templates/_footer.html (Help link); apps/ops/tests/test_shell.py (footer link; /help/ signed out in the club's words); apps/accounts/tests/test_permission_matrix.py (/help/ open to everyone); tools/a11y/test_axe.py (/help/ in the signed-out and signed-in sweeps).
+- **Nature of Contribution**: Draft (A51) and code generation. tools/check.sh quick clear; axe signed out in Chromium and WebKit, and as a member in Chromium, pass; the page looked at in a browser at 1280 and 390 px. No topic pages yet.
+- **Human Review Status**: Pending review
+- **Git Hash**:
