@@ -256,9 +256,11 @@ def may_manage(actor: User, subject: User) -> bool:
 
     What decides whether the profile page offers `Edit profile`.
     """
-    if bool(editable_fields(actor, subject)):
+    # The actor's own capabilities first: the same answer, without reading the subject's account
+    # when it is not needed, which on the members directory was several queries per row.
+    if any(actor.may(c) for c in MANAGING_CAPABILITIES):
         return True
-    return any(actor.may(c) for c in MANAGING_CAPABILITIES)
+    return bool(editable_fields(actor, subject))
 
 
 # FR-9: the rows that say where their value came from. Each one's change is recorded in the

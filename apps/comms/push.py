@@ -74,19 +74,31 @@ def send_push(user, title: str, url: str = "/") -> int:
                 ttl=6 * 3600,
                 timeout=10,
             )
-            sub.last_success = timezone.now()
-            sub.save(update_fields=["last_success"])
+            sub.last_success, sub.failures = timezone.now(), 0
+            sub.save(update_fields=["last_success", "failures"])
             delivered += 1
         except WebPushException as exc:
             status = getattr(getattr(exc, "response", None), "status_code", None)
             if status in (404, 410):
                 sub.delete()  # the browser unsubscribed
                 continue
-            sub.failures += 1
-            sub.save(update_fields=["failures"])
+            _failed(sub)
             log.warning("push failed (%s) for %s: %s", status, sub.endpoint[:60], exc)
         except Exception as exc:  # noqa: BLE001
-            sub.failures += 1
-            sub.save(update_fields=["failures"])
+            _failed(sub)
             log.warning("push error for %s: %s", sub.endpoint[:60], exc)
     return delivered
+
+
+MAX_FAILURES = 5
+
+
+def _failed(sub) -> None:
+    """A device that fails five sends in a row, with no success between, is dropped: a stale key
+    answers 403 forever, and every message would keep paying for it. The member can turn
+    notifications on again from that browser."""
+    sub.failures += 1
+    if sub.failures >= MAX_FAILURES:
+        sub.delete()
+    else:
+        sub.save(update_fields=["failures"])

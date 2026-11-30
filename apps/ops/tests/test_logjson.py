@@ -40,6 +40,11 @@ def test_a_request_is_logged_by_its_route_so_a_token_never_reaches_the_log(clien
     assert line["route"] == "/verify/<str:token>/" and line["status"] == 410
     assert line["method"] == "GET" and line["user"] is None and isinstance(line["ms"], int)
     assert "secret-token-123" not in json.dumps(line)
+    # Without its final slash no route matches, and the redirect's line keeps the token out too.
+    caplog.clear()
+    assert client.get("/join/secret-token-456").status_code == 301
+    (line,) = _lines(caplog, "ops.request")
+    assert line["route"] == "/join/…" and "secret-token-456" not in json.dumps(line)
 
 
 def test_a_signed_in_request_carries_the_account_id_and_nothing_else_about_them(client, caplog):

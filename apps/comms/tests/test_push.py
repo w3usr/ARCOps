@@ -12,7 +12,7 @@ from apps.comms.services import compose
 
 pytestmark = pytest.mark.django_db
 
-SUB = {"endpoint": "https://push.example/abc", "keys": {"p256dh": "P", "auth": "A"}}
+SUB = {"endpoint": "https://fcm.googleapis.com/fcm/send/abc", "keys": {"p256dh": "P", "auth": "A"}}
 
 
 def _user(email="m@example.org"):
@@ -34,6 +34,17 @@ def test_subscribe_revoke_and_toggle():
         c.post("/me/push/subscribe/", data="nope", content_type="application/json").status_code
         == 400
     )
+    for elsewhere in (
+        "https://slow.example/x",
+        "http://fcm.googleapis.com/x",
+        "https://googleapis.com.evil.example/x",
+    ):
+        r = c.post(
+            "/me/push/subscribe/",
+            data=json.dumps({**SUB, "endpoint": elsewhere}),
+            content_type="application/json",
+        )
+        assert r.status_code == 400, elsewhere
     with override_settings(VAPID_PUBLIC_KEY="pub", VAPID_PRIVATE_KEY="priv"):
         body = c.get(
             "/me/edit/", follow=True
@@ -136,3 +147,23 @@ def test_a_device_is_listed_by_browser_and_system():
     with override_settings(VAPID_PUBLIC_KEY="pub", VAPID_PRIVATE_KEY="priv"):
         body = c.get("/me/edit/", follow=True).content.decode()
     assert "Chrome on macOS, since" in body and "Mozilla/5.0" not in body
+
+
+def test_a_device_that_keeps_failing_is_dropped_after_five():
+    from pywebpush import WebPushException
+
+    u = _user()
+    sub = PushSubscription.objects.create(
+        user=u, endpoint="https://fcm.googleapis.com/fcm/send/1", p256dh="P", auth="A"
+    )
+    stale = WebPushException("forbidden", response=mock.Mock(status_code=403))
+    with override_settings(VAPID_PUBLIC_KEY="pub", VAPID_PRIVATE_KEY="priv"):
+        with mock.patch("pywebpush.webpush", side_effect=[stale, None]):
+            compose(u, "cancellation", "Cancelled", "<p>x</p>")  # one failure, then a success
+            compose(u, "cancellation", "Cancelled", "<p>x</p>")
+        sub.refresh_from_db()
+        assert sub.failures == 0  # a success starts the count again
+        with mock.patch("pywebpush.webpush", side_effect=stale):
+            for _ in range(5):
+                compose(u, "cancellation", "Cancelled", "<p>x</p>")
+    assert not PushSubscription.objects.filter(pk=sub.pk).exists()

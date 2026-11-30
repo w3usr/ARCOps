@@ -13,6 +13,7 @@ from datetime import datetime, timedelta
 
 from django.conf import settings as dj
 from django.core import signing
+from django.db import transaction
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.html import escape, format_html
@@ -531,6 +532,19 @@ def cancel_slot_with_people(actor: User, slot: Slot, reason: str = "") -> int:
     signups = list(slot.signups.select_related("user"))
     event = slot.event
     when = when_text(slot)
+    with transaction.atomic():
+        for su in signups:
+            record(
+                actor,
+                "signup.cancelled",
+                su,
+                before={"role": su.role, "user": su.user_id, "by": "slot canceled"},
+            )
+        slot.signups.all().delete()
+        slot.cancelled = True
+        slot.save(update_fields=["cancelled"])
+        record(actor, "slot.cancelled", slot, after={"reason": reason, "people": len(signups)})
+    # Told once the cancellation is saved, so nobody hears of one that did not happen.
     for su in signups:
         send(
             "slot.cancelled",
@@ -545,16 +559,6 @@ def cancel_slot_with_people(actor: User, slot: Slot, reason: str = "") -> int:
                 "link": dj.SITE_URL + reverse("event_detail", args=[event.pk]),
             },
         )
-        record(
-            actor,
-            "signup.cancelled",
-            su,
-            before={"role": su.role, "user": su.user_id, "by": "slot canceled"},
-        )
-    slot.signups.all().delete()
-    slot.cancelled = True
-    slot.save(update_fields=["cancelled"])
-    record(actor, "slot.cancelled", slot, after={"reason": reason, "people": len(signups)})
     return len(signups)
 
 

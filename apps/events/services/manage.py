@@ -5,6 +5,8 @@ from __future__ import annotations
 
 from datetime import timedelta
 
+from django.db import transaction
+
 from ..models import (
     Captaincy,
     Event,
@@ -16,6 +18,7 @@ from ..models import (
 from .slots import generate_slots
 
 
+@transaction.atomic  # a failure partway leaves no half-copied draft
 def duplicate_event(source: Event, actor, shift: timedelta = timedelta(0)) -> Event:
     """FR-42: the copy carries every field, the start and end, the on-air hours, the
     locations and positions, the slot structure with its capacities, the eligibility rules and

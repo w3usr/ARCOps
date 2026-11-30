@@ -22,7 +22,7 @@ from zoneinfo import ZoneInfo
 
 from django.utils import timezone
 
-from apps.credentials.services import holds
+from apps.credentials.models import SignedAgreement
 from apps.ops import when
 from apps.ops.config import setting
 
@@ -361,7 +361,10 @@ def build(
     now: datetime | None = None,
     filter: str = "",
     open_fold: str = "",
+    only_slot: Slot | None = None,
 ) -> dict:
+    """The event's roster for `viewer`. With `only_slot`, that slot's cell alone, for the slot
+    page: the rest of the grid is not read, while the event-wide parts (the limit report) are."""
     now = now or timezone.now()
     # The viewer's zone only (A38): with the two zones the same, `one_zone` drops the second
     # column and every second string, as A9 did for an event shown in UTC.
@@ -379,9 +382,11 @@ def build(
         .select_related("location")
         .order_by("location__order", "order")
     )
+    slot_rows = Slot.objects.filter(position__location__event=event, cancelled=False)
+    if only_slot is not None:
+        slot_rows = slot_rows.filter(pk=only_slot.pk)
     slots = list(
-        Slot.objects.filter(position__location__event=event, cancelled=False)
-        .select_related("position", "position__location", "control_operator")
+        slot_rows.select_related("position", "position__location", "control_operator")
         .prefetch_related(
             "signups__user",
             "signups__user__license",
@@ -392,6 +397,17 @@ def build(
         .order_by("start", "position__location__order", "position__order")
     )
     mine = {su.slot_id: su for su in SignUp.objects.filter(user=viewer, slot__in=slots)}
+    # The access badges, read once for the whole roster rather than twice per person.
+    held: dict[tuple[int, str], list] = {}
+    for user_id, key, expires in SignedAgreement.objects.filter(
+        user__in={su.user_id for s in slots for su in s.signups.all()},
+        credential__key__in=("station_access", "it_access"),
+        state=SignedAgreement.State.APPROVED,
+    ).values_list("user_id", "credential__key", "expires_on"):
+        held.setdefault((user_id, key), []).append(expires)
+
+    def holds_on(user_id: int, key: str, on) -> bool:  # as credentials.holds_agreement
+        return any(e is None or e >= on for e in held.get((user_id, key), ()))
 
     cells: dict[int, Cell] = {}
     counts = {"total": 0, "open": 0, "covered": 0, "needs": 0, "closed": 0}
@@ -415,9 +431,9 @@ def build(
         badges = {}
         for su in signups:
             b = []
-            if holds(su.user, "station_access", on):
+            if holds_on(su.user_id, "station_access", on):
                 b.append(("S", "station access"))
-            if holds(su.user, "it_access", on):
+            if holds_on(su.user_id, "it_access", on):
                 b.append(("I", "computer access"))
             badges[su.pk] = b
         cells[s.pk] = Cell(
@@ -528,7 +544,7 @@ def build(
 def cell_for(slot: Slot, viewer) -> tuple[Cell, dict]:
     """One slot's cell plus the zone strings the slot page shows; built through `build` so the
     wording is identical to the roster's."""
-    data = build(slot.event, viewer)
+    data = build(slot.event, viewer, only_slot=slot)
     for day in data["days"]:
         for row in day.rows:
             for c in row.cells:

@@ -224,7 +224,8 @@ class User(AbstractBaseUser, PermissionsMixin):
         return self.has_perm(f"{APP_LABEL}.{capability}")
 
     def in_group(self, key: str) -> bool:
-        return self.groups.filter(name=key).exists()
+        # .all() so a list that prefetched the groups asks no query per person
+        return any(g.name == key for g in self.groups.all())
 
     @property
     def has_access(self) -> bool:

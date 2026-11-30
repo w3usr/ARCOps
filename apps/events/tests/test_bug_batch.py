@@ -276,3 +276,20 @@ def test_the_line_moves_after_a_withdrawn_offer_an_accept_and_a_rejoin(officer):
     waitlist.withdraw(d, second)
     first.refresh_from_db()
     assert first.state == Waitlist.State.OFFERED
+
+
+def test_the_slot_page_reads_the_same_whatever_the_size_of_the_event(officer):
+    """It built the whole event's roster to show one slot: 122 queries for a two-hour event, 408
+    for a day. It now reads that slot alone."""
+    from django.db import connection
+    from django.test.utils import CaptureQueriesContext
+
+    counts = []
+    for hours in (2, 12):
+        ev, slots = _event(timezone.now() + timedelta(days=2), hours=hours, captain=officer)
+        for i, s in enumerate(slots):
+            SignUp.objects.create(slot=s, user=_user(f"q{hours}-{i}@example.org"), role="operator")
+        with CaptureQueriesContext(connection) as q:
+            assert _client(officer).get(f"/events/{ev.pk}/slot/{slots[0].pk}/").status_code == 200
+        counts.append(len(q))
+    assert counts[0] == counts[1], counts

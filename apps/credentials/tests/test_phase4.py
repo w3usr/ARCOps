@@ -152,11 +152,17 @@ def test_resign_by_on_a_new_version_expires_old_approvals_and_the_page_says_so()
         and "Sign" in body
     )
     assert agreement_expiry_run()["superseded"] == 0
-    v2.resign_by = timezone.now().date() - dt.timedelta(days=1)
+    today = timezone.now().date()
+    v2.resign_by = today  # valid through the re-sign date itself
+    v2.save()
+    assert agreement_expiry_run()["superseded"] == 0
+    v2.resign_by = today - dt.timedelta(days=1)
     v2.save()
     assert agreement_expiry_run()["superseded"] == 1
     a.refresh_from_db()
     assert a.state == "expired" and "superseded by version 2" in a.decision_reason
+    # It ended on the re-sign date, and the member was told, as for any expiry.
+    assert a.expires_on == v2.resign_by and a.notice_expiry_sent_on == today
 
 
 def test_the_access_roster_lists_only_accounts_that_hold_access_now():

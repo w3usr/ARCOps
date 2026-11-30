@@ -1,6 +1,7 @@
 """Browser-notification subscriptions (FR-112): one per device, revocable from the profile."""
 
 import json
+from urllib.parse import urlsplit
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -12,6 +13,17 @@ from django.views.decorators.http import require_POST
 from apps.ops.audit import record
 
 from .models import PushSubscription
+
+# The browsers' push services. The server posts to whatever endpoint a member registers, with a
+# ten-second wait, so any other host was a blind request out and a slow one stalled every send.
+# `.invalid` never resolves (RFC 2606), so nothing leaves for it: the scenario scripts' fake device.
+PUSH_HOSTS = (
+    ".googleapis.com",
+    ".mozilla.com",
+    ".push.apple.com",
+    ".notify.windows.com",
+    ".invalid",
+)
 
 
 @login_required
@@ -25,7 +37,10 @@ def push_subscribe(request):
         p256dh, auth = keys["p256dh"], keys["auth"]
     except (ValueError, KeyError, TypeError):
         return HttpResponseBadRequest("subscription JSON expected")
-    if not endpoint.startswith("https://") or len(endpoint) > 1000:
+    if not isinstance(endpoint, str) or len(endpoint) > 1000:
+        return HttpResponseBadRequest("bad endpoint")
+    url = urlsplit(endpoint)
+    if url.scheme != "https" or not ("." + (url.hostname or "")).endswith(PUSH_HOSTS):
         return HttpResponseBadRequest("bad endpoint")
     sub, created = PushSubscription.objects.update_or_create(
         endpoint=endpoint,

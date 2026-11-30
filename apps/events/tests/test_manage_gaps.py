@@ -219,3 +219,21 @@ def test_the_start_and_end_are_typed_in_utc_as_contest_rules_write_them(officer)
     assert (ev.start.hour, ev.end.hour) == (18, 23)
     body = c.post(url, {"start": "06/26/2027 06:00 PM", "end": "2027-06-26 23:00"}).content.decode()
     assert "Write it as 2026-11-21 21:00" in body and 'value="06/26/2027 06:00 PM"' in body
+
+
+def test_regenerating_slots_that_fails_partway_keeps_the_old_grid(officer):
+    """The grid was deleted, then the new one made row by row: a failure between left the event
+    with half a grid, or none. Now one transaction."""
+    from unittest import mock
+
+    c = _as(officer)
+    ev = _future(c)
+    before = set(_live(ev).values_list("pk", flat=True))
+    assert len(before) == 4
+    c.raise_request_exception = False
+    with mock.patch(
+        "apps.events.views_manage.generate_with_capacities", side_effect=RuntimeError("partway")
+    ):
+        r = c.post(f"/events/{ev.pk}/slots/generate/", GEN | {"confirmed": "yes"})
+    assert r.status_code == 500
+    assert set(_live(ev).values_list("pk", flat=True)) == before

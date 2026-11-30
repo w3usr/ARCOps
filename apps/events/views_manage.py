@@ -1366,25 +1366,27 @@ def slots_generate(request, pk):
                 ],
             },
         )
-    if not fill:
-        existing.delete()
-    created = generate_with_capacities(
-        event,
-        positions,
-        form.cleaned_data["minutes"],
-        form.cleaned_data.get("setup_slots", 0),
-        form.cleaned_data.get("breakdown_slots", 0),
-        form.capacities(),
-        fill=fill,
-        setup_minutes=form.cleaned_data.get("setup_minutes"),
-        breakdown_minutes=form.cleaned_data.get("breakdown_minutes"),
-    )
-    record(
-        request.user,
-        "slots.generated",
-        event,
-        after={"count": len(created), "mode": "fill" if fill else "replace"},
-    )
+    # One transaction: a failure partway leaves the old grid, not half of a new one.
+    with transaction.atomic():
+        if not fill:
+            existing.delete()
+        created = generate_with_capacities(
+            event,
+            positions,
+            form.cleaned_data["minutes"],
+            form.cleaned_data.get("setup_slots", 0),
+            form.cleaned_data.get("breakdown_slots", 0),
+            form.capacities(),
+            fill=fill,
+            setup_minutes=form.cleaned_data.get("setup_minutes"),
+            breakdown_minutes=form.cleaned_data.get("breakdown_minutes"),
+        )
+        record(
+            request.user,
+            "slots.generated",
+            event,
+            after={"count": len(created), "mode": "fill" if fill else "replace"},
+        )
     if fill and not created:
         messages.info(request, "Every hour you asked for already has a slot; nothing added.")
         return done(request, step_url(pk, "slots"))

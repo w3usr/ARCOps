@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import datetime as dt
 import logging
+import os
 import shutil
 import tempfile
 import urllib.request
@@ -89,8 +90,12 @@ def download(url: str, dest: Path) -> Path:
             "Accept-Encoding": "identity",
         },
     )
-    with urllib.request.urlopen(req, timeout=120) as resp, dest.open("wb") as fh:  # noqa: S310
+    # Into a side file, renamed when complete: a download cut off midway is never taken for the
+    # archive by the 12-hour reuse above, which made every retry that day fail on the same file.
+    part = dest.with_name(dest.name + ".part")
+    with urllib.request.urlopen(req, timeout=120) as resp, part.open("wb") as fh:  # noqa: S310
         shutil.copyfileobj(resp, fh, length=1 << 20)
+    os.replace(part, dest)
     return dest
 
 
@@ -363,6 +368,15 @@ def refresh_members(callsigns: set[str] | None = None) -> int:
     return n
 
 
+# The weekly amateur file lists well over a million licenses; a tenth of that is not a real file.
+MIN_WEEKLY_LICENSES = 100_000
+
+
+def _has(path: Path, name: str) -> bool:
+    with zipfile.ZipFile(path) as zf:
+        return any(n.upper() == name.upper() for n in zf.namelist())
+
+
 def run(now=None, *, full: bool | None = None, file: str | None = None) -> dict:
     """The job body. `full` forces the weekly file; None chooses: full when the table is empty or
     the day after the FCC's Sunday build, daily otherwise. `file` imports a local archive instead
@@ -390,6 +404,18 @@ def run(now=None, *, full: bool | None = None, file: str | None = None) -> dict:
                 f"daily:{day}",
             )
     counts = stage(path)
+    # A weekly file far short of the licenses there are, or a daily one with no HD.dat, is broken
+    # or in a changed format. Recorded as a good run it would stop licenses refreshing, and
+    # satisfy the weekly-overdue check, with nothing said; failing, the job's alarm goes off.
+    if kind == "weekly" and counts["hd"] < MIN_WEEKLY_LICENSES:
+        bad = f"the weekly file has {counts['hd']} licenses; at least {MIN_WEEKLY_LICENSES} are expected"
+    elif kind.startswith("daily") and not _has(path, "HD.dat"):
+        bad = "the daily file has no HD.dat"
+    else:
+        bad = ""
+    if bad:
+        path.unlink(missing_ok=True)  # fetched again on the retry
+        raise ValueError(f"FCC file refused: {bad}")
     applied = apply_staging(now)
     refreshed = refresh_members(None if kind == "weekly" else applied["touched"])
     if not file:

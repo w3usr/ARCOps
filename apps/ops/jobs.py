@@ -146,12 +146,16 @@ def is_stale(spec: JobSpec, now: datetime | None = None) -> bool:
 def _weekly_overdue(now: datetime) -> bool:
     """The daily runs keep uls:sync fresh, so a weekly import that fails every Monday
     would never show. Overdue when the last good weekly import is more than eight days old."""
-    weekly = (
+    weekly = last_weekly_ok()
+    return bool(weekly and weekly.finished and now - weekly.finished > timedelta(days=8))
+
+
+def last_weekly_ok() -> JobRun | None:
+    return (
         JobRun.objects.filter(name="uls:sync", outcome="ok", detail__source="weekly")
         .order_by("-finished")
         .first()
     )
-    return bool(weekly and weekly.finished and now - weekly.finished > timedelta(days=8))
 
 
 def stale_jobs(now: datetime | None = None) -> list[str]:

@@ -69,8 +69,9 @@ request_log = logging.getLogger("ops.request")
 class RequestLogMiddleware:
     """One JSON line per request (TR-33). It names the route a request matched, not its path: a
     path can carry an invitation's or a sign-up's token, and a log line holds no more about a
-    person than their account id. A request no route matched (a static file, a stray URL) gives
-    its path, which carries no token."""
+    person than their account id. A request no route matched (a static file, a stray URL, a link
+    whose final slash a mail client dropped, which redirects) gives its first segment only, as
+    the rest of it can be a token."""
 
     def __init__(self, get_response):
         self.get_response = get_response
@@ -80,9 +81,10 @@ class RequestLogMiddleware:
         response = self.get_response(request)
         match = getattr(request, "resolver_match", None)
         user = getattr(request, "user", None)
+        head, _, rest = request.path.lstrip("/").partition("/")
         fields = {
             "method": request.method,
-            "route": f"/{match.route}" if match else request.path,
+            "route": f"/{match.route}" if match else (f"/{head}/…" if rest else f"/{head}"),
             "status": response.status_code,
             "ms": round((time.monotonic() - started) * 1000),
             "user": user.pk if user is not None and user.is_authenticated else None,

@@ -66,6 +66,8 @@ class JobRun(models.Model):
 
     class Meta:
         ordering = ["-started"]
+        # /healthz, selfcheck and the status page ask for each job's last run every few minutes.
+        indexes = [models.Index(fields=["name", "outcome", "-finished"], name="jobrun_last")]
 
     def __str__(self) -> str:
         return f"{self.name} {self.started:%Y-%m-%d %H:%M} {self.outcome}"

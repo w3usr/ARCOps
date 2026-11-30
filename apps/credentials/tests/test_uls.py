@@ -621,3 +621,38 @@ def test_a_callsign_change_ends_a_license_override_and_tells_whoever_may_set_one
     assert row.before["override_class"] == "Extra" and row.after["override_class"] == ""
     apply_callsign(u, "N0NEW", previous="N0NEW")  # no change: nothing more is said
     assert Outbox.objects.filter(user=s, subject__contains="override ended").count() == 1
+
+
+def test_a_broken_fcc_file_fails_the_run_and_is_fetched_again(tmp_path, monkeypatch):
+    """A weekly file far short of the real one, or a daily one with no HD.dat, used to be
+    recorded as a good run: the licenses stopped refreshing and nothing said so."""
+    from apps.credentials import uls
+
+    tiny = _zip(tmp_path, [("1", "N0AAA", "A", "01/01/2020", "01/01/2030")], [], [])
+    monkeypatch.setattr(uls, "download", lambda url, dest: tiny)
+    with pytest.raises(ValueError, match="weekly file has 1 licenses"):
+        uls.run(full=True)
+    assert not tiny.exists() and not UlsLicense.objects.exists()
+
+    no_hd = tmp_path / "l_am_mon.zip"
+    with zipfile.ZipFile(no_hd, "w") as zf:
+        zf.writestr("AM.dat", "")
+    monkeypatch.setattr(uls, "download", lambda url, dest: no_hd)
+    with pytest.raises(ValueError, match="no HD.dat"):
+        uls.run(full=False)
+
+
+def test_a_download_cut_off_midway_is_not_kept_as_the_archive(tmp_path, monkeypatch):
+    import io
+
+    from apps.credentials import uls
+
+    class CutOff(io.BytesIO):
+        def read(self, *a):
+            raise TimeoutError("cut off")
+
+    monkeypatch.setattr(uls.urllib.request, "urlopen", lambda req, timeout: CutOff())
+    dest = tmp_path / "l_amat.zip"
+    with pytest.raises(TimeoutError):
+        uls.download(uls.WEEKLY_URL, dest)
+    assert not dest.exists()  # so the next try downloads again rather than reusing it

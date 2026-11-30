@@ -128,11 +128,23 @@ def entry_link_action(request, pk):
     elif action == "extend":
         link.expires_at = max(link.expires_at, timezone.now()) + timedelta(days=30)
     elif action == "verify_all":
-        n = 0
+        from .addresses import AddressInUse
+
+        n, taken = 0, []
         for u in link.joined.exclude(addresses__confirmed=True).distinct():
-            entry.mark_verified(request.user, u)
+            try:
+                entry.mark_verified(request.user, u)
+            except AddressInUse:  # one clash must not stop the rest
+                taken.append(u.short_name)
+                continue
             n += 1
         messages.success(request, f"{n} account{'s' if n != 1 else ''} marked verified.")
+        if taken:
+            messages.warning(
+                request,
+                f"Not verified, because another account has already confirmed the address: "
+                f"{', '.join(taken)}.",
+            )
         return redirect("entry_links")
     else:
         raise Http404
@@ -353,7 +365,10 @@ def verify_email(request, token):
     if address in address_book.confirmed(user):
         outcome = "already"
     else:
-        outcome = entry.complete_verification(user, _base(request), address)
+        try:
+            outcome = entry.complete_verification(user, _base(request), address)
+        except address_book.AddressInUse:  # another account confirmed it first
+            outcome = "taken"
     if request.user.is_authenticated and request.user.pk != user.pk:
         pass  # someone else's link opened while signed in: show the result, change nothing else
     elif outcome == "provisional" and not request.user.is_authenticated:

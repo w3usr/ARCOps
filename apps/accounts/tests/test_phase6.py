@@ -324,3 +324,25 @@ def test_a_retention_period_below_thirty_days_counts_as_thirty():
         key="defaults.retention_message_days", defaults={"value": 400}
     )
     assert _days("defaults.retention_message_days", 365) == dt.timedelta(days=400)
+
+
+def test_old_job_runs_are_pruned_but_each_job_keeps_its_last_good_one():
+    from apps.ops.models import JobRun
+
+    now = timezone.now()
+    old = now - dt.timedelta(days=200)
+
+    def run(name, outcome, when, **detail):
+        r = JobRun.objects.create(name=name, outcome=outcome, finished=when, detail=detail)
+        JobRun.objects.filter(pk=r.pk).update(started=when)  # started is set on create
+        return r
+
+    last_good = run("selfcheck", "ok", old)
+    failed_after = run("selfcheck", "failed", old + dt.timedelta(hours=1))
+    weekly = run("uls:sync", "ok", old, source="weekly")
+    daily = run("uls:sync", "ok", old + dt.timedelta(days=1), source="daily")
+    recent = run("selfcheck", "failed", now - dt.timedelta(days=1))
+    assert apply(now)["job_runs_deleted"] == 1
+    left = set(JobRun.objects.values_list("pk", flat=True))
+    assert left == {last_good.pk, weekly.pk, daily.pk, recent.pk}
+    assert failed_after.pk not in left

@@ -5,6 +5,7 @@ from __future__ import annotations
 import secrets
 from datetime import timedelta
 
+from django.db import transaction
 from django.utils import timezone
 
 from apps.ops import when
@@ -637,6 +638,7 @@ def deletion_effects(user: User) -> dict:
     }
 
 
+@transaction.atomic  # all of it or none: never an account with its MFA gone and its name kept
 def delete_account(actor: User, user: User, reason: str) -> dict:
     """FR-118: irreversible. Future sign-ups are canceled and their captains told; every
     identifying field is removed and the row stays as "deleted member" so past rosters and

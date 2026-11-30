@@ -134,3 +134,27 @@ def test_a_free_address_is_still_invited_and_admitted():
     inv.refresh_from_db()
     assert inv.state == "completed"
     assert User.objects.by_address("new@example.org").get().addresses.count() == 1
+
+
+def test_a_verification_link_for_an_address_another_account_confirmed_says_so():
+    """Two accounts may hold an address unconfirmed; once one confirms it, the other's link used
+    to answer Server Error (500), and an entry link's "verify all" stopped at that account."""
+    from apps.accounts import addresses, entry
+
+    officer = _officer()
+    first = User.objects.create_user("shared@example.org", PASSWORD, confirmed=False)
+    second = User.objects.create_user("shared@example.org", PASSWORD, confirmed=False)
+    addresses.mark_confirmed(first, "shared@example.org")
+    r = Client().get(f"/verify/{entry.verification_token(second)}/")
+    assert r.status_code == 200 and "belongs to another account" in r.content.decode()
+
+    link = entry.create_link(
+        officer, label="T", kind="class", expires_at=timezone.now() + timedelta(days=30)
+    )
+    later = User.objects.create_user("later@example.org", PASSWORD, confirmed=False)
+    User.objects.filter(pk__in=[second.pk, later.pk]).update(joined_via=link)
+    c = Client()
+    c.force_login(officer)
+    c.post(f"/me/entry-links/{link.pk}/", {"action": "verify_all"})
+    assert addresses.confirmed(later) == {"later@example.org"}
+    assert not addresses.confirmed(second)

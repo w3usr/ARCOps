@@ -80,6 +80,18 @@ def apply(now=None) -> dict:
     counts["invitations_deleted"] = qs.count()
     qs.delete()
 
+    # Job runs: about 630 a day, read only for the latest. Each job's last good run is kept
+    # however old, so a job that has failed for months still shows as stale, not as never run.
+    from . import jobs
+    from .models import JobRun
+
+    keep = [r.pk for r in (jobs.last_ok(n) for n in jobs.JOBS) if r]
+    weekly = jobs.last_weekly_ok()
+    if weekly:
+        keep.append(weekly.pk)
+    qs = JobRun.objects.filter(started__lt=now - dt.timedelta(days=90)).exclude(pk__in=keep)
+    counts["job_runs_deleted"] = qs.delete()[0]
+
     if any(counts.values()):
         record(None, "retention.applied", after=counts)
     return counts
