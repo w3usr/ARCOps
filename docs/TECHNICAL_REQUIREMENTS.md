@@ -1270,7 +1270,26 @@ member's. The table gets an index for "the last run of each job" (migration `ops
 
 **Decided by** SK on 2026-11-30.
 
+### A33. TR-11: mail to many people is sent by a job, not by the page
+
+**Original (TR-11).** "Scheduled jobs: systemd timers running Django management commands, one per
+job." The jobs it names do not include sending mail a page asks for: every page sent its own,
+inside the request.
+
+**Decision.** An announcement (FR-75) and an event's publication with **Announce to members**
+(FR-44) queue their messages (`Outbox` state *queued*), and a new job, `outbox:send`, sends them
+every minute. Each message in the outbox, and in the member's Messages, is there at once; the mail
+follows within a minute. Each message is claimed by one conditional update before it is sent, so
+two runs never send one twice, and one a run was killed while sending stays *failed* with
+"Interrupted while sending.", where an officer can see it, rather than going a second time. A page
+writing to a few hundred members passed the web server's 60-second limit: the worker was killed
+partway, half the members had mail, and the officer, seeing an error, sent it again. Mail to one
+person or a handful is still sent by the page or job that writes it. No new process: the job is a
+systemd timer like the others.
+
+**Decided by** SK on 2026-11-30, asking for the audit's announcement finding to be fixed as filed.
+
 <sub>Addendum drafted by Claude (Anthropic), `claude-opus-5-5`, at SK's direction on 2026-10-19
-(A1 to A4), 2026-10-20 (A5), 2026-10-26 (A6), 2026-10-28 (A7), 2026-10-30 (A8), 2026-11-03 (A9), 2026-11-06 (A10), 2026-11-12 (A11), 2026-11-16 (A12, A13), 2026-11-19 (A14, A15), 2026-11-23 (A16 to A19), 2026-11-24 (A20), 2026-11-25 (A21 to A27), 2026-11-27 (A28 and its amendment, A29) and 2026-11-30 (A30 to A32), from the dated decision records named in each entry; the
+(A1 to A4), 2026-10-20 (A5), 2026-10-26 (A6), 2026-10-28 (A7), 2026-10-30 (A8), 2026-11-03 (A9), 2026-11-06 (A10), 2026-11-12 (A11), 2026-11-16 (A12, A13), 2026-11-19 (A14, A15), 2026-11-23 (A16 to A19), 2026-11-24 (A20), 2026-11-25 (A21 to A27), 2026-11-27 (A28 and its amendment, A29) and 2026-11-30 (A30 to A33), from the dated decision records named in each entry; the
 technical requirements above are unchanged.<br>Co-Authored-By: Claude Opus 5.5
 &lt;noreply@anthropic.com&gt;</sub>

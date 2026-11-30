@@ -92,6 +92,12 @@ JOBS: dict[str, JobSpec] = {
             timedelta(hours=1),
         ),
         JobSpec(
+            "outbox:send",
+            "Send the mail a page queued: announcements, an event's publication (FR-75, FR-44)",
+            timedelta(minutes=1),
+            timedelta(minutes=10),
+        ),
+        JobSpec(
             "openings:announce",
             "Announce role openings that have fired (FR-80); lapse waitlist offers (FR-57)",
             timedelta(minutes=15),

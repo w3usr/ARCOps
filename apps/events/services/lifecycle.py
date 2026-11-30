@@ -100,7 +100,13 @@ def announce_published(actor, event: Event) -> int:
     for u in members:
         # Its own category, so that turning off an officer's announcements does not silently
         # turn off the club's calendar as well (the unsubscribe page promised as much).
-        send("event.published", u, "event_published", {"event": event, "when": when, "link": link})
+        send(
+            "event.published",
+            u,
+            "event_published",
+            {"event": event, "when": when, "link": link},
+            queued=True,  # sent by outbox:send, not in the request
+        )
         n += 1
     record(actor, "event.announced", event, after={"recipients": n})
     return n

@@ -22,6 +22,7 @@ class Outbox(models.Model):
     """Every message the system composes, whether or not email delivery is on (FR-82, FR-105)."""
 
     class State(models.TextChoices):
+        QUEUED = "queued", "Queued"  # waiting for the outbox:send job
         NOT_SENT = "not_sent", "Not sent (email off)"
         SENT = "sent", "Sent"
         FAILED = "failed", "Failed"

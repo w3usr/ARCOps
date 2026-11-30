@@ -48,6 +48,9 @@ def outbox(request):
         "failed": recent.filter(state=Outbox.State.FAILED).count(),
         "not_sent": recent.filter(state=Outbox.State.NOT_SENT).count(),
         "skipped": recent.filter(state=Outbox.State.SKIPPED).count(),
+        "queued": recent.filter(
+            state=Outbox.State.QUEUED
+        ).count(),  # outbox:send's, within a minute
     }
     pager = request.GET.copy()
     pager.pop("page", None)

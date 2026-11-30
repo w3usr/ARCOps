@@ -259,3 +259,6 @@ class Command(BaseCommand):
                 "Demo: bring a headset",
                 "<p>A fictitious announcement so the outbox and My messages have something to show.</p>",
             )
+            from apps.comms.services import deliver_queued
+
+            deliver_queued()  # no outbox:send timer where the demo runs locally

@@ -31,6 +31,7 @@ not registered is not watched.
 | `agreements:expiry` | `manage.py agreements_expiry` | daily | expires due approvals; one notice per member covering every agreement expiring on a date at 30 days and on the day; one summary to the approvers at each; expires approvals of a superseded version past its re-sign date (FR-28, FR-30) |
 | `events:complete` | `manage.py events_complete` | hourly | a published or locked event whose last slot has ended becomes *completed* (FR-44) |
 | `openings:announce` | `manage.py openings_announce` | every 15 min | announces role openings that have fired (FR-80); passes lapsed waitlist offers to the next in line (FR-57) |
+| `outbox:send` | `manage.py outbox_send` | every minute | sends the mail a page queued rather than sent itself: an announcement (FR-75) and an event's publication with Announce to members (FR-44). Each message is claimed before it is sent, so two runs never send one twice; one a killed run had claimed stays *failed* ("Interrupted while sending.") |
 | `retention:apply` | `manage.py retention_apply` | daily | the retention schedule of REQUIREMENTS §4.3 (TR-28): responsible-adult records, message bodies, lapsed invitations, and the relationship note on an ended guardian link. It never touches a member's own record, which is archived and kept (FR-125). Skips accounts under legal hold; periods are `defaults.retention_*` |
 
 

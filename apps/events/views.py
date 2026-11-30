@@ -454,7 +454,10 @@ def publish(request, pk):
             from .services.lifecycle import announce_published
 
             n = announce_published(request.user, event)
-            messages.success(request, f"Published and announced to {n} member(s).")
+            messages.success(
+                request,
+                f"Published. The announcement goes to {n} member(s) within a minute.",
+            )
         else:
             messages.success(request, "Published. Members can see it now.")
     elif (

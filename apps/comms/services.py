@@ -165,11 +165,11 @@ def deliver(msg: Outbox) -> Outbox:
     _push(msg)
     if not email_wanted(msg.user, msg.category):
         msg.state = Outbox.State.SKIPPED
-        msg.save(update_fields=["state"])
+        msg.save(update_fields=["state", "error"])
         return msg
     if not email_enabled():
         msg.state = Outbox.State.NOT_SENT
-        msg.save(update_fields=["state"])
+        msg.save(update_fields=["state", "error"])
         return msg
     if not msg.to_addresses:
         # A member with no address, or a minor with no active guardian and none of their own:
@@ -219,6 +219,27 @@ def deliver(msg: Outbox) -> Outbox:
         msg.state, msg.error = Outbox.State.FAILED, str(exc)[:500]
     msg.save(update_fields=["state", "sent_at", "error"])
     return msg
+
+
+def deliver_queued() -> int:
+    """The outbox:send job: deliver what a web request queued rather than sent itself (an
+    announcement, an event's publication), which for a few hundred members would outlast the
+    request. Oldest first; returns how many it took."""
+    n = 0
+    for pk in list(
+        Outbox.objects.filter(state=Outbox.State.QUEUED).order_by("pk").values_list("pk", flat=True)
+    ):
+        # Claimed by one conditional update, so two runs at once never both send a message. A run
+        # killed while sending leaves it "failed": it may or may not have gone, and a gap the
+        # outbox shows is better than a second copy nobody sees coming.
+        if Outbox.objects.filter(pk=pk, state=Outbox.State.QUEUED).update(
+            state=Outbox.State.FAILED, error="Interrupted while sending."
+        ):
+            msg = Outbox.objects.get(pk=pk)
+            msg.error = ""
+            deliver(msg)
+            n += 1
+    return n
 
 
 def _push(msg: Outbox) -> None:
@@ -271,14 +292,27 @@ def render_message(key: str, context: dict | None = None) -> tuple[str, str]:
 
 
 def send(
-    key: str, user, category: str, context: dict | None = None, to=None, link: str = ""
+    key: str,
+    user,
+    category: str,
+    context: dict | None = None,
+    to=None,
+    link: str = "",
+    queued: bool = False,
 ) -> Outbox:
     """Render `key` for `user` and compose it in `category`. `user` is in the context as
     `user`; pass other names in `context`. `link` is the page a browser notification opens
-    (FR-112); without one, a message about a slot or an event opens that."""
+    (FR-112); without one, a message about a slot or an event opens that. `queued` leaves the
+    delivery to the outbox:send job, for a request that writes to many people."""
     ctx = {"user": user, **(context or {})}
     subject, body = render_message(key, ctx)
-    return compose(user, category, subject, body, to=to, link=link or _page_of(ctx))
+    msg = compose(
+        user, category, subject, body, deliver_now=not queued, to=to, link=link or _page_of(ctx)
+    )
+    if queued:
+        msg.state = Outbox.State.QUEUED
+        msg.save(update_fields=["state"])
+    return msg
 
 
 def _page_of(ctx: dict) -> str:

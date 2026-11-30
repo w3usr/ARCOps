@@ -27,7 +27,7 @@ from apps.ops.config import setting
 from apps.ops.groups import people_who_may
 
 from .categories import CONTROLLED
-from .models import Announcement
+from .models import Announcement, Outbox
 from .services import compose
 
 UNSUB_SALT = "announcement-unsubscribe"
@@ -172,14 +172,12 @@ def send_announcement(
     footer = (
         f'<p class="muted"><small>Sent by {escape(sender.full_name)} to {audience}.</small></p>'
     )
+    # Queued, not sent here: a few hundred deliveries outlast the request, and a worker killed
+    # partway left half the members mailed and the officer sending again. outbox:send sends them.
     for u in recipients:
         msg = compose(u, "announcement", subject, body_html + footer, deliver_now=False)
-        msg.reply_to = reply_to
-        msg.announcement = ann
-        msg.save(update_fields=["reply_to", "announcement"])
-        from .services import deliver
-
-        deliver(msg)
+        msg.reply_to, msg.announcement, msg.state = reply_to, ann, Outbox.State.QUEUED
+        msg.save(update_fields=["reply_to", "announcement", "state"])
     return ann
 
 

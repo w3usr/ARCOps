@@ -130,7 +130,11 @@ def announce_view(request, pk=None):
                 form.cleaned_data["subject"],
                 form.cleaned_data["body_html"],
             )
-            messages.success(request, f"Announcement sent to {ann.recipient_count} recipient(s).")
+            messages.success(
+                request,
+                f"Announcement on its way to {ann.recipient_count} recipient(s); the mail goes "
+                "out within a minute.",
+            )
             return (
                 redirect("announcements")
                 if event is None

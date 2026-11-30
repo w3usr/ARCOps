@@ -11,6 +11,7 @@ from django.utils import timezone
 from apps.accounts.models import NotificationPreference, User
 from apps.comms import announce
 from apps.comms.models import Announcement, Outbox
+from apps.comms.services import deliver_queued
 from apps.events.models import (
     Captaincy,
     Event,
@@ -88,6 +89,11 @@ def test_audience_filters_count_and_send_with_reply_to_and_unsubscribe():
         },
     )
     assert r.status_code == 302
+    # The request only queues: nothing has gone until the outbox:send job runs (FR-75).
+    assert len(mail.outbox) == 0 and all(
+        m.state == Outbox.State.QUEUED for m in Outbox.objects.filter(category="announcement")
+    )
+    assert deliver_queued() == 2
     ann = Announcement.objects.get()
     assert (
         ann.recipient_count == 2
@@ -162,6 +168,7 @@ def test_unsubscribe_link_and_one_click_turn_off_announcements_only():
     assert r.status_code == 200 and r.content == b"unsubscribed"
     assert NotificationPreference.objects.get(user=m, category="announcement").email is False
     announce.send_announcement(off, None, {}, "All hands", "<p>x</p>")
+    deliver_queued()
     assert Outbox.objects.get(user=m, category="announcement").state == Outbox.State.SKIPPED
     from apps.comms.services import compose
 
@@ -346,3 +353,52 @@ def test_turning_email_off_from_a_message_is_audited_as_from_the_settings_page()
     row = AuditLog.objects.get(action="preferences.changed", subject_id=str(u.pk))
     assert row.after == {"category": "announcement", "email": False}
     assert not AuditLog.objects.filter(action="preference.email").exists()
+
+
+def test_a_queued_message_is_sent_once_and_an_interrupted_one_is_not_sent_again():
+    """outbox:send claims each row with one conditional update before it sends; a row a killed
+    run had claimed stays "failed", so the next run does not send it a second time."""
+    ClubSetting.objects.update_or_create(key="defaults.email_delivery", defaults={"value": "on"})
+    off = _user("off@example.org", "officer")
+    for n in ("a", "b"):
+        _user(f"{n}@example.org", first_name=n.upper(), last_name="M")
+    announce.send_announcement(off, None, {}, "All hands", "<p>x</p>")
+    queued = Outbox.objects.filter(category="announcement")
+    first = queued.order_by("pk").first()
+    Outbox.objects.filter(pk=first.pk).update(  # as a run killed mid-send leaves it
+        state=Outbox.State.FAILED, error="Interrupted while sending."
+    )
+    assert deliver_queued() == queued.count() - 1
+    assert deliver_queued() == 0  # a second run finds nothing
+    first.refresh_from_db()
+    assert first.state == Outbox.State.FAILED and first.error == "Interrupted while sending."
+    sent = queued.exclude(pk=first.pk)
+    assert all(m.state == Outbox.State.SENT and m.error == "" for m in sent)
+    assert len(mail.outbox) == sent.count()
+
+
+def test_publish_and_announce_queues_the_mail_for_the_job():
+    from django.core.management import call_command
+
+    ClubSetting.objects.update_or_create(key="defaults.email_delivery", defaults={"value": "on"})
+    off = _user("off@example.org", "officer")
+    _user("m2@example.org", first_name="Mo", last_name="M")
+    e = Event.objects.create(title="Field Day", state=Event.State.PUBLISHED)
+    from apps.events.services.lifecycle import announce_published
+
+    n = announce_published(off, e)
+    rows = Outbox.objects.filter(category="event_published")
+    assert n == rows.count() > 0 and len(mail.outbox) == 0
+    assert all(r.state == Outbox.State.QUEUED for r in rows)
+    call_command("outbox_send")
+    assert all(r.state == Outbox.State.SENT for r in rows.all()) and len(mail.outbox) == n
+
+
+def test_the_outbox_line_counts_what_is_waiting_to_go_out():
+    off = _user("off@example.org", "officer")
+    _user("q@example.org", first_name="Q", last_name="M")
+    announce.send_announcement(off, None, {}, "All hands", "<p>x</p>")
+    cl = Client()
+    cl.force_login(off)
+    n = Outbox.objects.filter(state=Outbox.State.QUEUED).count()
+    assert n > 0 and f"{n} waiting to go out." in cl.get("/ops/outbox/").content.decode()
