@@ -5882,3 +5882,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Edit and a browser test, from an earlier session; this session verified them: the new test fails without the CSS line and passes with it (Chromium, WebKit), the notifications section checked at 1280px and 390px, tools/check.sh quick: all clear.
 - **Human Review Status**: Reviewed and verified
 - **Git Hash**: 417c9c0
+
+## [2026-12-02 16:30 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: Stacks are spaced by their gap alone: on Agreements the line with an agreement's state and the button to open it stood three gaps apart, because a paragraph's own margins add to a flex gap. Settings' fields and Announce's Subject and Message, which sat flush on the box above, are now stacks too.
+- **Sections/Files Affected**: static/css/forms.css (.stack > * margin 0, help text included); static/css/pages.css (.reshape top margin removed); templates/ops/settings.html (sections are stacks); templates/comms/announce.html ("What it says" fieldset is a stack); tools/a11y/test_stack_spacing.py (new).
+- **Nature of Contribution**: Edit and a browser test, test first: the new test failed on Agreements, Settings and Announce and passes after. Every page each role reaches compared before and after in Chromium at 1280px and 390px (432 screenshots; the remaining differences were intended or ports, tokens and timestamps); tools/check.sh: all pass bar three Firefox tests, Firefox not installed here (CI runs it).
+- **Human Review Status**: Reviewed and verified (by Claude's screenshot comparison; SK reviewed the summary)
+- **Git Hash**: [after commit]

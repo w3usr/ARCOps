@@ -774,7 +774,6 @@ a.whoami {
 /* Move, split, merge on a slot's page: three small forms, each under its own heading, apart. */
 .reshape {
   gap: var(--space-6);
-  margin-top: var(--space-3);
 }
 .reshape h3 {
   margin: 0;

@@ -229,8 +229,9 @@ form label,
   flex-direction: column;
   gap: var(--space-4);
 }
-.stack > div,
-.stack > fieldset {
+/* The gap alone spaces a stack: a flex child's margins add to it instead of collapsing. */
+.stack > *,
+.stack > .helptext {
   margin: 0;
 }
 .field {
