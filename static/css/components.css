@@ -595,6 +595,7 @@ button:disabled {
 }
 .messages:focus {
   outline: none;
+  box-shadow: none; /* the :focus-visible halo, drawn when the last input was a key */
 }
 /* Messages and banners in Material 3's tonal style (they had a thick left edge and
    an outline in the level's color): a tint and no border, the level's icon at the start and its

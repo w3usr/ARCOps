@@ -5874,3 +5874,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Edit. Checked in Chromium at 1280px on demo data (all three) and 390px (Members); tests for the members list, credentials, filter layout and buttons pass; tools/check.sh quick: all clear.
 - **Human Review Status**: Reviewed and verified
 - **Git Hash**: edf1d57
+
+## [2026-12-02 13:43 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: A flash message that takes focus no longer draws the white :focus-visible halo after a key press (seen after changing a password with the keyboard); the profile's two notification buttons sit in an actions row. Both were left uncommitted by an earlier session and committed here after checking.
+- **Sections/Files Affected**: static/css/components.css (.messages:focus); templates/accounts/member_edit.html (Browser notifications buttons); tools/a11y/test_flash_focus.py (new).
+- **Nature of Contribution**: Edit and a browser test, from an earlier session; this session verified them: the new test fails without the CSS line and passes with it (Chromium, WebKit), the notifications section checked at 1280px and 390px, tools/check.sh quick: all clear.
+- **Human Review Status**: Reviewed and verified
+- **Git Hash**: pending
