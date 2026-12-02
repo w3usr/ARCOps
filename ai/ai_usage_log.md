@@ -5858,3 +5858,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Edit. Checked on the Email form of the demo data at 1280px and 390px in Chromium; tools/check.sh quick: all clear.
 - **Human Review Status**: Reviewed and verified (screenshots seen by SK)
 - **Git Hash**: 0b2a8de
+
+## [2026-12-02 13:11 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: On Approvals, the box that adds an applicant's institution address no longer touches the Approve button below it. The other one-line add forms were checked with the label-above change.
+- **Sections/Files Affected**: static/css/pages.css (.row-form + .decide-row).
+- **Nature of Contribution**: Edit. Checked in Chromium at 1280px and 390px on demo data (Approvals, Groups, member edit).
+- **Human Review Status**: Reviewed and verified (screenshots seen by SK)
+- **Git Hash**: [filled in after committing]

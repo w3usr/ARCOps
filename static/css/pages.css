@@ -727,6 +727,10 @@ details:is(.card, .msglist details) > summary {
   gap: var(--space-1) var(--space-5);
   margin-top: var(--space-1);
 }
+/* Under the box that adds an institution address, so its Add does not touch Approve. */
+.row-form + .decide-row {
+  margin-top: var(--space-3);
+}
 
 /* The access-groups grid: one row per capability, one column per group. It scrolls sideways on a
    phone inside its own wrapper, so the page itself never does (FR-95). */
