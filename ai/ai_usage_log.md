@@ -5850,3 +5850,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Code generation and a test; the test fails on the previous code, at the missing edit link. tools/check.sh: all clear except the three Firefox tests, Firefox not being installed on this machine (CI runs it).
 - **Human Review Status**: Pending review
 - **Git Hash**: 6a88310
+
+## [2026-12-02 13:02 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: Forms that add one thing (an address, a permission level, a guardian) put the label above the field instead of beside it, at body size and as close as any form's label.
+- **Sections/Files Affected**: static/css/pages.css (.row-form > label).
+- **Nature of Contribution**: Edit. Checked on the Email form of the demo data at 1280px and 390px in Chromium; tools/check.sh quick: all clear.
+- **Human Review Status**: Reviewed and verified (screenshots seen by SK)
+- **Git Hash**: [filled in after committing]

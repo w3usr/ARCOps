@@ -708,9 +708,11 @@ details:is(.card, .msglist details) > summary {
   gap: var(--space-2);
   margin-top: var(--space-2);
 }
-.row-form label {
-  display: block;
-  font-size: var(--t-small);
+/* The label takes its own line above the field; the field and its button share the row below.
+   The negative margin takes back the row gap, so the label sits as close as any form's does. */
+.row-form > label {
+  flex-basis: 100%;
+  margin-bottom: calc(-1 * var(--space-1));
 }
 .row-form input {
   min-width: 16rem;
