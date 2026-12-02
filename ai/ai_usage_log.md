@@ -5857,4 +5857,4 @@ carries the actual running model ID.
 - **Sections/Files Affected**: static/css/pages.css (.row-form > label).
 - **Nature of Contribution**: Edit. Checked on the Email form of the demo data at 1280px and 390px in Chromium; tools/check.sh quick: all clear.
 - **Human Review Status**: Reviewed and verified (screenshots seen by SK)
-- **Git Hash**: [filled in after committing]
+- **Git Hash**: 0b2a8de
