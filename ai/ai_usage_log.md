@@ -5881,4 +5881,4 @@ carries the actual running model ID.
 - **Sections/Files Affected**: static/css/components.css (.messages:focus); templates/accounts/member_edit.html (Browser notifications buttons); tools/a11y/test_flash_focus.py (new).
 - **Nature of Contribution**: Edit and a browser test, from an earlier session; this session verified them: the new test fails without the CSS line and passes with it (Chromium, WebKit), the notifications section checked at 1280px and 390px, tools/check.sh quick: all clear.
 - **Human Review Status**: Reviewed and verified
-- **Git Hash**: pending
+- **Git Hash**: 417c9c0
