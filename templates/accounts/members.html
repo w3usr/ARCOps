@@ -25,25 +25,29 @@ survive a bookmark. An officer's row has one link, the name, with the address un
 <section class="panel" aria-label="Members">
   <form method="get" class="toolbar searchrow" role="search">
     <label class="search"><span class="sr-only">Search members</span>{% icon 'search' %}<input id="q" name="q" type="search" value="{{ q }}" placeholder="Name or callsign{% if full %} or email{% endif %}"></label>
-    {% if full %}
-      {% include "accounts/_filter.html" with name="category" label="Category" choices=category_choices ticked=chosen.category summary=summaries.category %}
-    {% endif %}
-    {% include "accounts/_filter.html" with name="license" label="Class" choices=license_choices ticked=chosen.license summary=summaries.license %}
-    {% include "accounts/_filter.html" with name="position" label="Positions" any="position" choices=position_choices ticked=chosen.position summary=summaries.position %}
-    {% if full %}
-      {% include "accounts/_filter.html" with name="status" label="Status" choices=status_choices ticked=status_ticked summary=summaries.status %}
-      {% if may_see_archive %}
-        {% include "accounts/_filter.html" with name="archived" label="Archive" choices=archived_choices ticked=archived_ticked summary=summaries.archived %}
-      {% endif %}
-      {% include "accounts/_filter.html" with name="access" label="Permission level" choices=access_choices ticked=chosen.access summary=summaries.access %}
-      {% if may_filter_institution %}
-        {% include "accounts/_filter.html" with name="institution" label="Institution address" choices=institution_choices ticked=chosen.institution summary=summaries.institution %}
-      {% endif %}
-    {% endif %}
-    <input type="hidden" name="sort" value="{{ sort }}"><input type="hidden" name="dir" value="{{ dir }}">
     <button type="submit" class="secondary">Search</button>
-    {% if q or chosen.category or chosen.position or chosen.license or chosen.access or chosen.status or chosen.archived or chosen.institution %}<a class="button ghost" href="{% url 'members' %}">Clear</a>{% endif %}
     <span class="count">{{ members|length }} member{{ members|length|pluralize }}</span>
+    {% comment %}The filters on a line of their own under the search, as smaller chips: seven
+    full-size drop-downs between the box and its button read as one cluttered row.{% endcomment %}
+    <div class="filters">
+      {% if full %}
+        {% include "accounts/_filter.html" with name="category" label="Category" choices=category_choices ticked=chosen.category summary=summaries.category %}
+      {% endif %}
+      {% include "accounts/_filter.html" with name="license" label="Class" choices=license_choices ticked=chosen.license summary=summaries.license %}
+      {% include "accounts/_filter.html" with name="position" label="Positions" any="position" choices=position_choices ticked=chosen.position summary=summaries.position %}
+      {% if full %}
+        {% include "accounts/_filter.html" with name="status" label="Status" choices=status_choices ticked=status_ticked summary=summaries.status %}
+        {% if may_see_archive %}
+          {% include "accounts/_filter.html" with name="archived" label="Archive" choices=archived_choices ticked=archived_ticked summary=summaries.archived %}
+        {% endif %}
+        {% include "accounts/_filter.html" with name="access" label="Permission level" choices=access_choices ticked=chosen.access summary=summaries.access %}
+        {% if may_filter_institution %}
+          {% include "accounts/_filter.html" with name="institution" label="Institution address" choices=institution_choices ticked=chosen.institution summary=summaries.institution %}
+        {% endif %}
+      {% endif %}
+      {% if q or chosen.category or chosen.position or chosen.license or chosen.access or chosen.status or chosen.archived or chosen.institution %}<a class="button ghost small" href="{% url 'members' %}">Clear</a>{% endif %}
+    </div>
+    <input type="hidden" name="sort" value="{{ sort }}"><input type="hidden" name="dir" value="{{ dir }}">
   </form>
 
   <div class="table-wrap">

@@ -5866,3 +5866,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Edit. Checked in Chromium at 1280px and 390px on demo data (Approvals, Groups, member edit).
 - **Human Review Status**: Reviewed and verified (screenshots seen by SK)
 - **Git Hash**: 55bd7dc
+
+## [2026-12-02 13:32 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: The filter toolbars on Members, Access rosters and Approvals' decisions are cleaned up: the Search button sits beside the search box, and the filters move to their own row under it as smaller chips, with Clear at the end of that row.
+- **Sections/Files Affected**: templates/accounts/members.html, templates/credentials/access_rosters.html, templates/credentials/approvals.html (toolbar markup); static/css/shell.css (.toolbar .filters).
+- **Nature of Contribution**: Edit. Checked in Chromium at 1280px on demo data (all three) and 390px (Members); tests for the members list, credentials, filter layout and buttons pass; tools/check.sh quick: all clear.
+- **Human Review Status**: Reviewed and verified
+- **Git Hash**: pending

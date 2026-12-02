@@ -290,6 +290,22 @@ html[data-nav="rail"] #nav-toggle .icon {
   white-space: nowrap;
   justify-content: flex-start;
 }
+/* A toolbar's filters on their own line under the search (Members), as smaller chips. */
+.toolbar .filters {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.toolbar .filters .filter > summary {
+  font-size: var(--t-small);
+  padding: var(--space-1) var(--space-6) var(--space-1) var(--space-3);
+}
+.toolbar .filters .filter > summary::after {
+  top: 50%;
+  transform: translateY(-50%);
+}
 @media (max-width: 40rem) {
   /* No room to float a panel over a phone: it opens in the flow and pushes the table down. */
   .filter > fieldset {
