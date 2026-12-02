@@ -5873,4 +5873,4 @@ carries the actual running model ID.
 - **Sections/Files Affected**: templates/accounts/members.html, templates/credentials/access_rosters.html, templates/credentials/approvals.html (toolbar markup); static/css/shell.css (.toolbar .filters).
 - **Nature of Contribution**: Edit. Checked in Chromium at 1280px on demo data (all three) and 390px (Members); tests for the members list, credentials, filter layout and buttons pass; tools/check.sh quick: all clear.
 - **Human Review Status**: Reviewed and verified
-- **Git Hash**: pending
+- **Git Hash**: edf1d57
