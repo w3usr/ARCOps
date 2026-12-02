@@ -5889,4 +5889,4 @@ carries the actual running model ID.
 - **Sections/Files Affected**: static/css/forms.css (.stack > * margin 0, help text included); static/css/pages.css (.reshape top margin removed); templates/ops/settings.html (sections are stacks); templates/comms/announce.html ("What it says" fieldset is a stack); tools/a11y/test_stack_spacing.py (new).
 - **Nature of Contribution**: Edit and a browser test, test first: the new test failed on Agreements, Settings and Announce and passes after. Every page each role reaches compared before and after in Chromium at 1280px and 390px (432 screenshots; the remaining differences were intended or ports, tokens and timestamps); tools/check.sh: all pass bar three Firefox tests, Firefox not installed here (CI runs it).
 - **Human Review Status**: Reviewed and verified (by Claude's screenshot comparison; SK reviewed the summary)
-- **Git Hash**: [after commit]
+- **Git Hash**: d02d8d0
