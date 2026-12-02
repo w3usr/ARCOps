@@ -5865,4 +5865,4 @@ carries the actual running model ID.
 - **Sections/Files Affected**: static/css/pages.css (.row-form + .decide-row).
 - **Nature of Contribution**: Edit. Checked in Chromium at 1280px and 390px on demo data (Approvals, Groups, member edit).
 - **Human Review Status**: Reviewed and verified (screenshots seen by SK)
-- **Git Hash**: [filled in after committing]
+- **Git Hash**: 55bd7dc
