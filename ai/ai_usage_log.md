@@ -5938,3 +5938,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Edit and documentation. Checked with a phone screenshot of My schedule, the confirmation-dialog browser test (Chromium) and the roster tests, which pass.
 - **Human Review Status**: Pending review
 - **Git Hash**: 49d4aec
+
+## [2026-12-03 14:01 UTC]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: The project lead saw Copy and Replace this address staggered on My schedule on a phone (Copy narrow under the address, Replace full width under it); put them in one row.
+- **Sections/Files Affected**: templates/events/my_schedule.html (the calendar address on a line of its own, then Copy and Replace this address in one row of buttons, the same size).
+- **Nature of Contribution**: Edit. Checked with a phone screenshot, the feed and roster tests, the confirmation-dialog browser test (Chromium) and the interface check, which pass.
+- **Human Review Status**: Pending review
+- **Git Hash**: (after commit)
