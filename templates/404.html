@@ -18,10 +18,10 @@ The cost is that the commonest reason for landing here is your own level, which 
         This page is not there, or it is not yours to open. If you were sent here by somebody in the
         club, ask them to check the link.
       </p>
-      <p><a class="button" href="{% url 'dashboard' %}">Go to Home</a></p>
+      <div class="actions"><a class="button" href="{% url 'dashboard' %}">Go to Home</a></div>
     {% endif %}
   {% else %}
     <p>This page is not there, or it is only for members who have signed in.</p>
-    <p><a class="button" href="{% url 'account_login' %}">Sign in</a></p>
+    <div class="actions"><a class="button" href="{% url 'account_login' %}">Sign in</a></div>
   {% endif %}
 {% endblock %}

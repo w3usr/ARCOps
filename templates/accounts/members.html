@@ -28,7 +28,7 @@ survive a bookmark. An officer's row has one link, the name, with the address un
 
   <c-panel label="Members">
     <form method="get" class="toolbar searchrow" role="search">
-      <c-search id="q" label="Search members" :value="q" placeholder="Name or callsign{% if full %} or email{% endif %}" />
+      <c-search id="q" label="Search members by name, callsign{% if full %} or email{% endif %}" :value="q" placeholder="Name or callsign" />
       <span class="count">{{ members|length }} member{{ members|length|pluralize }}</span>
       {% comment %}The filters on a line of their own under the search, as smaller chips: seven
       full-size drop-downs between the box and its button read as one cluttered row.{% endcomment %}

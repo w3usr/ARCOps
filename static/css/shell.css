@@ -307,6 +307,12 @@ html[data-nav="rail"] #nav-toggle .icon {
   transform: translateY(-50%);
 }
 @media (max-width: 40rem) {
+  /* A filter's chip as tall as a finger, its words on the middle. */
+  .filter > summary {
+    display: flex;
+    align-items: center;
+    min-height: 2.75rem;
+  }
   /* No room to float a panel over a phone: it opens in the flow and pushes the table down. */
   .filter > fieldset {
     position: static;
@@ -353,6 +359,11 @@ html[data-nav="rail"] #nav-toggle .icon {
   .topbar .brand img {
     width: 2.25rem;
     height: 2.25rem;
+  }
+  :is(.topbar, .sidenav) .iconbtn {
+    flex: none;
+    width: 2.75rem;
+    height: 2.75rem;
   }
   .only-desktop {
     display: none;

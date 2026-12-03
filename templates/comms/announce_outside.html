@@ -25,5 +25,5 @@
       <button type="button" class="secondary" data-copy="#body">Copy body</button>
     </p>
   </section>
-  <p><a class="button" href="{% if event %}{% url 'event_detail' event.pk %}{% else %}{% url 'announcements' %}{% endif %}">Done</a></p>
+  <div class="actions"><a class="button" href="{% if event %}{% url 'event_detail' event.pk %}{% else %}{% url 'announcements' %}{% endif %}">Done</a></div>
 {% endblock %}

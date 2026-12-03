@@ -140,12 +140,15 @@ by hand; the library itself is React and is not used.
 | Link | `.linklike` | An action inside a sentence, where a button would break the line. Rare. |
 
 - **Sizes:** the default, and `.small` for an action on one row of a list or table.
-- **On a phone** (under 40rem) every button is at least 44 px tall, `.small` included, an icon
-  alone 44 px square, and a row of tick boxes 44 px tall: the size a finger can hit (WCAG 2.5.5;
-  review of 2026-12-02). Buttons in an `.actions` row, a panel's footer or a Danger zone fill the
+- **On a phone** (under 40rem) every control is at least 44 px tall: a button, `.small`
+  included, a field, a select, a tick box's line, a filter's chip, the line that opens a fold, a
+  switch's choice and a step of Manage; an icon alone is 44 px square. It is the size a finger can
+  hit (WCAG 2.5.5; review of 2026-12-02). The roster's grid of tick boxes is still to be decided. Buttons in an `.actions` row, a panel's footer or a Danger zone fill the
   line: one alone is as wide as the line, two share it, so a stack of them reads as one column. A
-  button that stands on its own therefore goes in an `.actions` row, not a bare `<p>`. A page
-  heading's actions and the event header's stay beside the heading.
+  button that stands on its own therefore goes in an `.actions` row, not a bare `<p>`, and two
+  that belong together go in the same row (Copy and Replace this address; Confirm and Open the
+  roster). A page heading's actions and the event header's stay beside the heading. At the foot
+  of a Manage stage, Back is at the left and Continue at the right.
 - **A row's actions** are buttons at the end of the row: the frequent act a small button with its
   icon and its word, the rare ones in a ⋮ menu (Menus, below). A row with one act has no menu:
   Approvals' Reverse this decision is a small button on its row (SK, 2026-11-10: "keep the button,
@@ -273,7 +276,9 @@ them a click short and looking for a heading that does not exist.
 
 ## Filters
 
-The search box and its Search button stay on one line at every width (`<c-search>`).
+The search box and its Search button stay on one line at every width (`<c-search>`). The
+placeholder is short enough to show whole on a phone ("Name or callsign"); the box's hidden label
+says everything it searches.
 
 A filter that can sensibly take two answers takes a set: a disclosure holding a checkbox each,
 with the summary naming what is ticked. One panel is open at a time. A drop-down that holds one

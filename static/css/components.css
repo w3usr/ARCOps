@@ -129,6 +129,9 @@
     > :is(button, .button):not(.icon-only) {
     flex: 1 1 auto;
   }
+  .actions:not(.page-head > *, .event-head-row > *) > form {
+    display: flex;
+  }
   .panel-foot > :is(button, .button):not(.icon-only) {
     flex: 1 1 100%;
   }
@@ -330,6 +333,11 @@ button:disabled {
 }
 .switch a:hover {
   color: var(--fg);
+}
+@media (max-width: 40rem) {
+  .switch a {
+    min-height: 2.75rem;
+  }
 }
 .switch a[aria-current] {
   background: var(--accent-soft);

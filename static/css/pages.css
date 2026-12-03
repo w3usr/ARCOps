@@ -293,6 +293,13 @@ pre {
   .checkset > ul li {
     min-height: 2.75rem;
   }
+  /* Django renders the boxes in divs, each label holding its box: the label is the target. */
+  .checkset label:has(> input[type="checkbox"]) {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 2.75rem;
+  }
 }
 /* Removing something in place: the confirmation is the disclosure, so it needs no second page
    and still works with JavaScript turned off. */
@@ -525,7 +532,13 @@ pre {
   .stages .cell {
     gap: var(--space-2);
     padding: var(--space-1);
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    justify-content: center;
   }
+  .stages .opt a {
+    line-height: 2.625rem;
+  } /* 42px and the outline: 44 */
   .stages ol > li:not(.next):not(:has([aria-current])) .txt,
   .stages ol:has([aria-current]) > li.next:not(:has([aria-current])) .nm {
     position: absolute;
@@ -569,6 +582,16 @@ pre {
   margin-top: var(--space-7);
   padding-top: var(--space-5);
   border-top: 1px solid var(--line);
+}
+/* Back at the left and Continue at the right, as a footer's save is (docs/INTERFACE.md); on a phone,
+   where the two do not fit on one line, each fills its own, so they do not stagger. */
+.stage-foot > .onward {
+  margin-left: auto;
+}
+@media (max-width: 40rem) {
+  .stage-foot > .button {
+    flex: 1 1 auto;
+  }
 }
 
 /* Everything that cannot be undone, in one place at the foot of the page, marked as such. */
@@ -679,6 +702,15 @@ details[open]:not(.filter) > summary::before {
 }
 details:not(.filter, .inline) {
   margin-block: var(--space-3);
+}
+/* On a phone the line that opens it is as tall as a finger; a message's summary is a whole row
+   already. */
+@media (max-width: 40rem) {
+  details:not(.filter, .msglist details) > summary {
+    display: flex;
+    align-items: center;
+    min-height: 2.75rem;
+  }
 }
 /* Manage this slot: its heading is the summary, on the chevron's line. */
 .manage-slot > summary > h2 {

@@ -67,6 +67,15 @@ button,
   :is(button, .button).icon-only {
     min-width: 2.75rem;
   }
+  /* A field as tall as the button beside it, and a tick box's line as tall as a finger. The
+     roster's own tick boxes are drawn with the grid, not here. */
+  input:not([type="checkbox"], [type="radio"], [type="hidden"], [type="range"]),
+  select {
+    min-height: 2.75rem;
+  }
+  .check:not(.roster *) {
+    min-height: 2.75rem;
+  }
 }
 :is(button, .button).icon-only[aria-label]:is(:hover, :focus-visible)::after {
   content: attr(aria-label);
