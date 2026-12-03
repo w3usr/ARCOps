@@ -284,6 +284,16 @@ pre {
 .checkset > ul input {
   width: 1.15rem;
 }
+/* On a phone each tick box's row is 44 px tall, the size a finger can hit (WCAG 2.5.5): a list of
+   them stacked 28 px apart (Club positions) was a list of near misses. */
+@media (max-width: 40rem) {
+  .checkset > ul {
+    gap: 0;
+  }
+  .checkset > ul li {
+    min-height: 2.75rem;
+  }
+}
 /* Removing something in place: the confirmation is the disclosure, so it needs no second page
    and still works with JavaScript turned off. */
 /* A sortable column heading. The whole heading is the control, and the arrow shows only on the
@@ -580,6 +590,12 @@ pre {
 }
 .dz-row > div {
   flex: 1 1 18rem;
+}
+/* On a phone the button goes under the words, and fills the line like every stacked button. */
+@media (max-width: 40rem) {
+  .dz-row > :is(button, .button) {
+    flex: 1 1 100%;
+  }
 }
 .dz-row h3 {
   margin: 0;

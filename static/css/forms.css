@@ -57,6 +57,17 @@ button,
 :is(button, .button).icon-only.small {
   padding: var(--space-1);
 }
+/* On a phone every button is at least 44 px tall, a small one too, and an icon alone 44 px square:
+   the size a finger can hit (WCAG 2.5.5). The sidebar's and top bar's own controls, and a button
+   that reads as a link, keep theirs. */
+@media (max-width: 40rem) {
+  :is(button:not(.linklike, .navbtn, .iconbtn), .button) {
+    min-height: 2.75rem;
+  }
+  :is(button, .button).icon-only {
+    min-width: 2.75rem;
+  }
+}
 :is(button, .button).icon-only[aria-label]:is(:hover, :focus-visible)::after {
   content: attr(aria-label);
   position: absolute;
@@ -299,6 +310,17 @@ form label,
   margin-top: var(--space-1);
 } /* level with the words' first line */
 .field > .check > label {
+  min-width: 0;
+}
+/* A tick box with no help under it keeps its words beside the box, wrapping there, rather than
+   dropping them whole under it (Agreements). */
+.check:not(:has(> .helptext)) {
+  flex-wrap: nowrap;
+}
+.check > input {
+  flex: none;
+}
+.check > label {
   min-width: 0;
 }
 /* A row-level action after an item in a list needs air, or "Run Remove" reads as one phrase. */

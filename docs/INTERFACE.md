@@ -134,12 +134,18 @@ by hand; the library itself is React and is not used.
 | Primary | a plain `button` | The one action that commits the form, in the club's color. One per form. |
 | Secondary | `.secondary` | Neutral, outlined: adds a row, navigates, opens a dialog, commits a small side form. |
 | Ghost | `.ghost` | No border until the pointer is over it: a quiet action in a toolbar or a panel's header. |
-| Destructive, recoverable | `.ghost.danger` | Red, with a bin: tier 2 below. |
+| Destructive, recoverable | `.ghost.danger` | Red, with a bin: tier 2 below. An act that replaces rather than removes takes the icon for what it does (Replace this address: ↻). |
 | Destructive, in a Danger zone | `.danger-outline` | Red outline: opens the confirmation of a tier 3 act. |
 | Destructive, final | `.danger` | Solid red: the confirming button inside a tier 3 confirmation. |
 | Link | `.linklike` | An action inside a sentence, where a button would break the line. Rare. |
 
 - **Sizes:** the default, and `.small` for an action on one row of a list or table.
+- **On a phone** (under 40rem) every button is at least 44 px tall, `.small` included, an icon
+  alone 44 px square, and a row of tick boxes 44 px tall: the size a finger can hit (WCAG 2.5.5;
+  review of 2026-12-02). Buttons in an `.actions` row, a panel's footer or a Danger zone fill the
+  line: one alone is as wide as the line, two share it, so a stack of them reads as one column. A
+  button that stands on its own therefore goes in an `.actions` row, not a bare `<p>`. A page
+  heading's actions and the event header's stay beside the heading.
 - **A row's actions** are buttons at the end of the row: the frequent act a small button with its
   icon and its word, the rare ones in a ⋮ menu (Menus, below). A row with one act has no menu:
   Approvals' Reverse this decision is a small button on its row (SK, 2026-11-10: "keep the button,
@@ -266,6 +272,8 @@ the member page and the controls are on `/me/edit/`. "Confirm it on your profile
 them a click short and looking for a heading that does not exist.
 
 ## Filters
+
+The search box and its Search button stay on one line at every width (`<c-search>`).
 
 A filter that can sensibly take two answers takes a set: a disclosure holding a checkbox each,
 with the summary naming what is ticked. One panel is open at a time. A drop-down that holds one

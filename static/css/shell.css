@@ -329,8 +329,14 @@ html[data-nav="rail"] #nav-toggle .icon {
 
 /* Under 60rem: a top bar with the menu button; the sidebar becomes an off-canvas drawer. */
 @media (max-width: 60rem) {
+  /* One column, the page taking the height the top bar leaves, so on a short page the footer
+     still sits at the bottom of the screen and no band of the sidebar's color shows under it. */
   .shell {
-    display: block;
+    display: flex;
+    flex-direction: column;
+  }
+  .shell > .page {
+    flex: 1;
   }
   .topbar {
     display: flex;

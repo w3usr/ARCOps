@@ -49,7 +49,7 @@
   </p>
   {% comment %}The address is a key, so it can be replaced; it stays the same between page
   loads until it is.{% endcomment %}
-  <p><button type="button" class="ghost danger small" commandfor="feed-new" command="show-modal">{% icon 'trash' 'small' %}Replace this address</button></p>
+  <div class="actions"><button type="button" class="ghost danger small" commandfor="feed-new" command="show-modal">{% icon 'refresh' 'small' %}Replace this address</button></div>
   <dialog id="feed-new" class="slot-dialog confirm-dialog" aria-labelledby="feed-new-h">
     <h2 id="feed-new-h">Replace your calendar address?</h2>
     <p>Use this if the address has been shared by accident. You get a new one, and any calendar subscribed to the old address stops receiving your slots until you subscribe it again.</p>

@@ -658,6 +658,26 @@
   width: auto;
   max-width: 18rem;
 }
+/* On a phone, two rows: the role and the note first, the note taking the rest of the line; then
+   the count with the buttons, which fill what it leaves. The count is not something to tab to, so
+   moving it changes no order a keyboard follows. */
+@media (max-width: 40rem) {
+  .bulkbar select {
+    flex: none;
+  }
+  .bulkbar input {
+    flex: 1 1 8rem;
+    min-width: 0;
+    max-width: none;
+  }
+  .bulkbar > .count {
+    order: 1;
+  }
+  .bulkbar > button {
+    order: 2;
+    flex: 1 1 auto;
+  }
+}
 html.js .bulkbar:not(.active) {
   display: none;
 }

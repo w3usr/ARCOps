@@ -97,7 +97,7 @@ set one. The name on the record is in Details, in the three fields it is
       {% for a in standing.agreements %}<dt>{{ a.template.title }}</dt>
         <dd>{{ a.get_state_display }}{% if a.expires_on %} until {{ a.expires_on|plain_day }}{% endif %}. <a href="{% url 'agreement_pdf' a.pk %}">Open the signed copy</a>
           {% if a.state == "approved" and can_revoke %}
-            <button type="button" class="ghost danger small" commandfor="rv-dlg-{{ a.pk }}" command="show-modal">{% icon 'trash' 'small' %}Revoke this approval</button>
+            <div class="actions"><button type="button" class="ghost danger small" commandfor="rv-dlg-{{ a.pk }}" command="show-modal">{% icon 'trash' 'small' %}Revoke this approval</button></div>
             <dialog id="rv-dlg-{{ a.pk }}" class="slot-dialog confirm-dialog" aria-labelledby="rv-h-{{ a.pk }}">
               <h2 id="rv-h-{{ a.pk }}">Revoke {{ a.template.title }}?</h2>
               <p>They lose the access this agreement grants, and are told why.</p>

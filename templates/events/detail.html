@@ -154,8 +154,8 @@ the pointer, so it is hidden from screen readers and takes no tab stops: the ros
             {% if roster.published and roles %}
               <label class="sr-only" for="bulk-role">Role</label>
               <select id="bulk-role" name="role">{% for r in roles %}<option value="{{ r.key }}">{{ r.label }}</option>{% endfor %}</select>
-              <label class="sr-only" for="bulk-note">Note to the captains</label>
-              <input id="bulk-note" name="note" placeholder="Note to the captains (optional)">
+              <label class="sr-only" for="bulk-note">Note to the captains (optional)</label>
+              <input id="bulk-note" name="note" placeholder="Note to the captains">
               <button type="submit" name="action" value="signup">Sign up for these</button>
             {% endif %}
             {% if is_captain %}
