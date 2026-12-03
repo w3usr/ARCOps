@@ -53,11 +53,26 @@ contract, drawn by the same components (templates/components/) and CSS the pages
 
   <c-panel heading="Fields" id="k-fields">
     <c-slot name="help">
-      Label, then the box, then one line of help, then the error. A Django form's field is <code>&lt;c-field :f="form.name" /&gt;</code>; a box the page builds goes in the slot.
+      Label, then the box, then one line of help, then the error. A Django form's field is <code>&lt;c-field :f="form.name" /&gt;</code>; a box the page builds goes in the slot. A short answer gets a short box (<code>size</code>, in characters), and short fields that belong together share a row. A set of tick boxes is <code>&lt;c-field set&gt;</code>, its label the legend.
     </c-slot>
     <div class="panel-body stack">
-      <c-field label="Callsign" for="k-call" help="As the FCC lists it." required>
-        <input id="k-call" name="k-call" value="N0CAA" required>
+      <div class="row fit">
+        <c-field label="Callsign" for="k-call" help="As the FCC lists it." required>
+          <input id="k-call" name="k-call" value="N0CAA" size="10" required>
+        </c-field>
+        <c-field label="Graduation year" for="k-year">
+          <input id="k-year" name="k-year" class="num" size="4" inputmode="numeric" pattern="[0-9]*" value="2028">
+        </c-field>
+      </div>
+      <c-field set label="Categories" help="None ticked: any category.">
+        <div class="check">
+          <input type="checkbox" id="k-cat-s" name="k-cat" value="student">
+          <label for="k-cat-s">Student</label>
+        </div>
+        <div class="check">
+          <input type="checkbox" id="k-cat-f" name="k-cat" value="faculty">
+          <label for="k-cat-f">Faculty</label>
+        </div>
       </c-field>
       <c-field label="Access expires" for="k-exp" default_tag="Club default">
         <input type="date" id="k-exp" name="k-exp" value="2027-06-30" data-default="2027-06-30">

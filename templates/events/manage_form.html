@@ -20,7 +20,20 @@ redirects, as every form here does without JavaScript (apps/events/form_pages.py
     {% if actions_template %}
       {% include actions_template %}
     {% else %}
-      <div class="actions form-actions">{% if partial %}<button type="button" class="secondary" data-close>Cancel</button>{% else %}<a class="button secondary" href="{{ back }}">Cancel</a>{% endif %} <button type="submit">{{ submit }}</button></div>
+      <div class="actions form-actions">
+        {% if partial %}
+          <c-button variant="secondary" data-close>
+            Cancel
+          </c-button>
+        {% else %}
+          <c-button variant="secondary" href="{{ back }}">
+            Cancel
+          </c-button>
+        {% endif %}
+        <c-button type="submit">
+          {{ submit }}
+        </c-button>
+      </div>
     {% endif %}
   </form>
 {% endblock %}

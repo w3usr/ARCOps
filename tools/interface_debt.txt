@@ -12,7 +12,6 @@
 2 templates/account/password_reset.html
 1 templates/account/password_reset_done.html
 1 templates/account/password_reset_from_key_done.html
-3 templates/accounts/_account_form.html
 12 templates/accounts/_addresses.html
 1 templates/accounts/_names.html
 2 templates/accounts/accept_invitation.html
@@ -52,10 +51,8 @@
 3 templates/events/confirm_remove.html
 2 templates/events/confirm_role.html
 11 templates/events/detail.html
-5 templates/events/forms/generate_actions.html
 1 templates/events/health_overview.html
 7 templates/events/list.html
-3 templates/events/manage_form.html
 8 templates/events/my_schedule.html
 4 templates/events/stages/_layout.html
 4 templates/events/stages/contest.html
@@ -64,7 +61,7 @@
 7 templates/events/stages/locations.html
 2 templates/events/stages/new.html
 27 templates/events/stages/publish.html
-8 templates/events/stages/rules.html
+2 templates/events/stages/rules.html
 7 templates/events/stages/slots.html
 1 templates/events/stages/span.html
 1 templates/events/token_cancelled.html

@@ -78,7 +78,7 @@ A34). Each part lives once, in `templates/components/`, and a template calls it 
 | Component | Draws | Notes |
 |---|---|---|
 | `<c-button>` | a button, or with `href` a link drawn as one | `variant`: primary (default), secondary, ghost, ghost-danger, danger-outline, danger, as Controls below; `size="small"`; `icon`; `icon_only` with `aria-label`. Any other attribute passes through. An unknown variant is an error, not a plain button. |
-| `<c-field>` | label, input, help, error, in that order | `:f="form.x"` for a Django form's field; otherwise the input goes in the slot with `label`, `for`, `help` (or `<c-slot name="help">`), `error`, `required`, `tag`, `default_tag`. |
+| `<c-field>` | label, input, help, error, in that order | `:f="form.x"` for a Django form's field; otherwise the input goes in the slot with `label`, `for`, `help` (or `<c-slot name="help">`), `error`, `required`, `tag`, `default_tag`. `set` draws a set of tick boxes as a fieldset, its label the legend (a form's multiple-choice field is drawn so too). On the form field: `default_tag_under` puts the default's tag under the box, and `reveal` (a selector and a value) shows the field only while that control holds it. Short fields share a row: `.row.fit` side by side at their own widths, `.row.pairs` in two columns that line up across rows. |
 | `<c-panel>` | a `section.panel`, its header and footer | `heading` and `id`, or `label` for a panel with no heading; `help`; slots `actions` and `foot`. |
 | `<c-page-head>` | the page's h1 with its actions at the right | slot `actions`. |
 | `<c-search>` | the search box and its Search button | `id`, `label` (read aloud only), `value`, `placeholder`, `name` (default `q`). |

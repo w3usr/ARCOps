@@ -21,17 +21,16 @@
       </div>
     {% elif f.name == "graduation_year" and form.graduation_semester %}
       {# drawn beside the semester #}
-    {% elif f.name in form.student_fields %}
-      <div class="field" data-reveal-when="#id_category" data-reveal-value="student">{{ f.label_tag }}{{ f }}{% if f.help_text %}<span class="helptext">{{ f.help_text }}</span>{% endif %}{{ f.errors }}</div>
-    {% elif f.field.widget.allow_multiple_selected %}
-      {# A set of checkboxes is a group of fields, not one field. #}
-      <fieldset class="checkset"><legend>{{ f.label }}</legend>{{ f }}{% if f.help_text %}<span class="helptext">{{ f.help_text }}</span>{% endif %}{{ f.errors }}</fieldset>
-    {% elif f.field.widget.input_type == "checkbox" %}<div class="check">{{ f }}<label for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f.errors }}{% if f.help_text %}<span class="helptext">{{ f.help_text }}</span>{% endif %}</div>
-  {% else %}<div class="field">{{ f.label_tag }}{{ f }}{% if f.help_text %}<span class="helptext">{{ f.help_text }}</span>{% endif %}{{ f.errors }}</div>{% endif %}
-{% endfor %}
-{% if form.fields %}
-  <div>
-    <button type="submit">Save</button>
-  </div>
-{% endif %}
+    {% else %}
+      {# A student field shows only for the Student category (AccountForm sets its reveal). #}
+      <c-field :f="f" />
+    {% endif %}
+  {% endfor %}
+  {% if form.fields %}
+    <div>
+      <c-button type="submit">
+        Save
+      </c-button>
+    </div>
+  {% endif %}
 </form>

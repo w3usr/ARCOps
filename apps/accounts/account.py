@@ -112,6 +112,11 @@ class AccountForm(NoColon, forms.ModelForm):
             self.fields["graduation_year"].widget = forms.TextInput(
                 attrs={"inputmode": "numeric", "pattern": "[0-9]*", "class": "num", "size": 4}
             )
+        # The student fields show only while the category is Student, where a category is chosen
+        # on the page (<c-field> draws the reveal).
+        for name in STUDENT_FIELDS:
+            if name in self.fields:
+                self.fields[name].reveal = ("#id_category", "student")
 
         if "category" in self.fields:
             cats = setting("member_categories", []) or []

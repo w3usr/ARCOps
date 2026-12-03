@@ -775,28 +775,9 @@ fieldset.group {
 fieldset.group + .group {
   border-top: 0;
 } /* not the line between a location's groups (components.css, .group + .group) */
-/* Paired rows (the generator's setup over its breakdown): the same two columns in each, so the
-   counts line up and the lengths do, and the boxes sit level under labels of any length. Each
-   field's label, box, tag and error take the rows of its row (subgrid). */
-.row.pairs {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 16rem));
-  grid-template-rows: repeat(4, auto);
-  gap: 0 var(--space-4);
-  align-items: stretch;
-}
 fieldset.group > .row.pairs + .row.pairs {
   margin-top: var(--space-3);
 } /* in a stack, the stack's gap alone (Operating limits) */
-.row.pairs > .field {
-  display: grid;
-  grid-row: span 4;
-  grid-template-rows: subgrid;
-  justify-items: start;
-}
-.tag.under {
-  margin-top: var(--space-1);
-}
 fieldset.group > legend {
   padding: 0;
   margin-bottom: var(--space-2);
@@ -808,18 +789,8 @@ fieldset.group > .row > * {
 .slot-dialog fieldset.group > .row {
   max-width: none;
 } /* a group's few small boxes share a line */
-/* A form's buttons at the right, Cancel and then the primary, as a confirmation's are; on a
-   phone, where they take a line each, the primary on top. A red button that replaces the work is
-   drawn at the left, apart. Where the generator would add nothing, its line says so in place of
-   the button (docs/INTERFACE.md: a line saying why, not a greyed button). */
-.form-actions {
-  justify-content: flex-end;
-  flex-wrap: wrap-reverse;
-}
-.form-actions > .apart {
-  order: -1;
-  margin-right: auto;
-}
+/* Where the generator would add nothing, its line says so in place of the button (docs/INTERFACE.md:
+   a line saying why, not a greyed button). */
 form:has(.preview .nothing) .form-actions > [value="fill"] {
   display: none;
 }

@@ -329,6 +329,50 @@ form label,
 .row.fit > * {
   flex: 0 1 auto;
 }
+/* Paired rows (the generator's setup over its breakdown, Operating limits): the same two columns
+   in each, so the boxes line up down the rows and sit level across them under labels of any
+   length. Each field's label, box, tag and error take the rows of its row (subgrid). */
+.row.pairs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 16rem));
+  grid-template-rows: repeat(4, auto);
+  gap: 0 var(--space-4);
+  align-items: stretch;
+}
+.row.pairs > .field {
+  display: grid;
+  grid-row: span 4;
+  grid-template-rows: subgrid;
+  justify-items: start;
+}
+/* A default's tag under its box, where a label beside the field must stay one line
+   (<c-field>, default_tag_under). */
+.tag.under {
+  margin-top: var(--space-1);
+}
+/* A form's buttons at the right, Cancel and then the primary, as a confirmation's are; on a
+   phone, where they take a line each, the primary on top. A red button that replaces the work
+   (data-apart) is drawn at the left, apart. */
+.form-actions {
+  justify-content: flex-end;
+  flex-wrap: wrap-reverse;
+}
+.form-actions > [data-apart] {
+  order: -1;
+  margin-right: auto;
+}
+/* A set of tick boxes is one field: its legend reads as a label, with no box drawn round it
+   (<c-field set>). */
+fieldset.field {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+fieldset.field > legend {
+  padding: 0;
+  margin-bottom: var(--space-1);
+  font-weight: 400;
+}
 /* A box for a short answer is as wide as that answer (GOV.UK Design System, Text input: fixed
    widths): a whole number (.num), a year, a callsign, a phone number. Its size attribute says how
    many characters; a number box is never under three, for the caret, nor a short one over five.
