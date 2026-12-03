@@ -1,0 +1,11 @@
+{# djlint:off #}{% comment %}One part of a page with a job (docs/INTERFACE.md; the kit's "Panel with rows").
+
+  <c-panel heading="Decisions taken" id="log" help="Every act that changed …">
+    <c-slot name="actions"><c-button href="…" variant="secondary" icon="download">Download CSV</c-button></c-slot>
+    … a table, a .toolbar, a .panel-body or a ul.rows …
+    <c-slot name="foot">… the panel's footer …</c-slot>
+  </c-panel>
+
+heading and id: the panel's h2 and the id that names the panel by it. A panel with no heading of its
+own is named by label instead: <c-panel label="Members">. help: one line under the heading.
+actions: the panel's own actions, at the right of its header.{% endcomment %}{# djlint:on #}{% load components %}<c-vars heading="" label="" help="" actions="" foot="" /><section class="panel" {% if heading %}aria-labelledby="{{ id }}"{% else %}aria-label="{{ label }}"{% endif %}>{% if heading %}<header class="panel-head"><div><h2 id="{{ id }}">{{ heading }}</h2>{% if help %}<p>{{ help|trim }}</p>{% endif %}</div>{% if actions %}<div class="actions">{{ actions }}</div>{% endif %}</header>{% endif %}{{ slot }}{% if foot %}<footer class="panel-foot">{{ foot }}</footer>{% endif %}</section>

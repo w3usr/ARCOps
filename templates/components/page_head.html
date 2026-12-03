@@ -1,0 +1,7 @@
+{# djlint:off #}{% comment %}A page's heading with its actions at the right, the primary last (docs/INTERFACE.md).
+
+  <c-page-head heading="Members">
+    <c-slot name="actions"><c-button href="…" icon="user-plus">Invite</c-button></c-slot>
+  </c-page-head>
+
+A page with no actions needs no component: its h1 alone.{% endcomment %}{# djlint:on #}<c-vars heading="" actions="" /><div class="page-head"><h1>{{ heading }}</h1>{% if actions %}<div class="actions">{{ actions }}</div>{% endif %}</div>

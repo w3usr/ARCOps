@@ -6,6 +6,8 @@
 # on a phone and to the keyboard, so it is never the only explanation; an inline event handler
 # is dead under the content security policy; and a British spelling is not the house spelling.
 # A fifth keeps type to its five sizes and two weights, and corners to their three.
+# Last, a page draws its buttons, fields, panels and confirmations with the components in
+# templates/components/, never by hand (tools/interface_debt.txt lists the pages not yet moved).
 set -uo pipefail
 cd "$(dirname "$0")/.."
 python3 - <<'PY'
@@ -174,6 +176,34 @@ for path in sorted(pathlib.Path("apps").rglob("*.py")):
     for n, line in enumerate(path.read_text().splitlines(), 1):
         if "%H:%M" in line and "%Y" not in line and "# machine" not in line and "# allowed:" not in line:
             fail.append(f"{path}:{n}: a hand-written time format; use apps/ops/when.py")
+
+# A page's parts come from templates/components/ (docs/INTERFACE.md, "Components"; technical
+# addendum A34). Each page writing its own button, field or panel drifted from the rest one
+# spacing fix at a time, so a template may not draw one by hand. Those that still do are listed
+# in tools/interface_debt.txt with how many, and the number may only fall.
+RAW_PART = re.compile(r'<button\b|<dialog\b|\bclass="(?:[^"]*\s)?(button|field|panel|page-head)(?=[\s"{])')
+PART_NAME = {"<button": "<c-button>", "<dialog": "<c-confirm>", "button": "<c-button href=…>", "field": "<c-field>", "panel": "<c-panel>", "page-head": "<c-page-head>"}
+debt = {}
+for line in pathlib.Path("tools/interface_debt.txt").read_text().splitlines():
+    if line.strip() and not line.startswith("#"):
+        count, name = line.split()
+        debt[name] = int(count)
+for path in sorted(pathlib.Path("templates").rglob("*.html")):
+    if path.parts[1] == "components":
+        continue
+    text = COMMENTS.sub("", path.read_text())
+    found = list(RAW_PART.finditer(text))
+    allowed = debt.pop(str(path), 0)
+    if len(found) > allowed and not allowed:
+        for m in found:
+            n = text.count("\n", 0, m.start()) + 1
+            fail.append(f"{path}:{n}: {m.group(0)!r} drawn by hand; write {PART_NAME[m.group(1) or m.group(0)]} (templates/components/)")
+    elif len(found) > allowed:
+        fail.append(f"{path}: {len(found)} parts drawn by hand, and tools/interface_debt.txt allows {allowed}; use templates/components/")
+    elif len(found) < allowed:
+        fail.append(f"{path}: {len(found)} parts drawn by hand now; lower its line in tools/interface_debt.txt to {len(found)}" + (" (remove the line)" if not found else ""))
+for name in debt:
+    fail.append(f"tools/interface_debt.txt: {name} is listed but no longer exists; remove the line")
 
 for line in dict.fromkeys(fail):
     print(line)

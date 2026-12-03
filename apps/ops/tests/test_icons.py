@@ -1,5 +1,5 @@
-"""Every icon a template names is drawn: `{% icon %}` falls back to an empty square, which
-no test of a page would notice."""
+"""Every icon a template names is drawn, by `{% icon %}` or a component's icon="…": `{% icon %}`
+falls back to an empty square, which no test of a page would notice."""
 
 import re
 from pathlib import Path
@@ -11,9 +11,12 @@ TEMPLATES = Path(__file__).resolve().parents[3] / "templates"
 
 def test_every_icon_a_template_names_exists():
     named = {
-        m
+        a or b
         for path in TEMPLATES.rglob("*.html")
-        for m in re.findall(r"""\{%\s*icon\s+['"]([a-z-]+)['"]""", path.read_text())
+        for a, b in re.findall(
+            r"""\{%\s*icon\s+['"]([a-z-]+)['"]|<c-[\w.-]+\b[^>]*\sicon="([a-z-]+)["]""",
+            path.read_text(),
+        )
     }
     assert named and not named - set(_ICONS), sorted(named - set(_ICONS))
 

@@ -1,0 +1,18 @@
+{# djlint:off #}{% comment %}A confirmation in a dialog, opened by a button with commandfor and command="show-modal"
+(docs/INTERFACE.md, "Destructive actions"; technical addendum A9). It names what is lost and who is
+told, then offers the safe choice first.
+
+  <c-button variant="ghost-danger" size="small" icon="close" commandfor="dec-5" command="show-modal">Decline</c-button>
+  <c-confirm id="dec-5" heading="Decline Example One's agreement?">
+    <p>They are told, with your reason.</p>
+    <form method="post" action="…" class="stack">{% csrf_token %}
+      …
+      <c-confirm.actions dialog="dec-5" keep="Go back">
+        <c-button type="submit" variant="danger" name="decision" value="decline">Decline and tell them</c-button>
+      </c-confirm.actions>
+    </form>
+</c-confirm>{% endcomment %}{# djlint:on #}
+<c-vars heading="" />
+<dialog id="{{ id }}" class="slot-dialog confirm-dialog" aria-labelledby="{{ id }}-h">
+  <h2 id="{{ id }}-h">{{ heading }}</h2>
+{{ slot }}</dialog>

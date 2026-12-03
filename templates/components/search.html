@@ -1,0 +1,7 @@
+{# djlint:off #}{% comment %}A search box and its Search button, at the start of a toolbar (docs/INTERFACE.md,
+"Filters"). It sits in the page's own GET form, beside the filters.
+
+  <c-search id="q" label="Search members" :value="q" placeholder="Name or callsign" />
+
+label: the box's name, read aloud and never shown; the placeholder says what it finds. name is "q"
+unless given.{% endcomment %}{# djlint:on #}{% load nav %}<c-vars name="q" label="" value="" placeholder="" /><label class="search"><span class="sr-only">{{ label }}</span>{% icon 'search' %}<input{% if id %} id="{{ id }}"{% endif %} name="{{ name }}" type="search" value="{{ value }}" placeholder="{{ placeholder }}"></label><c-button type="submit" variant="secondary">Search</c-button>

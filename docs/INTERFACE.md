@@ -58,6 +58,47 @@ in it; the club's zone stands in until it has.
 - **Typed:** the browser's own date and time box, on the viewer's clock, sent by `app.js` as ISO
   8601 with the offset; without JavaScript, read on the clock the page was drawn in.
 
+## Components
+
+**A page is built from components, not from markup copied off another page** (technical addendum
+A34). Each part lives once, in `templates/components/`, and a template calls it by name:
+
+```django
+<c-page-head heading="Approvals">
+  <c-slot name="actions"><c-button href="{% url 'access_rosters' %}" variant="secondary" icon="key">Access rosters</c-button></c-slot>
+</c-page-head>
+<c-panel heading="Decisions taken" id="log" help="Every act that changed whether somebody holds access.">
+  <form method="get" class="toolbar searchrow" role="search"><c-search id="logq" label="Search the decisions" :value="log_q" /></form>
+  …
+</c-panel>
+<c-field label="Reason" for="r1" required><input id="r1" name="reason" required></c-field>
+<c-field :f="form.callsign" />
+```
+
+| Component | Draws | Notes |
+|---|---|---|
+| `<c-button>` | a button, or with `href` a link drawn as one | `variant`: primary (default), secondary, ghost, ghost-danger, danger-outline, danger, as Controls below; `size="small"`; `icon`; `icon_only` with `aria-label`. Any other attribute passes through. An unknown variant is an error, not a plain button. |
+| `<c-field>` | label, input, help, error, in that order | `:f="form.x"` for a Django form's field; otherwise the input goes in the slot with `label`, `for`, `help` (or `<c-slot name="help">`), `error`, `required`, `tag`, `default_tag`. |
+| `<c-panel>` | a `section.panel`, its header and footer | `heading` and `id`, or `label` for a panel with no heading; `help`; slots `actions` and `foot`. |
+| `<c-page-head>` | the page's h1 with its actions at the right | slot `actions`. |
+| `<c-search>` | the search box and its Search button | `id`, `label` (read aloud only), `value`, `placeholder`, `name` (default `q`). |
+| `<c-confirm>`, `<c-confirm.actions>` | a tier 3 confirmation in a dialog | the safe button first, named by `keep`; the acting button in the slot. |
+
+The components are [django-cotton](https://github.com/wrabit/django-cotton): each `<c-…>` tag
+becomes an include as the template loads, so nothing runs in the browser and nothing is built. A
+component sees only the attributes it is handed (and the request, the user, their permissions),
+never the page's other variables.
+
+**A spacing or layout fix goes in the component or its CSS, once**, never in the one page where
+it showed. A part a page needs that no component draws becomes a component, and a section of the
+kit page, before the page uses it.
+
+`tools/check_interface.sh` refuses a hand-written `<button>`, `<dialog>`, `class="button"`,
+`class="field"`, `class="panel"` or `class="page-head"` in any template outside
+`templates/components/`. The templates written before the components are listed in
+`tools/interface_debt.txt` with how many such parts each still holds; the number may only fall,
+and a template converted in full leaves the list.
+
 ## Controls
 
 **Everything that does something is a button that looks like one** (SK, 2026-11-06, #221: D2,
@@ -546,12 +587,14 @@ password changed, mail sent, a setting saved) and stay quiet when it is.
 ## Checking the work
 
 **The kit is a page**: `/ops/components/`, for sysadmins, shows every part above drawn by the
-same CSS the pages use, each with its one-line contract (#231). A part changes there first.
+same components and CSS the pages use, each with its one-line contract (#231). A part changes
+there first.
 
 `tools/check.sh` runs all of it in about two minutes:
 
 - `pytest apps` — the permission matrix is the guard that no gate moved.
 - `pytest tools/a11y` — axe across eight roles at 1280px and 390px, serious and critical.
-- `tools/check_interface.sh` — the rules above that a grep can see.
+- `tools/check_interface.sh` — the rules above that a grep can see, among them that a page draws
+  its buttons, fields, panels and confirmations with the components.
 - `tools/check_club_neutral.sh`, `tools/check_no_requirement_ids.sh` — no club name in code, no
   FR- or TR- numbers in the interface.

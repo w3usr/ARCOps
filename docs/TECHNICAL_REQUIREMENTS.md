@@ -1289,7 +1289,50 @@ systemd timer like the others.
 
 **Decided by** SK on 2026-11-30, asking for the audit's announcement finding to be fixed as filed.
 
+### A34. TR-4, TR-5 and A8: a page's parts are server-side components (django-cotton)
+
+**Original (TR-4).** "**Front end: server-rendered Django templates, progressively enhanced with
+htmx** and a small amount of plain JavaScript; **no single-page framework**." A8 made the
+stylesheet hand-written, with no framework, and named the kit page as where a part is defined.
+
+**What went wrong.** The kit page drew each part once, but every page copied the markup rather
+than calling it: 105 hand-written labels in 36 templates, the shared field partial included in 6
+places, and about 335 selector lines in `pages.css` and `roster.css`. Pages drifted from each
+other one at a time (the Approvals search box was built differently from the Members one;
+Settings put its help above the box, against the Forms rule), and each fix went to the pages where
+it showed: five of the nine changes before this one adjusted spacing or layout on one to three
+pages each.
+
+**Decision.** The parts are components in `templates/components/`, written into a page as
+`<c-button>`, `<c-field>`, `<c-panel>`, `<c-page-head>`, `<c-search>` and `<c-confirm>`
+(`docs/INTERFACE.md`, "Components"), using **django-cotton 2.9.0** (MIT). It compiles each
+`<c-…>` tag into an include as the template is loaded, so TR-4 holds unchanged: nothing runs in
+the browser, there is no build step and no Node, and every page still works with JavaScript off.
+The stylesheets and Material 3 approach of A8 are untouched; a component draws the classes they
+already style. The configuration is written out in `config/settings/base.py` (its
+`SimpleAppConfig`, so the library does not rewrite `TEMPLATES` at start-up), and components are
+isolated: one sees only what it is handed, plus the request, the user and their permissions. The
+library does patch Django's template lexer, to allow a template tag inside a component's
+attribute; it is pinned, and the application tests and the accessibility sweep run through it.
+
+`tools/check_interface.sh` refuses a hand-written button, dialog, field, panel or page head in any
+template outside `templates/components/`. The 74 templates written before the components, holding
+398 such parts, are listed in `tools/interface_debt.txt` with a count each that may only fall, so
+a new page is built from components from its first line and an old one cannot gain a part by
+hand. Approvals, Members, Settings and the kit page were converted first: a snapshot of every page
+for seven roles at two widths (`tools/a11y/test_page_snapshot.py`) showed Members and every event
+form drawn exactly as before, and Approvals and Settings changed only as meant (Settings' help now
+follows its box).
+
+*Considered:* a visual library (Bootstrap and the like), which would mean rewriting every template
+against A8's color roles and would not stop a page copying markup; web-component kits (Shoelace,
+Web Awesome, `@material/web`), which draw nothing without JavaScript (TR-4); `django-components`,
+which also brings per-component Python classes and media handling this application does not need.
+
+**Requested by** the project lead on 2026-12-03 as a trial on a branch; adopting it is the project
+lead's decision after review of the converted pages.
+
 <sub>Addendum drafted by Claude (Anthropic), `claude-opus-5-5`, at SK's direction on 2026-10-19
-(A1 to A4), 2026-10-20 (A5), 2026-10-26 (A6), 2026-10-28 (A7), 2026-10-30 (A8), 2026-11-03 (A9), 2026-11-06 (A10), 2026-11-12 (A11), 2026-11-16 (A12, A13), 2026-11-19 (A14, A15), 2026-11-23 (A16 to A19), 2026-11-24 (A20), 2026-11-25 (A21 to A27), 2026-11-27 (A28 and its amendment, A29) and 2026-11-30 (A30 to A33), from the dated decision records named in each entry; the
+(A1 to A4), 2026-10-20 (A5), 2026-10-26 (A6), 2026-10-28 (A7), 2026-10-30 (A8), 2026-11-03 (A9), 2026-11-06 (A10), 2026-11-12 (A11), 2026-11-16 (A12, A13), 2026-11-19 (A14, A15), 2026-11-23 (A16 to A19), 2026-11-24 (A20), 2026-11-25 (A21 to A27), 2026-11-27 (A28 and its amendment, A29), 2026-11-30 (A30 to A33) and 2026-12-03 (A34), from the dated decision records named in each entry; the
 technical requirements above are unchanged.<br>Co-Authored-By: Claude Opus 5.5
 &lt;noreply@anthropic.com&gt;</sub>
