@@ -560,7 +560,7 @@
 }
 .roster .tone-bad .slot-link {
   border-left-color: var(--bad);
-  background: color-mix(in srgb, var(--bad) 8%, transparent);
+  background-color: color-mix(in srgb, var(--bad) 8%, transparent);
 }
 .roster .tone-muted .slot-link {
   border-left-color: var(--line);

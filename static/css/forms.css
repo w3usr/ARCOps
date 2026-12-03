@@ -105,7 +105,9 @@ button,
 }
 /* State layers (Material 3): a veil of the control's own text color over its fill, 8% under the
    pointer and 10% focused or pressed, the same on every kind of control and with no JavaScript.
-   A link-like button in a line of text keeps its underline instead. */
+   A link-like button in a line of text keeps its underline instead. The veil is a
+   background-image, so a later layer's rule for one of these sets background-color, never the
+   background shorthand, which would wipe it (tools/a11y/test_state_layers.py). */
 :is(
   button:not(.linklike),
   .button,

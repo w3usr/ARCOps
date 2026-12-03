@@ -5986,3 +5986,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Code generation, edit and documentation. Checked with screenshots at 1440 and 390 px of Sign-up rules, a member's edit page as a sysadmin and as the member, Announcement (whose hand-drawn set of tick boxes now shares the set's look) and the slot generator in its three states; the rendered markup of the generator's buttons and a rule's fields read back. tools/check.sh quick passes, and the Chromium accessibility sweep passes for the sysadmin, member and officer roles; the Firefox and WebKit sweeps could not run here (CI runs them).
 - **Human Review Status**: Pending review
 - **Git Hash**: c13618f
+
+## [2026-12-03 13:06 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: At the project lead's request, find and fix why the sidebar's links lost their hover highlight once the stylesheets moved into cascade layers (A35).
+- **Sections/Files Affected**: static/css/shell.css (sidebar entries, the current entry, the icon buttons and a filter's chip set background-color instead of the background shorthand); static/css/roster.css (a red slot likewise); static/css/forms.css (the state layers' comment says why); tools/a11y/test_state_layers.py (new: hovers a sidebar entry, the current one, the menu button and a filter chip and checks the veil is drawn).
+- **Nature of Contribution**: Debugging, code generation and a test. Cause: the hover veil is a background-image in the components layer, and the shorthand in the later frame and pages layers reset it. The new test fails without the fix and passes with it; a red slot's hover was checked in Chromium with screenshots. tools/check.sh quick passes, and the accessibility sweep passes in Chromium and WebKit; Firefox is not installed here (CI runs it).
+- **Human Review Status**: Reviewed and verified
+- **Git Hash**: [after commit]
