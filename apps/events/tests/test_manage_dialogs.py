@@ -26,7 +26,7 @@ def _forms(ev, loc_pk):
         f"positions/{run.pk}/edit": ("locations", "Rename Run"),
         f"positions/{mult.pk}/edit": ("locations", "Rename Mult"),
         "captains/add": ("publish", "Appoint a captain"),
-        "slots/generate": ("slots", "Generate slots"),
+        "slots/generate": ("slots", "Add slots to the empty hours"),  # named as its button
         "slots/add": ("slots", "Add a slot"),
         "openings/add": ("rules", "Add an opening"),
     }, base
@@ -241,6 +241,14 @@ def test_the_generator_groups_its_fields_and_sizes_its_numbers(officer):
     assert 'type="number"' not in page and page.count('inputmode="numeric"') == 7
     assert "Hours to operate each day" not in page  # a range a day in the on-air hours
     assert "Setup slots before" in page  # nobody has signed up: Regenerate slots may use it
+    # Setup over breakdown, each a count beside a length, the default's tag under its box.
+    assert page.count('<div class="row pairs">') == 2
+    second = page.split('<div class="row pairs">')[2]
+    assert "Breakdown slots after" in second and "Setup slots before" not in second
+    assert page.count('<span class="tag under" data-default-tag-for=') == 2
+    # Cancel, then the primary; the red Regenerate last, so Enter in a field fills, not replaces.
+    acts = page.split('class="actions form-actions"', 1)[1].split("</div>", 1)[0]
+    assert acts.index("Cancel") < acts.index('value="fill"') < acts.index('value="replace"')
     s = Slot.objects.filter(position__location__event=ev, kind="operating").first()
     SignUp.objects.create(slot=s, user=officer, role="operator")
     page = c.get(f"/events/{ev.pk}/slots/generate/").content.decode()
@@ -253,8 +261,9 @@ def test_the_generator_groups_its_fields_and_sizes_its_numbers(officer):
     )
     assert (
         r.content.decode().strip()
-        == "<strong>Every hour already has a slot; nothing would be added.</strong>"
-    )
+        == '<strong class="nothing">Every hour already has a slot; nothing would be added.</strong>'
+    )  # the mark the dialog hides its button by: the line says why in its place (INTERFACE.md)
+    assert '<strong class="nothing">' in page  # and so drawn from the first
 
 
 def test_a_slot_by_hand_groups_its_seats(officer):

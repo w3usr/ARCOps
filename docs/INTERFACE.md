@@ -379,7 +379,21 @@ open a second one.
   stored and the event **follows** the default, so a later change to the club's setting reaches
   it (SK, 2026-11-12: "Follow"); a value equal to the default is the default. A rule (who may
   sign up, what a slot at a location needs) starts from the rule that applies, ticked as it is.
-  `tools/check_interface.sh` rejects help text that says otherwise.
+  `tools/check_interface.sh` rejects help text that says otherwise. Where a label beside the
+  field must stay level with it, the tag goes under the box instead (the generator's lengths).
+- **Related fields are a group under a legend**, apart from the next group by space alone, every
+  legend drawn alike (2026-12-03: a rule above the second and third legends and not the first
+  read as two kinds of heading). Fields that pair up across rows, as the generator's setup
+  count and length over its breakdown count and length, keep to the same two columns, so each
+  box sits under the one above it and level with the one beside it whatever its label's length.
+- **A form's buttons are at the right**, Cancel and then the primary, in a dialog and on the
+  form's own page, as a confirmation's are (SK, 2026-12-03); on a phone they share the line, or
+  the primary takes the top one. A red button that replaces the work, as **Regenerate slots**,
+  is drawn at the left, apart, and comes last in the form, so Enter never presses it.
+- **A dialog is named for what it does**: opened from **Add slots to the empty hours**, its
+  heading says that, not "Generate slots". Where its act would do nothing, its line says so and
+  the button is not drawn: a line saying why stands in place of a button, never a greyed one
+  (Filters, above).
 
 ## A page that edits many things
 

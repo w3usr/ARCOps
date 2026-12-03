@@ -78,6 +78,10 @@ def plan_slots(
             yield pos, last + after * i, last + after * (i + 1), "breakdown"
 
 
+# The generator's line when filling would add nothing; the dialog shows it in place of the button.
+NOTHING_TO_ADD = "Every hour already has a slot; nothing would be added."
+
+
 def describe(event, positions, minutes=60, setup_slots=0, breakdown_slots=0, fill=False) -> str:
     """The line the generator shows before anything is made: how many slots, per position
     and across positions; or, filling, how many go into the empty hours. ponytail: per position
@@ -86,7 +90,7 @@ def describe(event, positions, minutes=60, setup_slots=0, breakdown_slots=0, fil
     n = len(planned)
     if fill:
         if not n:
-            return "Every hour already has a slot; nothing would be added."
+            return NOTHING_TO_ADD
         return f"Adds {n} slot{pluralize(n)} to the empty hours."
     positions = list(positions)
     each = sum(1 for p, *_ in planned if p == positions[0]) if positions else 0

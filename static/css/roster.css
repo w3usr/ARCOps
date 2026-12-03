@@ -758,13 +758,14 @@ html.js .bulkbar:not(.active) {
 .slotpage .row {
   max-width: 28rem;
 }
-.slot-dialog .row > :not(.field:has(> .check)),
-.slotpage .row > :not(.field:has(> .check)) {
+.slot-dialog .row > :where(:not(.field:has(> .check))),
+.slotpage .row > :where(:not(.field:has(> .check))) {
   flex-basis: 8rem;
-} /* a field of tick boxes is as wide as its words (forms.css) */
-/* Manage's forms: related fields in a group under a quiet heading, not a box in a box;
-   whole numbers in boxes sized to what they hold; and what the generator will make, set apart
-   above the buttons. */
+} /* a field of tick boxes is as wide as its words (forms.css); a group's fields, as their own */
+/* Manage's forms: related fields in a group under a quiet heading, not a box in a box, and
+   apart from the next by space alone (a rule under the second legend and not the first read as
+   two kinds of heading); whole numbers in boxes sized to what they hold; and what the generator
+   will make, set apart above the buttons. */
 fieldset.group {
   border: 0;
   padding: 0;
@@ -772,8 +773,30 @@ fieldset.group {
   min-width: 0;
 }
 fieldset.group + .group {
-  border-top: 1px solid var(--line);
-} /* the line between groups (components.css, .group + .group) */
+  border-top: 0;
+} /* not the line between a location's groups (components.css, .group + .group) */
+/* Paired rows (the generator's setup over its breakdown): the same two columns in each, so the
+   counts line up and the lengths do, and the boxes sit level under labels of any length. Each
+   field's label, box, tag and error take the rows of its row (subgrid). */
+.row.pairs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 16rem));
+  grid-template-rows: repeat(4, auto);
+  gap: 0 var(--space-4);
+  align-items: stretch;
+}
+.row.pairs + .row.pairs {
+  margin-top: var(--space-3);
+}
+.row.pairs > .field {
+  display: grid;
+  grid-row: span 4;
+  grid-template-rows: subgrid;
+  justify-items: start;
+}
+.tag.under {
+  margin-top: var(--space-1);
+}
 fieldset.group > legend {
   padding: 0;
   margin-bottom: var(--space-2);
@@ -787,6 +810,21 @@ fieldset.group > .row > * {
 } /* a group's few small boxes share a line */
 input.num {
   width: calc(var(--num, 5) * 1ch + 1.6rem);
+}
+/* A form's buttons at the right, Cancel and then the primary, as a confirmation's are; on a
+   phone, where they take a line each, the primary on top. A red button that replaces the work is
+   drawn at the left, apart. Where the generator would add nothing, its line says so in place of
+   the button (docs/INTERFACE.md: a line saying why, not a greyed button). */
+.form-actions {
+  justify-content: flex-end;
+  flex-wrap: wrap-reverse;
+}
+.form-actions > .apart {
+  order: -1;
+  margin-right: auto;
+}
+form:has(.preview .nothing) .form-actions > [value="fill"] {
+  display: none;
 }
 input.num[size="1"],
 input.num[size="2"] {
