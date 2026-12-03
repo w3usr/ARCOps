@@ -14,7 +14,7 @@
         {% for r in rule_roles %}
           <fieldset>
             <legend>{{ r.label }}{% if r.is_default %} <span class="tag">Club default</span>{% endif %}</legend>
-            <div class="row">
+            <div class="row fit">
               <div class="field"><span class="label">Categories</span>{% for c in categories %}<div class="check"><input type="checkbox" name="cat_{{ r.key }}" value="{{ c.key }}" id="cat-{{ r.key }}-{{ c.key }}"{% if c.key in r.rule.categories %} checked{% endif %}><label for="cat-{{ r.key }}-{{ c.key }}">{{ c.label }}</label></div>{% endfor %}<span class="helptext">None ticked: any category.</span></div>
               <div class="field"><label for="class-{{ r.key }}">Minimum license class</label><select id="class-{{ r.key }}" name="class_{{ r.key }}"><option value=""{% if not r.rule.class %} selected{% endif %}>none</option><option value="any"{% if r.rule.class == 'any' %} selected{% endif %}>Any class</option>{% for l in ladder %}<option value="{{ l }}"{% if r.rule.class == l %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
               <div class="field"><span class="label">Required credentials</span>{% for ct in credential_types %}<div class="check"><input type="checkbox" name="cred_{{ r.key }}" value="{{ ct.key }}" id="cred-{{ r.key }}-{{ ct.key }}"{% if ct.key in r.rule.credentials %} checked{% endif %}><label for="cred-{{ r.key }}-{{ ct.key }}">{{ ct.label }}</label></div>{% endfor %}</div>

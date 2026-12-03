@@ -381,6 +381,13 @@ open a second one.
   sign up, what a slot at a location needs) starts from the rule that applies, ticked as it is.
   `tools/check_interface.sh` rejects help text that says otherwise. Where a label beside the
   field must stay level with it, the tag goes under the box instead (the generator's lengths).
+- **A box is as wide as what goes in it** (GOV.UK, Text input): a name or an address takes the
+  full field width, 28rem and no more, while a whole number, a year, a callsign or a phone number
+  takes a short box (`size` on the input, in characters). Short answers that belong together
+  share a line: a day's limit beside the day it is counted in, the graduation semester beside its
+  year, a role's categories, license class and credentials. They sit together at the left; none
+  is stretched to fill the line. A form on a wide screen leaves the right of its panel empty
+  rather than draw a box wider than its answer (2026-12-03).
 - **Related fields are a group under a legend**, apart from the next group by space alone, every
   legend drawn alike (2026-12-03: a rule above the second and third legends and not the first
   read as two kinds of heading). Fields that pair up across rows, as the generator's setup

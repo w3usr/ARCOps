@@ -104,6 +104,14 @@ class AccountForm(NoColon, forms.ModelForm):
             if name not in allowed:
                 self.fields.pop(name)
         self.actor = actor
+        # Boxes as wide as what they hold (forms.css): a callsign, a phone number, a year.
+        for name, size in (("callsign", 10), ("cell_phone", 16), ("graduation_year", 4)):
+            if name in self.fields:
+                self.fields[name].widget.attrs["size"] = size
+        if "graduation_year" in self.fields:
+            self.fields["graduation_year"].widget = forms.TextInput(
+                attrs={"inputmode": "numeric", "pattern": "[0-9]*", "class": "num", "size": 4}
+            )
 
         if "category" in self.fields:
             cats = setting("member_categories", []) or []

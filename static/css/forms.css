@@ -320,6 +320,31 @@ form label,
 .row > .field:has(> .check) {
   flex: 0 1 auto;
 }
+/* A row of fields each as wide as what it holds, side by side at the left with room between
+   them, rather than one of them grown to fill the line and the rest pushed to its far end
+   (Sign-up rules: categories, license class, credentials). */
+.row.fit {
+  column-gap: var(--space-7);
+}
+.row.fit > * {
+  flex: 0 1 auto;
+}
+/* A box for a short answer is as wide as that answer (GOV.UK Design System, Text input: fixed
+   widths): a whole number (.num), a year, a callsign, a phone number. Its size attribute says how
+   many characters; a number box is never under three, for the caret, nor a short one over five.
+   Never wider than the line. */
+input:is(.num, [size]) {
+  width: calc(var(--chars, 5) * 1ch + 1.6rem);
+}
+input.num:is([size="1"], [size="2"]) {
+  --chars: 3;
+}
+input[size="10"] {
+  --chars: 10;
+}
+input[size="16"] {
+  --chars: 16;
+}
 .field > .check {
   flex-wrap: nowrap;
   align-items: flex-start;

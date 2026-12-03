@@ -31,7 +31,7 @@
             {% elif r.kind == "rich" %}
               <textarea id="s-{{ forloop.parentloop.counter }}-{{ forloop.counter }}" name="{{ r.key }}" class="tinymce" data-mce-conf="{{ rich_conf }}">{{ r.value }}</textarea>
             {% elif r.kind == "int" %}
-              <input id="s-{{ forloop.parentloop.counter }}-{{ forloop.counter }}" name="{{ r.key }}" type="number" value="{{ r.value }}">
+              <input id="s-{{ forloop.parentloop.counter }}-{{ forloop.counter }}" name="{{ r.key }}" inputmode="numeric" pattern="[0-9]*" class="num" size="5" value="{{ r.value }}">
             {% else %}
               <input id="s-{{ forloop.parentloop.counter }}-{{ forloop.counter }}" name="{{ r.key }}" value="{{ r.value }}">
             {% endif %}

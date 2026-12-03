@@ -75,7 +75,15 @@ grid of hour boxes and no same hours every day. Every form saves in place. Chang
   <form method="post" action="{% url 'limits_save' event.pk %}" {% include "events/stages/_in_place.html" %} class="stack">
     {% csrf_token %}
     <div class="panel-body stack">
-      {% for f in limit_form %}<div class="field">{{ f.label_tag }}{{ f }}{{ f.errors }}</div>{% endfor %}
+      {# Two a line: a day's limit beside the day it is counted in, the event's beside the break. #}
+      <div class="row pairs">
+        <c-field :f="limit_form.max_hours_per_day" />
+        <c-field :f="limit_form.day_basis" />
+      </div>
+      <div class="row pairs">
+        <c-field :f="limit_form.max_total_hours" />
+        <c-field :f="limit_form.min_break_minutes" />
+      </div>
       {% if limits.days %}<p class="muted">Scheduled: {% for d in limits.days %}{{ d.day }} {{ d.hours|floatformat:"-1" }} h{% if d.over %} <strong>(over)</strong>{% endif %}{% if not forloop.last %} · {% endif %}{% endfor %}; total {{ limits.total|floatformat:"-1" }} h{% if limits.total_limit %} of {{ limits.total_limit|floatformat:"-1" }}{% endif %}{% if limits.over_total %} <strong>(over)</strong>{% endif %}.</p>{% endif %}
     </div>
     <footer class="panel-foot">

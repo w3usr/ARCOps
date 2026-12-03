@@ -785,9 +785,9 @@ fieldset.group + .group {
   gap: 0 var(--space-4);
   align-items: stretch;
 }
-.row.pairs + .row.pairs {
+fieldset.group > .row.pairs + .row.pairs {
   margin-top: var(--space-3);
-}
+} /* in a stack, the stack's gap alone (Operating limits) */
 .row.pairs > .field {
   display: grid;
   grid-row: span 4;
@@ -808,9 +808,6 @@ fieldset.group > .row > * {
 .slot-dialog fieldset.group > .row {
   max-width: none;
 } /* a group's few small boxes share a line */
-input.num {
-  width: calc(var(--num, 5) * 1ch + 1.6rem);
-}
 /* A form's buttons at the right, Cancel and then the primary, as a confirmation's are; on a
    phone, where they take a line each, the primary on top. A red button that replaces the work is
    drawn at the left, apart. Where the generator would add nothing, its line says so in place of
@@ -825,10 +822,6 @@ input.num {
 }
 form:has(.preview .nothing) .form-actions > [value="fill"] {
   display: none;
-}
-input.num[size="1"],
-input.num[size="2"] {
-  --num: 3;
 }
 /* What the generator will make, drawn as a Note (it had a thick left edge in
    the club's color): the neutral tint, no border, the info icon beside its first, larger line. */

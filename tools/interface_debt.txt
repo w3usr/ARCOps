@@ -65,7 +65,7 @@
 2 templates/events/stages/new.html
 27 templates/events/stages/publish.html
 8 templates/events/stages/rules.html
-8 templates/events/stages/slots.html
+7 templates/events/stages/slots.html
 1 templates/events/stages/span.html
 1 templates/events/token_cancelled.html
 2 templates/events/token_cannot.html
