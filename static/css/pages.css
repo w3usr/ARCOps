@@ -316,19 +316,6 @@ pre {
   }
 }
 
-/* An empty state names what belongs there and how it gets there. Quiet, but not so quiet the
-   reader takes it for a rendering fault. */
-.empty {
-  color: var(--muted);
-}
-td.empty {
-  padding: var(--space-5) var(--space-3);
-}
-li.empty {
-  list-style: none;
-  margin-left: calc(-1 * var(--space-5));
-}
-
 /* The count of who an announcement reaches, with the control that counts again beside it. */
 .note.recipients {
   display: flex;

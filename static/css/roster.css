@@ -623,7 +623,7 @@
   display: none;
 } /* the column header names it, until the columns stack */
 /* A folded run of open hours: one row across every position, its hours hidden after it (the
-   [hidden] rule above, which is !important, outranks .r-row's display: grid). */
+   [hidden] rule in app.css, outside the layers, outranks .r-row's display: grid). */
 .roster .r-foldcell {
   grid-column: 2 / -1;
 }
@@ -720,10 +720,10 @@ html.js .bulkbar:not(.active) {
 .slotpage .row {
   max-width: 28rem;
 }
-.slot-dialog .row > *,
-.slotpage .row > * {
+.slot-dialog .row > :not(.field:has(> .check)),
+.slotpage .row > :not(.field:has(> .check)) {
   flex-basis: 8rem;
-}
+} /* a field of tick boxes is as wide as its words (forms.css) */
 /* Manage's forms: related fields in a group under a quiet heading, not a box in a box;
    whole numbers in boxes sized to what they hold; and what the generator will make, set apart
    above the buttons. */
@@ -733,6 +733,9 @@ fieldset.group {
   margin: 0;
   min-width: 0;
 }
+fieldset.group + .group {
+  border-top: 1px solid var(--line);
+} /* the line between groups (components.css, .group + .group) */
 fieldset.group > legend {
   padding: 0;
   margin-bottom: var(--space-2);
@@ -860,9 +863,5 @@ input.num[size="2"] {
   .roster .r-head,
   .roster .r-dayhead {
     position: static;
-  }
-  a {
-    color: inherit;
-    text-decoration: none;
   }
 }

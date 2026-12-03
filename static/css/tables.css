@@ -1,4 +1,5 @@
-/* Tables on a phone: each row stacked, each cell labeled from data-label. */
+/* Tables on a phone: each row stacked, each cell labeled from data-label. Then the empty state a
+   table or a list shows. */
 
 @media (max-width: 40rem) {
   .table,
@@ -58,4 +59,16 @@
   .table.data td.row-actions::before {
     content: none;
   } /* the buttons say what they do */
+}
+/* An empty state, in a table or a list, names what belongs there and how it gets there. Quiet, but not so quiet the
+   reader takes it for a rendering fault. */
+.empty {
+  color: var(--muted);
+}
+td.empty {
+  padding: var(--space-5) var(--space-3);
+}
+li.empty {
+  list-style: none;
+  margin-left: calc(-1 * var(--space-5));
 }

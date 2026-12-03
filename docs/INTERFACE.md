@@ -99,6 +99,29 @@ kit page, before the page uses it.
 `tools/interface_debt.txt` with how many such parts each still holds; the number may only fall,
 and a template converted in full leaves the list.
 
+## Stylesheets
+
+`templates/base.html` links one stylesheet, `static/css/app.css`, which loads the others into
+**cascade layers** (technical addendum A35). A rule in a later layer beats one in an earlier
+layer whatever their selectors, so where a rule goes says what it may override:
+
+| Layer | Files | Holds |
+|---|---|---|
+| tokens | `tokens.css` | color roles, type sizes, the spacing scale, corners |
+| base | `base.css` | the elements themselves: body, headings, links, the icon |
+| components | `components.css`, `forms.css`, `tables.css` | the parts `templates/components/` draws, and the parts they are made of |
+| frame | `shell.css`, `signed-out.css`, `footer.css` | the sidebar shell, the signed-out split, the footer |
+| pages | `manage.css`, `roster.css`, `pages.css` | what one page or one family of pages needs |
+| flow | `flow.css` | a box's own outer margins: its first and last child sit on its padding |
+
+- **A rule that styles an element by its tag alone goes in base**, not on a page: in the pages
+  layer it would beat every component's rule for that element.
+- **A page rule does not fight a component.** If a page needs a part drawn differently, the
+  component gets a variant, or the page's rule names the case it means; never a longer selector
+  to win. **No new `!important`**: between layers it runs backwards, an earlier layer's beating a
+  later one's. The two left are print rules in `roster.css`.
+- Inside a layer, specificity and then file order decide, as anywhere in CSS.
+
 ## Controls
 
 **Everything that does something is a button that looks like one** (SK, 2026-11-06, #221: D2,

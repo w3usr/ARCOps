@@ -1,0 +1,40 @@
+/*
+  The one stylesheet base.html links: it loads the others into cascade layers (technical addendum
+  A35, docs/INTERFACE.md "Stylesheets"). A rule in a later layer beats a rule in an earlier one
+  whatever their selectors, so the order below is the whole of the cascade between files:
+
+    tokens      the design's values: color roles, type, space, corners
+    base        the elements themselves: body, headings, links, the icon
+    components  the parts in templates/components/ and the parts they are made of
+    frame       what holds every page: the sidebar shell, the signed-out split, the footer
+    pages       what one page or one family of pages needs and no component draws
+    flow        the outer margins a box owns: its first and last child sit on its padding
+
+  The frame comes after the components because its controls are buttons too, drawn their own way
+  (a sidebar entry is not a primary button). Inside a layer, specificity and then file order
+  decide, as everywhere in CSS.
+
+  Anything outside a layer beats all of them: the club's color, set inline by base.html, a style
+  attribute, and [hidden] at the end of this file. Nothing else should be.
+*/
+@layer tokens, base, components, frame, pages, flow;
+
+@import url("tokens.css") layer(tokens);
+@import url("base.css") layer(base);
+@import url("components.css") layer(components);
+@import url("forms.css") layer(components);
+@import url("tables.css") layer(components);
+@import url("shell.css") layer(frame);
+@import url("signed-out.css") layer(frame);
+@import url("footer.css") layer(frame);
+@import url("manage.css") layer(pages);
+@import url("roster.css") layer(pages);
+@import url("pages.css") layer(pages);
+@import url("flow.css") layer(flow);
+
+/* Hidden means hidden, whatever display a part gives itself: the one rule outside the layers. It
+   needs no !important, which a layer would turn around (an earlier layer's would win), and so a
+   page's print rule can still show what the screen folds (roster.css). */
+[hidden] {
+  display: none;
+}

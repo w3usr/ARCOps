@@ -1332,7 +1332,60 @@ which also brings per-component Python classes and media handling this applicati
 **Requested by** the project lead on 2026-12-03 as a trial on a branch; adopting it is the project
 lead's decision after review of the converted pages.
 
+### A35. TR-5, A16: the stylesheets in cascade layers
+
+**Original (A16).** The eleven files are linked by `templates/base.html` "in that order, which is
+the cascade's order", and cascade layers were not adopted, "which would let a later file beat a
+more specific rule in an earlier one and so change what pages draw. Either can be a deliberate
+change of its own." This is that change.
+
+**Why.** Between files, a later file won only against a selector no more specific than its own,
+so whether a page's rule or a component's applied depended on both the file order and the length
+of two selectors in different files. A component could not say "this is my default" and mean it,
+and a page could not override one without out-specifying it. With layers, which file a rule is
+in says what it may override.
+
+**Decision.**
+- **`templates/base.html` links one file, `static/css/app.css`**, which imports the others into
+  six layers in this order: `tokens`; `base`; `components` (`components.css`, `forms.css`,
+  `tables.css`); `frame` (`shell.css`, `signed-out.css`, `footer.css`); `pages` (`manage.css`,
+  `roster.css`, `pages.css`); `flow` (`flow.css`, new). A later layer beats an earlier one
+  whatever the selectors; inside a layer, specificity and file order decide as before
+  (`docs/INTERFACE.md`, "Stylesheets"). Nothing is built; apart from the moves below, every
+  rule is where it was.
+- **The frame comes after the components**, not before as the files were linked: the sidebar's
+  and top bar's controls are `<button>`s drawn their own way, and below the components the
+  generic button rule would have repainted them.
+- **Moved to the layer that says what they are for:** to `base.css`, the `h3` default and, from
+  `roster.css`, the print rule that sets a link as plain words (in the pages layer it beat links
+  that color themselves, the skip link among them); the empty state to `tables.css`; and to
+  `flow.css`, the last layer, the rules by which a card's, a section's, a panel body's and a
+  definition's first and last child sit on its padding, so that a part's own margin (a stepper's,
+  a fold's) cannot push against a box's edge. Two rules in `roster.css` now name the case they
+  mean, where before a longer selector in another file quietly overrode them: the slot dialog's
+  field width leaves a field of tick boxes alone, and a group of fields keeps the line above it
+  when it follows another.
+- **`[hidden]` is the one rule outside the layers**, at the end of `app.css`, without
+  `!important`. Between layers `!important` runs backwards (an earlier layer's wins), which would
+  have stopped the roster's print rule from showing the hours the screen folds.
+- **Cost:** one more request before the first paint (`app.css`, then the eleven files together).
+  A browser without cascade layers (Chrome before 99, Firefox before 97, Safari before 15.4, all
+  2022) ignores every import and draws
+  the pages unstyled; the application already needs features from 2025 and 2026 (A9, A10).
+
+**Verified so far, not yet in full.** Each element's computed style, `::before` and `::after`
+included, compared with the eleven files as they were linked before, on every page the role
+sees: for a member and signed out, at 390, 700, 860 and 1280 px, in dark and in forced colors,
+no difference. Printed, signed out, one: the skip link's color, which the print rule's move above
+restores (checked on its own). A sysadmin's pages, and print for every role, were compared only at
+390 and 1280 px on screen, before the last two moves; that run's remaining differences are what
+those moves fix. The full comparison for a sysadmin and for print is still to run, and this
+addendum is not to be adopted before it does.
+
+**Requested by** SK on 2026-12-03 ("yeah I like your suggestions"), following A34; adopting it is
+the project lead's decision after review.
+
 <sub>Addendum drafted by Claude (Anthropic), `claude-opus-5-5`, at SK's direction on 2026-10-19
-(A1 to A4), 2026-10-20 (A5), 2026-10-26 (A6), 2026-10-28 (A7), 2026-10-30 (A8), 2026-11-03 (A9), 2026-11-06 (A10), 2026-11-12 (A11), 2026-11-16 (A12, A13), 2026-11-19 (A14, A15), 2026-11-23 (A16 to A19), 2026-11-24 (A20), 2026-11-25 (A21 to A27), 2026-11-27 (A28 and its amendment, A29), 2026-11-30 (A30 to A33) and 2026-12-03 (A34), from the dated decision records named in each entry; the
+(A1 to A4), 2026-10-20 (A5), 2026-10-26 (A6), 2026-10-28 (A7), 2026-10-30 (A8), 2026-11-03 (A9), 2026-11-06 (A10), 2026-11-12 (A11), 2026-11-16 (A12, A13), 2026-11-19 (A14, A15), 2026-11-23 (A16 to A19), 2026-11-24 (A20), 2026-11-25 (A21 to A27), 2026-11-27 (A28 and its amendment, A29), 2026-11-30 (A30 to A33) and 2026-12-03 (A34, A35), from the dated decision records named in each entry; the
 technical requirements above are unchanged.<br>Co-Authored-By: Claude Opus 5.5
 &lt;noreply@anthropic.com&gt;</sub>

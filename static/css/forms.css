@@ -436,6 +436,3 @@ label .req {
   border-color: var(--bad);
   border-width: 2px;
 }
-[hidden] {
-  display: none !important;
-}

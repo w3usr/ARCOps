@@ -59,7 +59,3 @@
   padding: var(--space-1) 0;
   break-inside: avoid;
 }
-h3 {
-  font-size: var(--t-lede);
-  margin: var(--space-5) 0 var(--space-2);
-}

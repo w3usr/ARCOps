@@ -19,18 +19,8 @@ localStorage, where they would keep member names and rosters (technical addendum
 <meta name="htmx-config" content='{"allowEval":false,"allowScriptTags":false,"includeIndicatorStyles":false,"historyCacheSize":0,"selfRequestsOnly":true}'>
 {% if club.branding.favicon %}<link rel="icon" href="{{ club.branding.favicon }}">{% endif %}
 {% if club.branding.apple_touch_icon %}<link rel="apple-touch-icon" href="{{ club.branding.apple_touch_icon }}">{% endif %}
-{# In cascade order; each file says on its first line what it holds. #}
-<link rel="stylesheet" href="{% static 'css/tokens.css' %}">
-<link rel="stylesheet" href="{% static 'css/base.css' %}">
-<link rel="stylesheet" href="{% static 'css/shell.css' %}">
-<link rel="stylesheet" href="{% static 'css/signed-out.css' %}">
-<link rel="stylesheet" href="{% static 'css/footer.css' %}">
-<link rel="stylesheet" href="{% static 'css/components.css' %}">
-<link rel="stylesheet" href="{% static 'css/forms.css' %}">
-<link rel="stylesheet" href="{% static 'css/tables.css' %}">
-<link rel="stylesheet" href="{% static 'css/manage.css' %}">
-<link rel="stylesheet" href="{% static 'css/roster.css' %}">
-<link rel="stylesheet" href="{% static 'css/pages.css' %}">
+{# One stylesheet, which loads the others into cascade layers in its own order (app.css). #}
+<link rel="stylesheet" href="{% static 'css/app.css' %}">
 {# The club's color, from club.yaml (TR-40), checked for AA contrast in apps.ops.config. #}
 {# djlint:off H025 #}<style>:root { --brand: {{ club.branding.accent }}; }</style>
 {# djlint:on #}

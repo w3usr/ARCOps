@@ -77,12 +77,6 @@
 .panel-body {
   padding: var(--space-4) var(--space-5);
 }
-.panel-body > :first-child {
-  margin-top: 0;
-}
-.panel-body > :last-child {
-  margin-bottom: 0;
-}
 .panel-foot {
   display: flex;
   flex-wrap: wrap;
@@ -503,23 +497,10 @@ button:disabled {
 .k-icons > li + li {
   border-top: 0;
 }
-:is(.card, .section) > :nth-child(1 of :not(input[type="hidden"])) {
-  margin-top: 0;
-} /* a form's hidden fields draw nothing */
-:is(.card, .section) > :last-child {
-  margin-bottom: 0;
-} /* the padding is the space under it */
 /* A box's name reads as a panel header's does: 18 px, 17 px down from its edge (INTERFACE.md,
    Shape). */
 :is(.card, .section) > h2 {
   font-size: var(--t-lede);
-}
-/* ...and a margin one level down collapses through its parent into that space: a table in its
-   wrapper, the last line of a message, the last paragraph of rich text. */
-:is(.card, .section) > .table-wrap:last-child > .table,
-:is(.card, .section) > details:last-child > :last-child,
-:is(.card, .section) .prose:last-child > :last-child {
-  margin-bottom: 0;
 }
 .list {
   padding-left: var(--space-5);
@@ -657,12 +638,6 @@ button:disabled {
 .dl dd {
   margin: 0;
 }
-.dl dd > :first-child {
-  margin-top: 0;
-}
-.dl dd > :last-child {
-  margin-bottom: 0;
-} /* rich text beside its label */
 @media (min-width: 40rem) {
   .dl {
     display: grid;
