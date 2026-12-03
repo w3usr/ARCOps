@@ -5993,4 +5993,4 @@ carries the actual running model ID.
 - **Sections/Files Affected**: static/css/shell.css (sidebar entries, the current entry, the icon buttons and a filter's chip set background-color instead of the background shorthand); static/css/roster.css (a red slot likewise); static/css/forms.css (the state layers' comment says why); tools/a11y/test_state_layers.py (new: hovers a sidebar entry, the current one, the menu button and a filter chip and checks the veil is drawn).
 - **Nature of Contribution**: Debugging, code generation and a test. Cause: the hover veil is a background-image in the components layer, and the shorthand in the later frame and pages layers reset it. The new test fails without the fix and passes with it; a red slot's hover was checked in Chromium with screenshots. tools/check.sh quick passes, and the accessibility sweep passes in Chromium and WebKit; Firefox is not installed here (CI runs it).
 - **Human Review Status**: Reviewed and verified
-- **Git Hash**: [after commit]
+- **Git Hash**: c04a581
