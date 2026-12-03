@@ -5945,4 +5945,4 @@ carries the actual running model ID.
 - **Sections/Files Affected**: templates/events/my_schedule.html (the calendar address on a line of its own, then Copy and Replace this address in one row of buttons, the same size).
 - **Nature of Contribution**: Edit. Checked with a phone screenshot, the feed and roster tests, the confirmation-dialog browser test (Chromium) and the interface check, which pass.
 - **Human Review Status**: Pending review
-- **Git Hash**: (after commit)
+- **Git Hash**: 1483a8c
