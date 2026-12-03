@@ -134,7 +134,7 @@ by hand; the library itself is React and is not used.
 | Primary | a plain `button` | The one action that commits the form, in the club's color. One per form. |
 | Secondary | `.secondary` | Neutral, outlined: adds a row, navigates, opens a dialog, commits a small side form. |
 | Ghost | `.ghost` | No border until the pointer is over it: a quiet action in a toolbar or a panel's header. |
-| Destructive, recoverable | `.ghost.danger` | Red, with a bin: tier 2 below. An act that replaces rather than removes takes the icon for what it does (Replace this address: ↻). |
+| Destructive, recoverable | `.ghost.danger` | Red, with a bin: tier 2 below. An act that replaces rather than removes takes the icon for what it does (Replace this address: ↻; SK, 2026-12-03). |
 | Destructive, in a Danger zone | `.danger-outline` | Red outline: opens the confirmation of a tier 3 act. |
 | Destructive, final | `.danger` | Solid red: the confirming button inside a tier 3 confirmation. |
 | Link | `.linklike` | An action inside a sentence, where a button would break the line. Rare. |
