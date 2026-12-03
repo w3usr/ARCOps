@@ -5937,4 +5937,4 @@ carries the actual running model ID.
 - **Sections/Files Affected**: templates/events/my_schedule.html (Replace this address a neutral small button; its confirming button no longer red); docs/INTERFACE.md (tier 1's one exception; the tier 2 row as before; footers' buttons on the right).
 - **Nature of Contribution**: Edit and documentation. Checked with a phone screenshot of My schedule, the confirmation-dialog browser test (Chromium) and the roster tests, which pass.
 - **Human Review Status**: Pending review
-- **Git Hash**: (after commit)
+- **Git Hash**: 49d4aec
