@@ -57,6 +57,16 @@ button,
 :is(button, .button).icon-only.small {
   padding: var(--space-1);
 }
+/* As tall as a button of the same size with words (a line of 1.5em, its padding and its border),
+   and square, so a ⋮ beside Announce lines up with it; never under the phone's floor (--tap). */
+:is(button, .button).icon-only {
+  --side: calc(1.5em + 2 * var(--space-2) + 2px);
+  min-width: max(var(--side), var(--tap, 0px));
+  min-height: max(var(--side), var(--tap, 0px));
+}
+:is(button, .button).icon-only.small {
+  --side: calc(1.5em + 2 * var(--space-1) + 2px);
+}
 /* On a phone every button is at least 44 px tall, a small one too, and an icon alone 44 px square:
    the size a finger can hit (WCAG 2.5.5). The sidebar's and top bar's own controls, and a button
    that reads as a link, keep theirs. */
@@ -64,8 +74,8 @@ button,
   :is(button:not(.linklike, .navbtn, .iconbtn), .button) {
     min-height: 2.75rem;
   }
-  :is(button, .button).icon-only {
-    min-width: 2.75rem;
+  :is(button, .button) {
+    --tap: 2.75rem;
   }
   /* A field as tall as the button beside it, and a tick box's line as tall as a finger. The
      roster's own tick boxes are drawn with the grid, not here. */

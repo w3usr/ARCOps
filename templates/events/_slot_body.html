@@ -89,7 +89,7 @@ posts: either may answer with a page asking to confirm.{% endcomment %}
   {% csrf_token %}
   <div class="field"><label for="role-{{ slot.pk }}">Role</label><select id="role-{{ slot.pk }}" name="role">{% for r in eligible_roles %}<option value="{{ r }}">{{ r|role_label }}</option>{% endfor %}</select></div>
   <div class="field">
-    <label for="note-{{ slot.pk }}">Note to the captains (optional)</label><input id="note-{{ slot.pk }}" name="note" maxlength="500" placeholder="First contest, happy to be paired with a mentor">
+    <label for="note-{{ slot.pk }}">Note to the captains (optional)</label><input id="note-{{ slot.pk }}" name="note" maxlength="500" placeholder="Happy to be paired with a mentor">
   </div>
   <div>
     <button type="submit">Sign up</button>

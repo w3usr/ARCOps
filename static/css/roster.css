@@ -309,8 +309,8 @@
     padding-top: var(--space-1);
     padding-bottom: var(--space-1);
   }
-  .roster .r-cell > input[type="checkbox"] {
-    top: 0.5rem;
+  .roster .r-cell > .pick {
+    padding-top: var(--space-2);
   }
 }
 /* The key is a labelled list: one line on a wide screen, one entry a line on a phone, where the
@@ -464,6 +464,11 @@
 .roster .daysel {
   gap: var(--space-2);
 }
+@media (max-width: 40rem) {
+  .roster .daysel {
+    min-height: 2.75rem;
+  }
+}
 .roster .daysel span {
   font-weight: 700;
 }
@@ -512,12 +517,25 @@
     color-mix(in srgb, var(--line) 50%, transparent) 6px 7px
   );
 }
-.roster .r-cell > input[type="checkbox"] {
+/* A slot's tick box sits on the strip at the left of its cell that the slot's words are set in
+   from. The whole strip, 44 px wide and the cell's height, is its label, so a tap anywhere on it
+   ticks the box and a finger need not find the 18 px box itself; the rest of the cell opens the
+   slot. */
+.roster .r-cell > .pick {
   position: absolute;
-  left: 0.6rem;
-  top: 0.7rem;
+  inset: 0 auto 0 0;
   z-index: 1;
+  width: 2.75rem;
+  margin: 0;
+  padding-top: var(--space-3);
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  cursor: pointer;
 }
+.roster .r-cell:has(> .pick) > .slot-link {
+  padding-left: calc(var(--space-8) + var(--space-1));
+} /* 44px, the strip's width */
 .roster .slot-link {
   display: flex;
   flex-direction: column;

@@ -3,12 +3,22 @@
 {% block title %}Hours by course · {{ club.short_name }} · {{ product.name }}{% endblock %}
 {% block content %}
   <p class="crumbs"><a href="{% url 'members' %}">Members</a></p>
-  <h1>Hours by course</h1>
-  {% comment %}The report in panels, its download in the toolbar.{% endcomment %}
+  {% comment %}The report in panels; its download is an action on the report, so it is in the page's
+  heading, and the toolbar holds only what chooses the course.{% endcomment %}
+  <c-page-head heading="Hours by course">
+    <c-slot name="actions">
+      {% if label %}
+        <c-button variant="secondary" icon="download" href="?course={{ label|urlencode }}&format=csv">
+          Download CSV
+        </c-button>
+      {% endif %}
+    </c-slot>
+  </c-page-head>
   <form method="get" class="searchrow toolbar panel">
     <label for="course" class="sr-only">Course</label>
     <select id="course" name="course">{% for l in labels %}<option value="{{ l }}"{% if l == label %} selected{% endif %}>{{ l }}</option>{% endfor %}</select>
-    <button type="submit" class="secondary">Show</button>{% if label %}<a class="button secondary" href="?course={{ label|urlencode }}&format=csv">{% icon 'download' %}Download CSV</a>{% endif %}</form>
+    <button type="submit" class="secondary">Show</button>
+  </form>
   {% if not labels %}<p>No entry links yet, so no course to report on.</p>{% else %}
     <p>A member checked in to a slot is credited with its full length; a captain can mark a no-show, which removes the credit.</p>
     <section class="panel" aria-labelledby="h-tot">

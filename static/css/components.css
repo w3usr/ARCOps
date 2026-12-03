@@ -115,11 +115,11 @@
 }
 /* On a phone a row of buttons fills the line: a button alone is as wide as the line, two share it,
    and a ghost button's words center like the others', so a stack of them reads as one column, not
-   a zigzag. A panel heading's actions take a line of their own under it; a page heading's and the
-   event header's stay beside the heading. A footer's button takes a line of its own, under its
-   note or tick box. An icon alone keeps its square. */
+   a zigzag. A panel's or a group's heading's actions take a line of their own under it; a page
+   heading's and the event header's stay beside the heading. A footer's button takes a line of its
+   own, under its note or tick box. An icon alone keeps its square. */
 @media (max-width: 40rem) {
-  .panel-head > .actions {
+  :is(.panel-head, .group-head) > .actions {
     flex: 1 1 100%;
   }
   .actions:not(.page-head > *, .event-head-row > *)

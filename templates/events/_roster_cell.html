@@ -5,7 +5,9 @@ word for a screen reader, as the key explains them. Also sent with the slot's di
 without JavaScript and the dialog with it.{% endcomment %}
 <div class="r-cell tone-{{ c.shown.tone }}{% if c.mine %} mine{% endif %}" role="cell" id="slot-{{ c.slot.pk }}"{% if oob %} hx-swap-oob="true"{% endif %}>
   {% if roster.selectable %}
-    <input type="checkbox" name="slots" value="{{ c.slot.pk }}" data-day="{{ day.key }}" aria-label="Select {{ row.lead_range }}{% if roster.layout == 'grid' %} {{ c.slot.position.name }}{% endif %}">
+    <label class="pick">
+      <input type="checkbox" name="slots" value="{{ c.slot.pk }}" data-day="{{ day.key }}" aria-label="Select {{ row.lead_range }}{% if roster.layout == 'grid' %} {{ c.slot.position.name }}{% endif %}">
+    </label>
   {% endif %}
   <a class="slot-link" href="{% url 'slot_detail' event.pk c.slot.pk %}" data-slot="{{ c.slot.pk }}" hx-get="{% url 'slot_detail' event.pk c.slot.pk %}" hx-target="#slot-dialog-body"{% if c.shown.key == 'open' %} aria-label="Open: sign up for {% if not roster.single_location %}{{ c.slot.position.location.name }} {% endif %}{{ c.slot.position.name }}, {{ c.slot.start|utc_time_short|striptags }}"{% endif %}>
     {% if roster.layout == "list" or roster.positions|length > 1 %}<span class="r-where">{% if not roster.single_location %}{{ c.slot.position.location.name }} · {% endif %}{{ c.slot.position.name }}</span>{% endif %}

@@ -143,7 +143,9 @@ by hand; the library itself is React and is not used.
 - **On a phone** (under 40rem) every control is at least 44 px tall: a button, `.small`
   included, a field, a select, a tick box's line, a filter's chip, the line that opens a fold, a
   switch's choice and a step of Manage; an icon alone is 44 px square. It is the size a finger can
-  hit (WCAG 2.5.5; review of 2026-12-02). The roster's grid of tick boxes is still to be decided. Buttons in an `.actions` row, a panel's footer or a Danger zone fill the
+  hit (WCAG 2.5.5; review of 2026-12-02). A slot's tick box on the roster keeps its size, and the
+  strip at the left of the slot's cell, 44 px wide and the cell's height, is its label: a tap on the
+  strip ticks it, and a tap on the slot's words opens the slot. Buttons in an `.actions` row, a panel's footer or a Danger zone fill the
   line: one alone is as wide as the line, two share it, so a stack of them reads as one column. A
   button that stands on its own therefore goes in an `.actions` row, not a bare `<p>`, and two
   that belong together go in the same row (Copy and Replace this address; Confirm and Open the
@@ -158,7 +160,8 @@ by hand; the library itself is React and is not used.
   the same set, never drawn by hand, so they stay one family. The word is always there, so an icon is never the only sign.
   The exceptions are the ⋮ that opens a menu and the ? that opens a key: `.icon-only`, named with
   `aria-label`, and the same name shown beside it on hover and focus, drawn by CSS from that
-  label. Never a `title`, which a phone and the keyboard never show.
+  label. It is square and as tall as a button of its size with words, so a ⋮ beside Announce
+  lines up with it. Never a `title`, which a phone and the keyboard never show.
 - **The club's color is on one button per form**, the primary. Every other button is neutral
   (D3), so the one that commits is the one that stands out.
 

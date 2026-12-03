@@ -120,7 +120,11 @@ the pointer, so it is hidden from screen readers and takes no tab stops: the ros
                       <div class="r-time" role="rowheader"><span class="lead">{% if roster.layout == "grid" %}{{ f.lead_hours }}{% else %}{{ f.lead_range }}{% endif %}</span></div>
                       {% if roster.other_label %}<div class="r-zone muted" role="cell">{% if roster.layout == "grid" %}{{ f.other_hours }}{% else %}{{ f.other_range }}{% endif %}</div>{% endif %}
                       <div class="r-cell r-foldcell tone-open" role="cell"{% if roster.layout == 'grid' %} aria-colspan="{{ roster.positions|length }}"{% endif %}>
-                        {% if roster.selectable %}<input type="checkbox" data-select-fold="{{ f.id }}" aria-label="Select the {{ f.slots }} open slot{{ f.slots|pluralize }} from {{ f.lead_range }}">{% endif %}
+                        {% if roster.selectable %}
+                          <label class="pick">
+                            <input type="checkbox" data-select-fold="{{ f.id }}" aria-label="Select the {{ f.slots }} open slot{{ f.slots|pluralize }} from {{ f.lead_range }}">
+                          </label>
+                        {% endif %}
                         <a class="slot-link fold-link" href="?open={{ f.id }}#fold-{{ f.id }}" data-open-fold="{{ f.id }}">
                           <span class="state"><span class="word">{{ f.hours|floatformat:"-2" }} open hour{{ f.hours|pluralize }}</span>{% if f.slots != f.hours %}<small>{{ f.slots }} slots</small>{% endif %}</span>
                           <span class="fold-more">Show them{% icon 'chevron-down' 'small' %}</span>

@@ -18,14 +18,17 @@ its header, each location a group with Add position, each position a row with it
     {% for l in locations %}
       <div class="group">
         <div class="group-head"><span class="grow"><strong>{{ l.name }}</strong>{% if l.is_club_station %} <span class="tag">club station</span>{% endif %}{% if l.address %}<span class="sub">{{ l.address }}</span>{% endif %}</span>
-          {% comment %}A page, not a dialog: it holds the directions' editor (docs/INTERFACE.md).{% endcomment %}<a class="button secondary small" href="{% url 'location_edit' event.pk l.pk %}">{% icon 'edit' 'small' %}Edit</a>
-          {% url 'position_add' event.pk l.pk as u %}
-          {% include "events/_dialog_link.html" with url=u label="Add position" icon="plus" small=1 %}
+          {# The location's two actions in one row: at the right on a wide screen, sharing a line under the name on a phone. #}
+          <div class="actions">
+            {% comment %}A page, not a dialog: it holds the directions' editor (docs/INTERFACE.md).{% endcomment %}<a class="button secondary small" href="{% url 'location_edit' event.pk l.pk %}">{% icon 'edit' 'small' %}Edit</a>
+            {% url 'position_add' event.pk l.pk as u %}
+            {% include "events/_dialog_link.html" with url=u label="Add position" icon="plus" small=1 %}
+          </div>
         </div>
         <ul class="rows list">
           {% for pos in l.positions.all %}<li><span class="row-ic">{% icon 'radio' 'small' %}</span><span class="grow"><strong>{{ pos.name }}</strong><span class="sub">{% if pos.live_slots %}{{ pos.live_slots }} slot{{ pos.live_slots|pluralize }}{% else %}No slots yet{% endif %}</span></span>
           {% url 'position_edit' event.pk pos.pk as u %}
-          {% include "events/_dialog_link.html" with url=u label="Rename" icon="edit" small=1 %}
+          {% include "events/_dialog_link.html" with url=u label="Rename" icon="edit" small=1 ghost=1 %}
           {% comment %}Removing a position confirms first and says what goes with it
           (docs/INTERFACE.md, Destructive actions, tier 2).{% endcomment %}
           <button type="button" class="ghost danger small" commandfor="pos-rm-{{ pos.pk }}" command="show-modal">{% icon 'trash' 'small' %}Remove</button>
