@@ -5930,3 +5930,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Code generation and verification. Every element's computed style and box, page by page for seven roles at 390 and 1280 px, compared with the state before 673969c: at 1280 px no element moved; the style differences there are computed values only (a tick box's no-wrap, its input's flex, a search box's min-width), and the pages that gained an element (Members, Approvals, profile edit) were checked by screenshot at 1280 px. At 390 px the differences are the intended ones (44 px buttons, rows of buttons filling the line), spot-checked by screenshot on the slot page, Access rosters, the Slots stage and the Outbox. tools/check.sh: lint, guards, types, migrations, coverage, application tests and the Chromium accessibility sweep pass; the Firefox sweep could not run (Firefox not installed here; CI runs it).
 - **Human Review Status**: Pending review
 - **Git Hash**: 6ec27d5
+
+## [2026-12-03 13:33 UTC]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: Carry out two decisions of the project lead's (2026-12-03): Replace this address goes down a tier, keeping its confirmation, and a panel footer's buttons stay on the right.
+- **Sections/Files Affected**: templates/events/my_schedule.html (Replace this address a neutral small button; its confirming button no longer red); docs/INTERFACE.md (tier 1's one exception; the tier 2 row as before; footers' buttons on the right).
+- **Nature of Contribution**: Edit and documentation. Checked with a phone screenshot of My schedule, the confirmation-dialog browser test (Chromium) and the roster tests, which pass.
+- **Human Review Status**: Pending review
+- **Git Hash**: (after commit)

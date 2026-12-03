@@ -134,7 +134,7 @@ by hand; the library itself is React and is not used.
 | Primary | a plain `button` | The one action that commits the form, in the club's color. One per form. |
 | Secondary | `.secondary` | Neutral, outlined: adds a row, navigates, opens a dialog, commits a small side form. |
 | Ghost | `.ghost` | No border until the pointer is over it: a quiet action in a toolbar or a panel's header. |
-| Destructive, recoverable | `.ghost.danger` | Red, with a bin: tier 2 below. An act that replaces rather than removes takes the icon for what it does (Replace this address: ↻; SK, 2026-12-03). |
+| Destructive, recoverable | `.ghost.danger` | Red, with a bin: tier 2 below. |
 | Destructive, in a Danger zone | `.danger-outline` | Red outline: opens the confirmation of a tier 3 act. |
 | Destructive, final | `.danger` | Solid red: the confirming button inside a tier 3 confirmation. |
 | Link | `.linklike` | An action inside a sentence, where a button would break the line. Rare. |
@@ -301,6 +301,11 @@ Three tiers, and the friction matches what is lost. (After GitLab's Pajamas and 
 system, both of which say the same thing.)
 
 1. **Reversible** (close a slot, archive a member): an ordinary control. No confirmation.
+   The one exception is an act that loses nothing here but breaks something outside the
+   application: an ordinary button with the icon for what it does, and a confirmation saying
+   what breaks, its confirming button the form's ordinary primary, not red. Replace this
+   address (↻) on My schedule stops a subscribed calendar until it is subscribed again (SK,
+   2026-12-03).
 2. **Irreversible, but an officer can put it back** (remove somebody's sign-up, decline an
    agreement, remove a period): a red ghost button with a bin and its word (`.ghost.danger`,
    SK 2026-11-06, D4), and a confirmation that names who is affected and what they are told
@@ -533,7 +538,8 @@ are and is drawn as the navigation draws it (SK, 2026-11-12, #271).
 white paper). A panel (`.panel`) is one part of the page with a job: its header names it and holds
 its actions (Add location, Generate slots), with one line under the name if one is needed; its
 body holds the list, the table or the form; a footer, when there is one, holds a form's save at
-the right and a note at the left. A page without parts (a short form, a message) is one panel.
+the right and a note or a tick box at the left (SK, 2026-12-03: buttons on the right, every
+footer alike; on a phone the button takes a line of its own, the width of the panel). A page without parts (a short form, a message) is one panel.
 
 A part with a heading and no actions of its own may stay a **section** (`.section`): since
 phase 5 of the redesign it draws as a panel without a header band, white on the canvas, and as a
