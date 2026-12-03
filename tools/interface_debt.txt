@@ -37,7 +37,7 @@
 3 templates/comms/announcements.html
 1 templates/comms/my_messages.html
 2 templates/comms/unsubscribe.html
-10 templates/credentials/access_rosters.html
+9 templates/credentials/access_rosters.html
 4 templates/credentials/agreements.html
 2 templates/credentials/approve_many.html
 4 templates/credentials/password_manage.html

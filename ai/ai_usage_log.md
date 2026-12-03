@@ -5922,3 +5922,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Code generation and documentation. Checked with screenshots at 390 px before and after on Manage, Members, Approvals, My schedule, Agreements, profile edit and the roster's bulk bar; tools/check.sh quick: all clear. Not covered: the TinyMCE toolbar's 28 px buttons (the editor's own styles); a real phone; Firefox and WebKit (not installed here; CI runs them). The page-by-page computed-style comparison against the state before was still running at commit. The refresh icon on Replace this address was confirmed by the project lead afterwards (2026-12-03), recorded in docs/INTERFACE.md. Left to the project lead: that act's tier, and whether a panel footer's button sits left or right on a wide screen (unchanged: right).
 - **Human Review Status**: Pending review
 - **Git Hash**: 673969c
+
+## [2026-12-03 05:51 UTC]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: Finish checking the phone layout fixes (673969c) against the state before them, and give Access rosters the search component so its Search button stays beside its box like Members' and Approvals'.
+- **Sections/Files Affected**: templates/credentials/access_rosters.html (the search box as `<c-search>`); tools/interface_debt.txt (its count lowered from 10 to 9).
+- **Nature of Contribution**: Code generation and verification. Every element's computed style and box, page by page for seven roles at 390 and 1280 px, compared with the state before 673969c: at 1280 px no element moved; the style differences there are computed values only (a tick box's no-wrap, its input's flex, a search box's min-width), and the pages that gained an element (Members, Approvals, profile edit) were checked by screenshot at 1280 px. At 390 px the differences are the intended ones (44 px buttons, rows of buttons filling the line), spot-checked by screenshot on the slot page, Access rosters, the Slots stage and the Outbox. tools/check.sh: lint, guards, types, migrations, coverage, application tests and the Chromium accessibility sweep pass; the Firefox sweep could not run (Firefox not installed here; CI runs it).
+- **Human Review Status**: Pending review
+- **Git Hash**: (after commit)
