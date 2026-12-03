@@ -1,6 +1,8 @@
 {% extends "base.html" %}
 {% load labels nav times %}
 {% block title %}Editing {{ member.display_first }} {{ member.last_name }} · {{ club.short_name }} · {{ product.name }}{% endblock %}
+{# Many forms, each saving its own fields: leaving with another one changed asks first (app.js). #}
+{% block main_attrs %}data-unsaved-guard{% endblock %}
 {% block content %}
   {% comment %}The heading calls people what they are called: the preferred name where they have
 set one. The name on the record is in Details, in the three fields it is
