@@ -5906,3 +5906,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Code generation and documentation. Checked by comparing every element's computed style (::before and ::after included) against the eleven stylesheets as linked before, page by page: for a member and signed out at 390, 700, 860 and 1280px, dark and forced colors, no difference; printed, signed out, one (the skip link's color), fixed afterwards and checked on its own. The sysadmin's pages and print for every role are not yet compared in full: the run was stopped to commit and is to be repeated. tools/check.sh: lint, format, guards, types, migrations and coverage pass; application tests pass; accessibility sweep passes in Chromium; Firefox and WebKit not installed here and not run (CI runs them).
 - **Human Review Status**: Pending review
 - **Git Hash**: 7d07026
+
+## [2026-12-03 05:22 UTC]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: Finish checking the cascade layers (technical addendum A35) for a sysadmin and in print, and fix the first of the 2026-12-02 interface review's tickets: a member's edit page lost a change in one form when another form's button or a link left the page, while the next page said "Saved". The project lead asked for the tickets to be worked and committed pending review; the wording here is Claude's.
+- **Sections/Files Affected**: docs/TECHNICAL_REQUIREMENTS.md (A35's verification, now complete); static/js/app.js (a guard on leaving a page with a changed form); templates/base.html (a block for attributes on main); templates/accounts/member_edit.html (opts into the guard); tools/a11y/test_unsaved_changes.py (new).
+- **Nature of Contribution**: Code generation, a browser test and documentation. The layers' comparison, every element's computed style with its pseudo-elements, for a sysadmin (54 pages), a member and signed out, at four widths, dark, forced colors and print: no difference in any of the 21 runs. The guard's test was seen to fail with the guard switched off and to pass with it on. tools/check.sh quick: all clear. Not tried on a real phone or in Firefox or WebKit (not installed here; CI runs them).
+- **Human Review Status**: Pending review
+- **Git Hash**: pending

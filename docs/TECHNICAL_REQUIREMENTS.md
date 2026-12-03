@@ -1373,14 +1373,13 @@ in says what it may override.
   2022) ignores every import and draws
   the pages unstyled; the application already needs features from 2025 and 2026 (A9, A10).
 
-**Verified so far, not yet in full.** Each element's computed style, `::before` and `::after`
-included, compared with the eleven files as they were linked before, on every page the role
-sees: for a member and signed out, at 390, 700, 860 and 1280 px, in dark and in forced colors,
-no difference. Printed, signed out, one: the skip link's color, which the print rule's move above
-restores (checked on its own). A sysadmin's pages, and print for every role, were compared only at
-390 and 1280 px on screen, before the last two moves; that run's remaining differences are what
-those moves fix. The full comparison for a sysadmin and for print is still to run, and this
-addendum is not to be adopted before it does.
+**Verified unchanged.** Each element's computed style, `::before`, `::after`, `::marker` and
+`::placeholder` included, compared in the page with the eleven files as they were linked before,
+on every page the role reaches: a sysadmin (54 pages), a member (12) and signed out (3), each at
+390, 700, 860 and 1280 px, in dark, in forced colors and in print: no difference in any of the 21.
+The comparison found one difference on the way, the skip link's printed color, which the print
+rule's move above restored. Four of a sysadmin's pages, screenshotted at 1280 and 390 px, match
+the old stylesheets pixel for pixel.
 
 **Requested by** SK on 2026-12-03 ("yeah I like your suggestions"), following A34; adopting it is
 the project lead's decision after review.
