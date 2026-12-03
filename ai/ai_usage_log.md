@@ -5929,4 +5929,4 @@ carries the actual running model ID.
 - **Sections/Files Affected**: templates/credentials/access_rosters.html (the search box as `<c-search>`); tools/interface_debt.txt (its count lowered from 10 to 9).
 - **Nature of Contribution**: Code generation and verification. Every element's computed style and box, page by page for seven roles at 390 and 1280 px, compared with the state before 673969c: at 1280 px no element moved; the style differences there are computed values only (a tick box's no-wrap, its input's flex, a search box's min-width), and the pages that gained an element (Members, Approvals, profile edit) were checked by screenshot at 1280 px. At 390 px the differences are the intended ones (44 px buttons, rows of buttons filling the line), spot-checked by screenshot on the slot page, Access rosters, the Slots stage and the Outbox. tools/check.sh: lint, guards, types, migrations, coverage, application tests and the Chromium accessibility sweep pass; the Firefox sweep could not run (Firefox not installed here; CI runs it).
 - **Human Review Status**: Pending review
-- **Git Hash**: (after commit)
+- **Git Hash**: 6ec27d5
