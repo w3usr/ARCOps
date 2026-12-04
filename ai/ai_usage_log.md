@@ -6002,3 +6002,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Analysis, edit, code generation and a test. The new assertion failed before the fix and passes after; tools/check.sh quick passes.
 - **Human Review Status**: Pending review
 - **Git Hash**: e591657
+
+## [2026-12-04 12:09 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: Record the project lead's adoption of technical addendum A34 and A35 by the merge of 2026-12-04.
+- **Sections/Files Affected**: docs/TECHNICAL_REQUIREMENTS.md (A34 and A35, their last lines; the trailer).
+- **Nature of Contribution**: Edit.
+- **Human Review Status**: Reviewed and verified (the project lead's words quoted)
+- **Git Hash**:
