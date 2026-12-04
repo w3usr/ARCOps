@@ -559,3 +559,34 @@ document.addEventListener("change", (ev) => {
       b.checked = all.checked;
     });
 });
+
+// Unsaved changes on a page of many forms (a member's edit page): each form saves only its own
+// fields, so a change in one is lost when another form's button or a link leaves the page, and the
+// next page may even say "Saved". Leaving with a form changed, other than the one being sent, asks
+// first. Changed means different from what the page loaded with, so a change undone is not one;
+// a form inside a closed dialog was put away and does not count.
+(() => {
+  const main = document.querySelector("main[data-unsaved-guard]");
+  if (!main) return;
+  const differs = (el) => {
+    if (el.type === "checkbox" || el.type === "radio")
+      return el.checked !== el.defaultChecked;
+    if (el.tagName === "SELECT")
+      return [...el.options].some((o) => o.selected !== o.defaultSelected);
+    if (el.type === "file") return el.files.length > 0;
+    if (el.tagName === "TEXTAREA" || el.tagName === "INPUT")
+      return el.type !== "hidden" && el.value !== el.defaultValue;
+    return false;
+  };
+  const changed = (form) =>
+    !form.closest("dialog:not([open])") && [...form.elements].some(differs);
+  let sending = null;
+  main.addEventListener("submit", (ev) => (sending = ev.target));
+  window.addEventListener("beforeunload", (ev) => {
+    const left = [...main.querySelectorAll("form")].some(
+      (f) => f !== sending && changed(f),
+    );
+    sending = null;
+    if (left) ev.preventDefault();
+  });
+})();

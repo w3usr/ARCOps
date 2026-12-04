@@ -1,0 +1,78 @@
+# Templates that still draw a part by hand instead of with its component (docs/INTERFACE.md,
+# "Components"; tools/check_interface.sh). Each line: how many hand-written parts the file holds,
+# then its path. The count may only fall: a file that gains one fails the check, and so does one
+# that loses one until its number here is lowered to match. At 0 the line goes. A template that
+# is not listed here may hold none, so a new page is built from components from its first line.
+#
+# Taken 2026-12-03, when the components were introduced, with 398 parts in 74 files.
+2 templates/403.html
+4 templates/404.html
+2 templates/_member_pick.html
+4 templates/account/login.html
+2 templates/account/password_reset.html
+1 templates/account/password_reset_done.html
+1 templates/account/password_reset_from_key_done.html
+12 templates/accounts/_addresses.html
+1 templates/accounts/_names.html
+2 templates/accounts/accept_invitation.html
+2 templates/accounts/accept_invitation_guardian.html
+1 templates/accounts/acting_view.html
+9 templates/accounts/entry_links.html
+4 templates/accounts/hours.html
+1 templates/accounts/invitation_guardian_signin.html
+1 templates/accounts/invitation_invalid.html
+15 templates/accounts/invitations.html
+2 templates/accounts/join.html
+4 templates/accounts/member_detail.html
+65 templates/accounts/member_edit.html
+1 templates/accounts/mentors.html
+2 templates/accounts/return.html
+5 templates/accounts/roster.html
+1 templates/accounts/signed_in_elsewhere.html
+1 templates/accounts/ward_password.html
+8 templates/base.html
+10 templates/comms/announce.html
+4 templates/comms/announce_outside.html
+3 templates/comms/announcements.html
+1 templates/comms/my_messages.html
+2 templates/comms/unsubscribe.html
+9 templates/credentials/access_rosters.html
+4 templates/credentials/agreements.html
+2 templates/credentials/approve_many.html
+4 templates/credentials/password_manage.html
+1 templates/events/_dialog_link.html
+9 templates/events/_event_header.html
+39 templates/events/_slot_body.html
+7 templates/events/adults.html
+2 templates/events/confirm_bulk_cancel.html
+7 templates/events/confirm_bulk_seats.html
+2 templates/events/confirm_cancel.html
+3 templates/events/confirm_regenerate.html
+3 templates/events/confirm_remove.html
+2 templates/events/confirm_role.html
+11 templates/events/detail.html
+1 templates/events/health_overview.html
+7 templates/events/list.html
+8 templates/events/my_schedule.html
+4 templates/events/stages/_layout.html
+4 templates/events/stages/contest.html
+2 templates/events/stages/details.html
+2 templates/events/stages/kbyg.html
+7 templates/events/stages/locations.html
+2 templates/events/stages/new.html
+27 templates/events/stages/publish.html
+2 templates/events/stages/rules.html
+7 templates/events/stages/slots.html
+1 templates/events/stages/span.html
+1 templates/events/token_cancelled.html
+2 templates/events/token_cannot.html
+1 templates/events/token_confirmed.html
+1 templates/events/token_confirmed_all.html
+1 templates/events/token_invalid.html
+1 templates/events/token_kept.html
+2 templates/events/waitlist_accept.html
+7 templates/ops/dashboard.html
+3 templates/ops/groups.html
+2 templates/ops/outbox.html
+4 templates/ops/template_edit.html
+1 templates/ops/templates.html

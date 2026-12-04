@@ -309,8 +309,8 @@
     padding-top: var(--space-1);
     padding-bottom: var(--space-1);
   }
-  .roster .r-cell > input[type="checkbox"] {
-    top: 0.5rem;
+  .roster .r-cell > .pick {
+    padding-top: var(--space-2);
   }
 }
 /* The key is a labelled list: one line on a wide screen, one entry a line on a phone, where the
@@ -464,6 +464,11 @@
 .roster .daysel {
   gap: var(--space-2);
 }
+@media (max-width: 40rem) {
+  .roster .daysel {
+    min-height: 2.75rem;
+  }
+}
 .roster .daysel span {
   font-weight: 700;
 }
@@ -512,12 +517,25 @@
     color-mix(in srgb, var(--line) 50%, transparent) 6px 7px
   );
 }
-.roster .r-cell > input[type="checkbox"] {
+/* A slot's tick box sits on the strip at the left of its cell that the slot's words are set in
+   from. The whole strip, 44 px wide and the cell's height, is its label, so a tap anywhere on it
+   ticks the box and a finger need not find the 18 px box itself; the rest of the cell opens the
+   slot. */
+.roster .r-cell > .pick {
   position: absolute;
-  left: 0.6rem;
-  top: 0.7rem;
+  inset: 0 auto 0 0;
   z-index: 1;
+  width: 2.75rem;
+  margin: 0;
+  padding-top: var(--space-3);
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  cursor: pointer;
 }
+.roster .r-cell:has(> .pick) > .slot-link {
+  padding-left: calc(var(--space-8) + var(--space-1));
+} /* 44px, the strip's width */
 .roster .slot-link {
   display: flex;
   flex-direction: column;
@@ -542,7 +560,7 @@
 }
 .roster .tone-bad .slot-link {
   border-left-color: var(--bad);
-  background: color-mix(in srgb, var(--bad) 8%, transparent);
+  background-color: color-mix(in srgb, var(--bad) 8%, transparent);
 }
 .roster .tone-muted .slot-link {
   border-left-color: var(--line);
@@ -623,7 +641,7 @@
   display: none;
 } /* the column header names it, until the columns stack */
 /* A folded run of open hours: one row across every position, its hours hidden after it (the
-   [hidden] rule above, which is !important, outranks .r-row's display: grid). */
+   [hidden] rule in app.css, outside the layers, outranks .r-row's display: grid). */
 .roster .r-foldcell {
   grid-column: 2 / -1;
 }
@@ -657,6 +675,26 @@
 .bulkbar select {
   width: auto;
   max-width: 18rem;
+}
+/* On a phone, two rows: the role and the note first, the note taking the rest of the line; then
+   the count with the buttons, which fill what it leaves. The count is not something to tab to, so
+   moving it changes no order a keyboard follows. */
+@media (max-width: 40rem) {
+  .bulkbar select {
+    flex: none;
+  }
+  .bulkbar input {
+    flex: 1 1 8rem;
+    min-width: 0;
+    max-width: none;
+  }
+  .bulkbar > .count {
+    order: 1;
+  }
+  .bulkbar > button {
+    order: 2;
+    flex: 1 1 auto;
+  }
 }
 html.js .bulkbar:not(.active) {
   display: none;
@@ -720,19 +758,26 @@ html.js .bulkbar:not(.active) {
 .slotpage .row {
   max-width: 28rem;
 }
-.slot-dialog .row > *,
-.slotpage .row > * {
+.slot-dialog .row > :where(:not(.field:has(> .check))),
+.slotpage .row > :where(:not(.field:has(> .check))) {
   flex-basis: 8rem;
-}
-/* Manage's forms: related fields in a group under a quiet heading, not a box in a box;
-   whole numbers in boxes sized to what they hold; and what the generator will make, set apart
-   above the buttons. */
+} /* a field of tick boxes is as wide as its words (forms.css); a group's fields, as their own */
+/* Manage's forms: related fields in a group under a quiet heading, not a box in a box, and
+   apart from the next by space alone (a rule under the second legend and not the first read as
+   two kinds of heading); whole numbers in boxes sized to what they hold; and what the generator
+   will make, set apart above the buttons. */
 fieldset.group {
   border: 0;
   padding: 0;
   margin: 0;
   min-width: 0;
 }
+fieldset.group + .group {
+  border-top: 0;
+} /* not the line between a location's groups (components.css, .group + .group) */
+fieldset.group > .row.pairs + .row.pairs {
+  margin-top: var(--space-3);
+} /* in a stack, the stack's gap alone (Operating limits) */
 fieldset.group > legend {
   padding: 0;
   margin-bottom: var(--space-2);
@@ -744,12 +789,10 @@ fieldset.group > .row > * {
 .slot-dialog fieldset.group > .row {
   max-width: none;
 } /* a group's few small boxes share a line */
-input.num {
-  width: calc(var(--num, 5) * 1ch + 1.6rem);
-}
-input.num[size="1"],
-input.num[size="2"] {
-  --num: 3;
+/* Where the generator would add nothing, its line says so in place of the button (docs/INTERFACE.md:
+   a line saying why, not a greyed button). */
+form:has(.preview .nothing) .form-actions > [value="fill"] {
+  display: none;
 }
 /* What the generator will make, drawn as a Note (it had a thick left edge in
    the club's color): the neutral tint, no border, the info icon beside its first, larger line. */
@@ -860,9 +903,5 @@ input.num[size="2"] {
   .roster .r-head,
   .roster .r-dayhead {
     position: static;
-  }
-  a {
-    color: inherit;
-    text-decoration: none;
   }
 }

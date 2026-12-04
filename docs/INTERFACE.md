@@ -58,6 +58,70 @@ in it; the club's zone stands in until it has.
 - **Typed:** the browser's own date and time box, on the viewer's clock, sent by `app.js` as ISO
   8601 with the offset; without JavaScript, read on the clock the page was drawn in.
 
+## Components
+
+**A page is built from components, not from markup copied off another page** (technical addendum
+A34). Each part lives once, in `templates/components/`, and a template calls it by name:
+
+```django
+<c-page-head heading="Approvals">
+  <c-slot name="actions"><c-button href="{% url 'access_rosters' %}" variant="secondary" icon="key">Access rosters</c-button></c-slot>
+</c-page-head>
+<c-panel heading="Decisions taken" id="log" help="Every act that changed whether somebody holds access.">
+  <form method="get" class="toolbar searchrow" role="search"><c-search id="logq" label="Search the decisions" :value="log_q" /></form>
+  …
+</c-panel>
+<c-field label="Reason" for="r1" required><input id="r1" name="reason" required></c-field>
+<c-field :f="form.callsign" />
+```
+
+| Component | Draws | Notes |
+|---|---|---|
+| `<c-button>` | a button, or with `href` a link drawn as one | `variant`: primary (default), secondary, ghost, ghost-danger, danger-outline, danger, as Controls below; `size="small"`; `icon`; `icon_only` with `aria-label`. Any other attribute passes through. An unknown variant is an error, not a plain button. |
+| `<c-field>` | label, input, help, error, in that order | `:f="form.x"` for a Django form's field; otherwise the input goes in the slot with `label`, `for`, `help` (or `<c-slot name="help">`), `error`, `required`, `tag`, `default_tag`. `set` draws a set of tick boxes as a fieldset, its label the legend (a form's multiple-choice field is drawn so too). On the form field: `default_tag_under` puts the default's tag under the box, and `reveal` (a selector and a value) shows the field only while that control holds it. Short fields share a row: `.row.fit` side by side at their own widths, `.row.pairs` in two columns that line up across rows. |
+| `<c-panel>` | a `section.panel`, its header and footer | `heading` and `id`, or `label` for a panel with no heading; `help`; slots `actions` and `foot`. |
+| `<c-page-head>` | the page's h1 with its actions at the right | slot `actions`. |
+| `<c-search>` | the search box and its Search button | `id`, `label` (read aloud only), `value`, `placeholder`, `name` (default `q`). |
+| `<c-confirm>`, `<c-confirm.actions>` | a tier 3 confirmation in a dialog | the safe button first, named by `keep`; the acting button in the slot. |
+
+The components are [django-cotton](https://github.com/wrabit/django-cotton): each `<c-…>` tag
+becomes an include as the template loads, so nothing runs in the browser and nothing is built. A
+component sees only the attributes it is handed (and the request, the user, their permissions),
+never the page's other variables.
+
+**A spacing or layout fix goes in the component or its CSS, once**, never in the one page where
+it showed. A part a page needs that no component draws becomes a component, and a section of the
+kit page, before the page uses it.
+
+`tools/check_interface.sh` refuses a hand-written `<button>`, `<dialog>`, `class="button"`,
+`class="field"`, `class="panel"` or `class="page-head"` in any template outside
+`templates/components/`. The templates written before the components are listed in
+`tools/interface_debt.txt` with how many such parts each still holds; the number may only fall,
+and a template converted in full leaves the list.
+
+## Stylesheets
+
+`templates/base.html` links one stylesheet, `static/css/app.css`, which loads the others into
+**cascade layers** (technical addendum A35). A rule in a later layer beats one in an earlier
+layer whatever their selectors, so where a rule goes says what it may override:
+
+| Layer | Files | Holds |
+|---|---|---|
+| tokens | `tokens.css` | color roles, type sizes, the spacing scale, corners |
+| base | `base.css` | the elements themselves: body, headings, links, the icon |
+| components | `components.css`, `forms.css`, `tables.css` | the parts `templates/components/` draws, and the parts they are made of |
+| frame | `shell.css`, `signed-out.css`, `footer.css` | the sidebar shell, the signed-out split, the footer |
+| pages | `manage.css`, `roster.css`, `pages.css` | what one page or one family of pages needs |
+| flow | `flow.css` | a box's own outer margins: its first and last child sit on its padding |
+
+- **A rule that styles an element by its tag alone goes in base**, not on a page: in the pages
+  layer it would beat every component's rule for that element.
+- **A page rule does not fight a component.** If a page needs a part drawn differently, the
+  component gets a variant, or the page's rule names the case it means; never a longer selector
+  to win. **No new `!important`**: between layers it runs backwards, an earlier layer's beating a
+  later one's. The two left are print rules in `roster.css`.
+- Inside a layer, specificity and then file order decide, as anywhere in CSS.
+
 ## Controls
 
 **Everything that does something is a button that looks like one** (SK, 2026-11-06, #221: D2,
@@ -76,6 +140,17 @@ by hand; the library itself is React and is not used.
 | Link | `.linklike` | An action inside a sentence, where a button would break the line. Rare. |
 
 - **Sizes:** the default, and `.small` for an action on one row of a list or table.
+- **On a phone** (under 40rem) every control is at least 44 px tall: a button, `.small`
+  included, a field, a select, a tick box's line, a filter's chip, the line that opens a fold, a
+  switch's choice and a step of Manage; an icon alone is 44 px square. It is the size a finger can
+  hit (WCAG 2.5.5; review of 2026-12-02). A slot's tick box on the roster keeps its size, and the
+  strip at the left of the slot's cell, 44 px wide and the cell's height, is its label: a tap on the
+  strip ticks it, and a tap on the slot's words opens the slot. Buttons in an `.actions` row, a panel's footer or a Danger zone fill the
+  line: one alone is as wide as the line, two share it, so a stack of them reads as one column. A
+  button that stands on its own therefore goes in an `.actions` row, not a bare `<p>`, and two
+  that belong together go in the same row (Copy and Replace this address; Confirm and Open the
+  roster). A page heading's actions and the event header's stay beside the heading. At the foot
+  of a Manage stage, Back is at the left and Continue at the right.
 - **A row's actions** are buttons at the end of the row: the frequent act a small button with its
   icon and its word, the rare ones in a ⋮ menu (Menus, below). A row with one act has no menu:
   Approvals' Reverse this decision is a small button on its row (SK, 2026-11-10: "keep the button,
@@ -85,7 +160,8 @@ by hand; the library itself is React and is not used.
   the same set, never drawn by hand, so they stay one family. The word is always there, so an icon is never the only sign.
   The exceptions are the ⋮ that opens a menu and the ? that opens a key: `.icon-only`, named with
   `aria-label`, and the same name shown beside it on hover and focus, drawn by CSS from that
-  label. Never a `title`, which a phone and the keyboard never show.
+  label. It is square and as tall as a button of its size with words, so a ⋮ beside Announce
+  lines up with it. Never a `title`, which a phone and the keyboard never show.
 - **The club's color is on one button per form**, the primary. Every other button is neutral
   (D3), so the one that commits is the one that stands out.
 
@@ -203,6 +279,10 @@ them a click short and looking for a heading that does not exist.
 
 ## Filters
 
+The search box and its Search button stay on one line at every width (`<c-search>`). The
+placeholder is short enough to show whole on a phone ("Name or callsign"); the box's hidden label
+says everything it searches.
+
 A filter that can sensibly take two answers takes a set: a disclosure holding a checkbox each,
 with the summary naming what is ticked. One panel is open at a time. A drop-down that holds one
 answer is for a choice that is genuinely one of a kind.
@@ -229,6 +309,11 @@ Three tiers, and the friction matches what is lost. (After GitLab's Pajamas and 
 system, both of which say the same thing.)
 
 1. **Reversible** (close a slot, archive a member): an ordinary control. No confirmation.
+   The one exception is an act that loses nothing here but breaks something outside the
+   application: an ordinary button with the icon for what it does, and a confirmation saying
+   what breaks, its confirming button the form's ordinary primary, not red. Replace this
+   address (↻) on My schedule stops a subscribed calendar until it is subscribed again (SK,
+   2026-12-03).
 2. **Irreversible, but an officer can put it back** (remove somebody's sign-up, decline an
    agreement, remove a period): a red ghost button with a bin and its word (`.ghost.danger`,
    SK 2026-11-06, D4), and a confirmation that names who is affected and what they are told
@@ -294,7 +379,28 @@ open a second one.
   stored and the event **follows** the default, so a later change to the club's setting reaches
   it (SK, 2026-11-12: "Follow"); a value equal to the default is the default. A rule (who may
   sign up, what a slot at a location needs) starts from the rule that applies, ticked as it is.
-  `tools/check_interface.sh` rejects help text that says otherwise.
+  `tools/check_interface.sh` rejects help text that says otherwise. Where a label beside the
+  field must stay level with it, the tag goes under the box instead (the generator's lengths).
+- **A box is as wide as what goes in it** (GOV.UK, Text input): a name or an address takes the
+  full field width, 28rem and no more, while a whole number, a year, a callsign or a phone number
+  takes a short box (`size` on the input, in characters). Short answers that belong together
+  share a line: a day's limit beside the day it is counted in, the graduation semester beside its
+  year, a role's categories, license class and credentials. They sit together at the left; none
+  is stretched to fill the line. A form on a wide screen leaves the right of its panel empty
+  rather than draw a box wider than its answer (2026-12-03).
+- **Related fields are a group under a legend**, apart from the next group by space alone, every
+  legend drawn alike (2026-12-03: a rule above the second and third legends and not the first
+  read as two kinds of heading). Fields that pair up across rows, as the generator's setup
+  count and length over its breakdown count and length, keep to the same two columns, so each
+  box sits under the one above it and level with the one beside it whatever its label's length.
+- **A form's buttons are at the right**, Cancel and then the primary, in a dialog and on the
+  form's own page, as a confirmation's are (SK, 2026-12-03); on a phone they share the line, or
+  the primary takes the top one. A red button that replaces the work, as **Regenerate slots**,
+  is drawn at the left, apart, and comes last in the form, so Enter never presses it.
+- **A dialog is named for what it does**: opened from **Add slots to the empty hours**, its
+  heading says that, not "Generate slots". Where its act would do nothing, its line says so and
+  the button is not drawn: a line saying why stands in place of a button, never a greyed one
+  (Filters, above).
 
 ## A page that edits many things
 
@@ -461,7 +567,8 @@ are and is drawn as the navigation draws it (SK, 2026-11-12, #271).
 white paper). A panel (`.panel`) is one part of the page with a job: its header names it and holds
 its actions (Add location, Generate slots), with one line under the name if one is needed; its
 body holds the list, the table or the form; a footer, when there is one, holds a form's save at
-the right and a note at the left. A page without parts (a short form, a message) is one panel.
+the right and a note or a tick box at the left (SK, 2026-12-03: buttons on the right, every
+footer alike; on a phone the button takes a line of its own, the width of the panel). A page without parts (a short form, a message) is one panel.
 
 A part with a heading and no actions of its own may stay a **section** (`.section`): since
 phase 5 of the redesign it draws as a panel without a header band, white on the canvas, and as a
@@ -546,12 +653,14 @@ password changed, mail sent, a setting saved) and stay quiet when it is.
 ## Checking the work
 
 **The kit is a page**: `/ops/components/`, for sysadmins, shows every part above drawn by the
-same CSS the pages use, each with its one-line contract (#231). A part changes there first.
+same components and CSS the pages use, each with its one-line contract (#231). A part changes
+there first.
 
 `tools/check.sh` runs all of it in about two minutes:
 
 - `pytest apps` — the permission matrix is the guard that no gate moved.
 - `pytest tools/a11y` — axe across eight roles at 1280px and 390px, serious and critical.
-- `tools/check_interface.sh` — the rules above that a grep can see.
+- `tools/check_interface.sh` — the rules above that a grep can see, among them that a page draws
+  its buttons, fields, panels and confirmations with the components.
 - `tools/check_club_neutral.sh`, `tools/check_no_requirement_ids.sh` — no club name in code, no
   FR- or TR- numbers in the interface.

@@ -101,7 +101,13 @@ about ninety seconds instead of all eight.
 
 Anything that changes a page follows [`docs/INTERFACE.md`](docs/INTERFACE.md): plain nouns for
 headings, nothing from inside the program on a page, one solid button per form, the three tiers
-of destructive action, and American English throughout.
+of destructive action, and American English throughout. A page is built from the components in
+`templates/components/` (`<c-button>`, `<c-field>`, `<c-panel>`, `<c-confirm>`, …), never from
+markup copied off another page; a layout fix goes in the component, once. The interface check
+refuses a hand-written button, field or panel, and `tools/interface_debt.txt` lists the older
+templates still to move, with counts that may only fall. The stylesheets load through
+`static/css/app.css` into cascade layers; a rule goes in the layer that says what it is for
+(INTERFACE.md, "Stylesheets"), never wins by a longer selector, and adds no `!important`.
 
 ## Deployment
 

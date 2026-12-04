@@ -57,6 +57,36 @@ button,
 :is(button, .button).icon-only.small {
   padding: var(--space-1);
 }
+/* As tall as a button of the same size with words (a line of 1.5em, its padding and its border),
+   and square, so a ⋮ beside Announce lines up with it; never under the phone's floor (--tap). */
+:is(button, .button).icon-only {
+  --side: calc(1.5em + 2 * var(--space-2) + 2px);
+  min-width: max(var(--side), var(--tap, 0px));
+  min-height: max(var(--side), var(--tap, 0px));
+}
+:is(button, .button).icon-only.small {
+  --side: calc(1.5em + 2 * var(--space-1) + 2px);
+}
+/* On a phone every button is at least 44 px tall, a small one too, and an icon alone 44 px square:
+   the size a finger can hit (WCAG 2.5.5). The sidebar's and top bar's own controls, and a button
+   that reads as a link, keep theirs. */
+@media (max-width: 40rem) {
+  :is(button:not(.linklike, .navbtn, .iconbtn), .button) {
+    min-height: 2.75rem;
+  }
+  :is(button, .button) {
+    --tap: 2.75rem;
+  }
+  /* A field as tall as the button beside it, and a tick box's line as tall as a finger. The
+     roster's own tick boxes are drawn with the grid, not here. */
+  input:not([type="checkbox"], [type="radio"], [type="hidden"], [type="range"]),
+  select {
+    min-height: 2.75rem;
+  }
+  .check:not(.roster *) {
+    min-height: 2.75rem;
+  }
+}
 :is(button, .button).icon-only[aria-label]:is(:hover, :focus-visible)::after {
   content: attr(aria-label);
   position: absolute;
@@ -75,7 +105,9 @@ button,
 }
 /* State layers (Material 3): a veil of the control's own text color over its fill, 8% under the
    pointer and 10% focused or pressed, the same on every kind of control and with no JavaScript.
-   A link-like button in a line of text keeps its underline instead. */
+   A link-like button in a line of text keeps its underline instead. The veil is a
+   background-image, so a later layer's rule for one of these sets background-color, never the
+   background shorthand, which would wipe it (tools/a11y/test_state_layers.py). */
 :is(
   button:not(.linklike),
   .button,
@@ -290,6 +322,75 @@ form label,
 .row > .field:has(> .check) {
   flex: 0 1 auto;
 }
+/* A row of fields each as wide as what it holds, side by side at the left with room between
+   them, rather than one of them grown to fill the line and the rest pushed to its far end
+   (Sign-up rules: categories, license class, credentials). */
+.row.fit {
+  column-gap: var(--space-7);
+}
+.row.fit > * {
+  flex: 0 1 auto;
+}
+/* Paired rows (the generator's setup over its breakdown, Operating limits): the same two columns
+   in each, so the boxes line up down the rows and sit level across them under labels of any
+   length. Each field's label, box, tag and error take the rows of its row (subgrid). */
+.row.pairs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 16rem));
+  grid-template-rows: repeat(4, auto);
+  gap: 0 var(--space-4);
+  align-items: stretch;
+}
+.row.pairs > .field {
+  display: grid;
+  grid-row: span 4;
+  grid-template-rows: subgrid;
+  justify-items: start;
+}
+/* A default's tag under its box, where a label beside the field must stay one line
+   (<c-field>, default_tag_under). */
+.tag.under {
+  margin-top: var(--space-1);
+}
+/* A form's buttons at the right, Cancel and then the primary, as a confirmation's are; on a
+   phone, where they take a line each, the primary on top. A red button that replaces the work
+   (data-apart) is drawn at the left, apart. */
+.form-actions {
+  justify-content: flex-end;
+  flex-wrap: wrap-reverse;
+}
+.form-actions > [data-apart] {
+  order: -1;
+  margin-right: auto;
+}
+/* A set of tick boxes is one field: its legend reads as a label, with no box drawn round it
+   (<c-field set>). */
+fieldset.field {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+fieldset.field > legend {
+  padding: 0;
+  margin-bottom: var(--space-1);
+  font-weight: 400;
+}
+/* A box for a short answer is as wide as that answer (GOV.UK Design System, Text input: fixed
+   widths): a whole number (.num), a year, a callsign, a phone number. Its size attribute says how
+   many characters; a number box is never under three, for the caret, nor a short one over five.
+   Never wider than the line. */
+input:is(.num, [size]) {
+  width: calc(var(--chars, 5) * 1ch + 1.6rem);
+}
+input.num:is([size="1"], [size="2"]) {
+  --chars: 3;
+}
+input[size="10"] {
+  --chars: 10;
+}
+input[size="16"] {
+  --chars: 16;
+}
 .field > .check {
   flex-wrap: nowrap;
   align-items: flex-start;
@@ -299,6 +400,17 @@ form label,
   margin-top: var(--space-1);
 } /* level with the words' first line */
 .field > .check > label {
+  min-width: 0;
+}
+/* A tick box with no help under it keeps its words beside the box, wrapping there, rather than
+   dropping them whole under it (Agreements). */
+.check:not(:has(> .helptext)) {
+  flex-wrap: nowrap;
+}
+.check > input {
+  flex: none;
+}
+.check > label {
   min-width: 0;
 }
 /* A row-level action after an item in a list needs air, or "Run Remove" reads as one phrase. */
@@ -435,7 +547,4 @@ label .req {
 .field.haserror > textarea {
   border-color: var(--bad);
   border-width: 2px;
-}
-[hidden] {
-  display: none !important;
 }

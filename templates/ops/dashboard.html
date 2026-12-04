@@ -18,8 +18,9 @@ heading, and the event's link after the action, so that inside its window Check 
       {% if minor_readonly %}<p class="muted">Your guardian or a captain confirms and checks you in.</p>
     {% elif next_action == "check_in" and s.user.under_18 %}<p><a href="{% url 'my_schedule' %}">Check in on My schedule</a>, naming who is with you.</p>
     {% elif next_action == "check_in" %}<form method="post" action="{% url 'check_in' s.pk %}">{% csrf_token %}<button class="big" type="submit">{{ s|checkin_label }}</button></form>
-  {% elif next_action == "confirm" %}<form method="post" action="{% url 'confirm_signup' s.pk %}">{% csrf_token %}<button type="submit">Confirm you will be there</button></form>{% endif %}
-  <p><a class="button secondary" href="{% url 'event_detail' s.slot.event.pk %}">{% icon 'table' %}Open the roster</a></p>
+    {% endif %}
+    {# Confirming and opening the roster on one row, so a phone does not stagger them. #}
+    <div class="actions">{% if not minor_readonly and next_action == "confirm" %}<form method="post" action="{% url 'confirm_signup' s.pk %}">{% csrf_token %}<button type="submit">Confirm you will be there</button></form>{% endif %}<a class="button secondary" href="{% url 'event_detail' s.slot.event.pk %}">{% icon 'table' %}Open the roster</a></div>
     </section>
   {% endwith %}
 {% elif invite %}
@@ -28,7 +29,7 @@ heading, and the event's link after the action, so that inside its window Check 
       <h2 id="inv"><a href="{% url 'event_detail' e.pk %}">{{ e.title }}</a></h2>
       <p class="when">{% when e.start e.end e year=True %}</p>
       <p>{{ n }} open slot{{ n|pluralize }}. Tick the hours you can do on the roster and sign up for them together.</p>
-      <p><a class="button" href="{% url 'event_detail' e.pk %}">Open the roster</a></p>
+      <div class="actions"><a class="button" href="{% url 'event_detail' e.pk %}">Open the roster</a></div>
     </section>
   {% endwith %}
 {% endif %}

@@ -6,5 +6,5 @@ is over, or attendance is recorded. Or the roster is locked (FR-44). Nothing
   changes.{% endcomment %}
   <h1>Nothing changed</h1>
   <p>{{ why }}{% if club.contact_email %} The club: <a href="mailto:{{ club.contact_email }}">{{ club.contact_email }}</a>.{% endif %}</p>
-  <p><a class="button" href="{% url 'account_login' %}?next={% url 'my_schedule' %}">Sign in to see your schedule</a></p>
+  <div class="actions"><a class="button" href="{% url 'account_login' %}?next={% url 'my_schedule' %}">Sign in to see your schedule</a></div>
 {% endblock %}

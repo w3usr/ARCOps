@@ -1,0 +1,10 @@
+{# djlint:off #}{% comment %}A confirmation's two buttons: the safe one first, which closes the dialog and changes
+nothing, then the one that acts, in the slot. keep: the safe button's words, as "Keep Mult" or "Go
+back". dialog: the id of the c-confirm it closes.{% endcomment %}{# djlint:on #}
+<c-vars dialog="" keep="" />
+<div class="confirm-actions">
+  <c-button variant="secondary" commandfor="{{ dialog }}" command="close">
+    {{ keep }}
+  </c-button>
+  {{ slot }}
+</div>

@@ -1,4 +1,30 @@
-{% load nav %}
-<div class="actions">{% if not slot_count %}<button type="submit">Generate slots</button>{% else %}<button type="submit" name="mode" value="fill">Add slots to the empty hours</button>{% endif %}
-  {% if partial %}<button type="button" class="secondary" data-close>Cancel</button>{% else %}<a class="button secondary" href="{{ back }}">Cancel</a>{% endif %}
-{% if slot_count and not signups_exist %}<button type="submit" name="mode" value="replace" class="ghost danger small">{% icon 'trash' 'small' %}Regenerate slots</button>{% endif %}</div>
+{% comment %}The generator's buttons, at the right as every form's in Manage: Cancel, then the
+primary. Replacing the grid, the red one, is drawn at the left (data-apart), away from them, but
+comes last here: Enter in a field presses a form's first submit button, which must be the primary.
+Where filling would add nothing, the line above says so and its button is not drawn
+(static/css/roster.css).{% endcomment %}
+<div class="actions form-actions">
+  {% if partial %}
+    <c-button variant="secondary" data-close>
+      Cancel
+    </c-button>
+  {% else %}
+    <c-button variant="secondary" href="{{ back }}">
+      Cancel
+    </c-button>
+  {% endif %}
+  {% if not slot_count %}
+    <c-button type="submit">
+      Generate slots
+    </c-button>
+  {% else %}
+    <c-button type="submit" name="mode" value="fill">
+      Add slots to the empty hours
+    </c-button>
+  {% endif %}
+  {% if slot_count and not signups_exist %}
+    <c-button type="submit" variant="ghost-danger" size="small" icon="trash" name="mode" value="replace" data-apart>
+      Regenerate slots
+    </c-button>
+  {% endif %}
+</div>

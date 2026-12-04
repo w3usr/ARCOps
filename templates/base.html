@@ -19,18 +19,8 @@ localStorage, where they would keep member names and rosters (technical addendum
 <meta name="htmx-config" content='{"allowEval":false,"allowScriptTags":false,"includeIndicatorStyles":false,"historyCacheSize":0,"selfRequestsOnly":true}'>
 {% if club.branding.favicon %}<link rel="icon" href="{{ club.branding.favicon }}">{% endif %}
 {% if club.branding.apple_touch_icon %}<link rel="apple-touch-icon" href="{{ club.branding.apple_touch_icon }}">{% endif %}
-{# In cascade order; each file says on its first line what it holds. #}
-<link rel="stylesheet" href="{% static 'css/tokens.css' %}">
-<link rel="stylesheet" href="{% static 'css/base.css' %}">
-<link rel="stylesheet" href="{% static 'css/shell.css' %}">
-<link rel="stylesheet" href="{% static 'css/signed-out.css' %}">
-<link rel="stylesheet" href="{% static 'css/footer.css' %}">
-<link rel="stylesheet" href="{% static 'css/components.css' %}">
-<link rel="stylesheet" href="{% static 'css/forms.css' %}">
-<link rel="stylesheet" href="{% static 'css/tables.css' %}">
-<link rel="stylesheet" href="{% static 'css/manage.css' %}">
-<link rel="stylesheet" href="{% static 'css/roster.css' %}">
-<link rel="stylesheet" href="{% static 'css/pages.css' %}">
+{# One stylesheet, which loads the others into cascade layers in its own order (app.css). #}
+<link rel="stylesheet" href="{% static 'css/app.css' %}">
 {# The club's color, from club.yaml (TR-40), checked for AA contrast in apps.ops.config. #}
 {# djlint:off H025 #}<style>:root { --brand: {{ club.branding.accent }}; }</style>
 {# djlint:on #}
@@ -122,7 +112,7 @@ the page, not under the sidebar.{% endcomment %}
 {% if acting_guardian %}<div class="banner acting" role="status"><p><strong>Acting for {{ user.display_first }}</strong> (under 18). Sign-ups, cancellations, check-ins, and profile changes you make now are on their behalf and recorded in your name. You are {{ acting_guardian.display_first }}.</p><form method="post" action="{% url 'act_stop' %}">{% csrf_token %}<button type="submit" class="secondary">Stop acting for them</button></form></div>{% endif %}
 {% if minor_readonly %}<div class="banner readonly" role="status"><p><strong>Read-only.</strong> A member under 18 sees their schedule, rosters, and messages here; sign-ups, changes, and profile edits are made by a guardian from their own account. You can change your own password.</p></div>{% endif %}
 {% if impersonator %}<div class="banner impersonating" role="status"><p><strong>Viewing as {{ user.full_name }}</strong>. Read-only: nothing can be changed from this view. You are {{ impersonator.short_name }}.</p><form method="post" action="{% url 'impersonate_stop' %}">{% csrf_token %}<button type="submit" class="secondary">Stop viewing as them</button></form></div>{% endif %}
-<main id="main" tabindex="-1" class="{% if user.is_authenticated %}content{% else %}plain{% endif %} {% block main_class %}{% endblock %}">
+<main id="main" tabindex="-1" class="{% if user.is_authenticated %}content{% else %}plain{% endif %} {% block main_class %}{% endblock %}" {% block main_attrs %}{% endblock %}>
 {# A live region already present at load announces nothing, so app.js focuses it instead. #}
 {% comment %}A standing question, shaped and placed like a message rather than a banner: it is
   the same kind of thing to a reader, and a rail of banners reads as a wall. It stays until

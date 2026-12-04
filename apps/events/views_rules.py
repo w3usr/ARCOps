@@ -52,7 +52,7 @@ class LimitForm(NoColon, forms.ModelForm):
             "max_total_hours": "Maximum on-air hours for the event",
             "min_break_minutes": "Shortest break that counts as off time (minutes)",
         }
-        # Sized to what they hold, one a line; a decimal keypad for the hours.
+        # Sized to what they hold, two a line (stages/slots.html); a decimal keypad for the hours.
         widgets = {
             "max_hours_per_day": forms.TextInput(
                 attrs={"inputmode": "decimal", "class": "num", "size": 4}

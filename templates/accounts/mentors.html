@@ -19,6 +19,6 @@
       <ul class="list">{% for r in n.rows %}<li>{{ r.lead }}{% if r.other %} <span class="muted">({{ r.other }})</span>{% endif %}: {{ r.open }} open</li>{% endfor %}</ul>
     </section>
 {% empty %}<p>No shifts need a mentor at the moment. Join anyway and we will tell you when one does.</p>{% endfor %}
-<p><a class="button" href="{% url 'join_form' link.token %}">Volunteer: create your account</a></p>
+<div class="actions"><a class="button" href="{% url 'join_form' link.token %}">Volunteer: create your account</a></div>
 <p class="muted">Names of the people on each shift are shown to members only.</p>
 {% endblock %}

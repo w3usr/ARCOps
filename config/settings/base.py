@@ -34,6 +34,7 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "django.contrib.humanize",
     "django.forms",  # its widget templates, for FORM_RENDERER below
+    "django_cotton.apps.SimpleAppConfig",  # <c-...> components; configured under TEMPLATES below
     "allauth",
     "allauth.account",
     "allauth.mfa",
@@ -103,12 +104,32 @@ if CLUB_OVERLAY_DIR and (CLUB_OVERLAY_DIR / "templates").is_dir():
 # an error about the whole form is a Problem message, like any other.
 FORM_RENDERER = "django.forms.renderers.TemplatesSetting"
 
+# The page's parts are components (technical addendum A34, docs/INTERFACE.md "Components"):
+# templates/components/button.html is written <c-button> in a page. django-cotton turns each
+# <c-...> tag into an include as a template is loaded, so nothing runs in the browser and there is
+# no build step. Its loader is listed here by hand (SimpleAppConfig, in INSTALLED_APPS) rather than
+# letting the library rewrite this setting at start-up, so what loads a template is on this page.
+COTTON_DIR = "components"
+# A component sees only what it is handed, plus the request, the user and their permissions: a
+# part that quietly reads a page's variables is a part that only works on that page.
+COTTON_ISOLATE_BY_DEFAULT = True
+
 TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
         "DIRS": _template_dirs,
-        "APP_DIRS": True,
         "OPTIONS": {
+            "loaders": [
+                (
+                    "django.template.loaders.cached.Loader",
+                    [
+                        "django_cotton.cotton_loader.Loader",
+                        "django.template.loaders.filesystem.Loader",
+                        "django.template.loaders.app_directories.Loader",
+                    ],
+                )
+            ],
+            "builtins": ["django_cotton.templatetags.cotton"],
             "context_processors": [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",

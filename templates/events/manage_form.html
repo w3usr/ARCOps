@@ -8,7 +8,8 @@
 {% block content %}
   {% comment %}One of Manage's forms, on its own page or, through htmx, inside Manage's dialog.
 In the dialog the form posts with htmx and a refusal comes back there; on the page it posts and
-  redirects, as every form here does without JavaScript (apps/events/form_pages.py).{% endcomment %}
+redirects, as every form here does without JavaScript (apps/events/form_pages.py). Its buttons
+  sit at the right, Cancel first and the primary last, as in a confirmation.{% endcomment %}
   {% if not partial %}<p class="crumbs"><a href="{% url 'event_list' %}">Events</a> › <a href="{% url 'event_detail' event.pk %}">{{ event.title }}</a> › <a href="{{ back }}">Manage</a></p>{% endif %}
   <h1 id="dialog-title">{{ heading }}</h1>
   {% if form.errors %}<p class="msg error" role="alert"><span class="lvl">Problem:</span> {{ refused|default:"Nothing was saved; correct the fields marked below." }}</p>{% endif %}
@@ -19,7 +20,20 @@ In the dialog the form posts with htmx and a refusal comes back there; on the pa
     {% if actions_template %}
       {% include actions_template %}
     {% else %}
-      <div class="actions"><button type="submit">{{ submit }}</button> {% if partial %}<button type="button" class="secondary" data-close>Cancel</button>{% else %}<a class="button secondary" href="{{ back }}">Cancel</a>{% endif %}</div>
+      <div class="actions form-actions">
+        {% if partial %}
+          <c-button variant="secondary" data-close>
+            Cancel
+          </c-button>
+        {% else %}
+          <c-button variant="secondary" href="{{ back }}">
+            Cancel
+          </c-button>
+        {% endif %}
+        <c-button type="submit">
+          {{ submit }}
+        </c-button>
+      </div>
     {% endif %}
   </form>
 {% endblock %}

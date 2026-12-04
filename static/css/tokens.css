@@ -1,7 +1,9 @@
 /*
   ARCOps stylesheets (TR-5): plain CSS, no framework and no build step, semantic class names.
-  The files are linked in this order by templates/base.html, and the order is the cascade's:
-  tokens, base, shell, signed-out, footer, components, forms, tables, manage, roster, pages.
+  templates/base.html links app.css alone, which loads the others into cascade layers: tokens;
+  base; components (components, forms, tables); frame (shell, signed-out, footer); pages
+  (manage, roster, pages); flow. A later layer beats an earlier one whatever the selectors, so
+  a rule goes in the layer that says what it is for (app.css, docs/INTERFACE.md "Stylesheets").
   Formatted by Prettier (tools/check.sh and CI check it).
 
   How a page should read, and which class does what, is in docs/INTERFACE.md. Read it before

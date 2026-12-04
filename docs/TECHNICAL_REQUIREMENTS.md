@@ -1289,7 +1289,102 @@ systemd timer like the others.
 
 **Decided by** SK on 2026-11-30, asking for the audit's announcement finding to be fixed as filed.
 
+### A34. TR-4, TR-5 and A8: a page's parts are server-side components (django-cotton)
+
+**Original (TR-4).** "**Front end: server-rendered Django templates, progressively enhanced with
+htmx** and a small amount of plain JavaScript; **no single-page framework**." A8 made the
+stylesheet hand-written, with no framework, and named the kit page as where a part is defined.
+
+**What went wrong.** The kit page drew each part once, but every page copied the markup rather
+than calling it: 105 hand-written labels in 36 templates, the shared field partial included in 6
+places, and about 335 selector lines in `pages.css` and `roster.css`. Pages drifted from each
+other one at a time (the Approvals search box was built differently from the Members one;
+Settings put its help above the box, against the Forms rule), and each fix went to the pages where
+it showed: five of the nine changes before this one adjusted spacing or layout on one to three
+pages each.
+
+**Decision.** The parts are components in `templates/components/`, written into a page as
+`<c-button>`, `<c-field>`, `<c-panel>`, `<c-page-head>`, `<c-search>` and `<c-confirm>`
+(`docs/INTERFACE.md`, "Components"), using **django-cotton 2.9.0** (MIT). It compiles each
+`<c-…>` tag into an include as the template is loaded, so TR-4 holds unchanged: nothing runs in
+the browser, there is no build step and no Node, and every page still works with JavaScript off.
+The stylesheets and Material 3 approach of A8 are untouched; a component draws the classes they
+already style. The configuration is written out in `config/settings/base.py` (its
+`SimpleAppConfig`, so the library does not rewrite `TEMPLATES` at start-up), and components are
+isolated: one sees only what it is handed, plus the request, the user and their permissions. The
+library does patch Django's template lexer, to allow a template tag inside a component's
+attribute; it is pinned, and the application tests and the accessibility sweep run through it.
+
+`tools/check_interface.sh` refuses a hand-written button, dialog, field, panel or page head in any
+template outside `templates/components/`. The 74 templates written before the components, holding
+398 such parts, are listed in `tools/interface_debt.txt` with a count each that may only fall, so
+a new page is built from components from its first line and an old one cannot gain a part by
+hand. Approvals, Members, Settings and the kit page were converted first: a snapshot of every page
+for seven roles at two widths (`tools/a11y/test_page_snapshot.py`) showed Members and every event
+form drawn exactly as before, and Approvals and Settings changed only as meant (Settings' help now
+follows its box).
+
+*Considered:* a visual library (Bootstrap and the like), which would mean rewriting every template
+against A8's color roles and would not stop a page copying markup; web-component kits (Shoelace,
+Web Awesome, `@material/web`), which draw nothing without JavaScript (TR-4); `django-components`,
+which also brings per-component Python classes and media handling this application does not need.
+
+**Requested by** the project lead on 2026-12-03 as a trial on a branch; adopting it is the project
+lead's decision after review of the converted pages.
+
+### A35. TR-5, A16: the stylesheets in cascade layers
+
+**Original (A16).** The eleven files are linked by `templates/base.html` "in that order, which is
+the cascade's order", and cascade layers were not adopted, "which would let a later file beat a
+more specific rule in an earlier one and so change what pages draw. Either can be a deliberate
+change of its own." This is that change.
+
+**Why.** Between files, a later file won only against a selector no more specific than its own,
+so whether a page's rule or a component's applied depended on both the file order and the length
+of two selectors in different files. A component could not say "this is my default" and mean it,
+and a page could not override one without out-specifying it. With layers, which file a rule is
+in says what it may override.
+
+**Decision.**
+- **`templates/base.html` links one file, `static/css/app.css`**, which imports the others into
+  six layers in this order: `tokens`; `base`; `components` (`components.css`, `forms.css`,
+  `tables.css`); `frame` (`shell.css`, `signed-out.css`, `footer.css`); `pages` (`manage.css`,
+  `roster.css`, `pages.css`); `flow` (`flow.css`, new). A later layer beats an earlier one
+  whatever the selectors; inside a layer, specificity and file order decide as before
+  (`docs/INTERFACE.md`, "Stylesheets"). Nothing is built; apart from the moves below, every
+  rule is where it was.
+- **The frame comes after the components**, not before as the files were linked: the sidebar's
+  and top bar's controls are `<button>`s drawn their own way, and below the components the
+  generic button rule would have repainted them.
+- **Moved to the layer that says what they are for:** to `base.css`, the `h3` default and, from
+  `roster.css`, the print rule that sets a link as plain words (in the pages layer it beat links
+  that color themselves, the skip link among them); the empty state to `tables.css`; and to
+  `flow.css`, the last layer, the rules by which a card's, a section's, a panel body's and a
+  definition's first and last child sit on its padding, so that a part's own margin (a stepper's,
+  a fold's) cannot push against a box's edge. Two rules in `roster.css` now name the case they
+  mean, where before a longer selector in another file quietly overrode them: the slot dialog's
+  field width leaves a field of tick boxes alone, and a group of fields keeps the line above it
+  when it follows another.
+- **`[hidden]` is the one rule outside the layers**, at the end of `app.css`, without
+  `!important`. Between layers `!important` runs backwards (an earlier layer's wins), which would
+  have stopped the roster's print rule from showing the hours the screen folds.
+- **Cost:** one more request before the first paint (`app.css`, then the eleven files together).
+  A browser without cascade layers (Chrome before 99, Firefox before 97, Safari before 15.4, all
+  2022) ignores every import and draws
+  the pages unstyled; the application already needs features from 2025 and 2026 (A9, A10).
+
+**Verified unchanged.** Each element's computed style, `::before`, `::after`, `::marker` and
+`::placeholder` included, compared in the page with the eleven files as they were linked before,
+on every page the role reaches: a sysadmin (54 pages), a member (12) and signed out (3), each at
+390, 700, 860 and 1280 px, in dark, in forced colors and in print: no difference in any of the 21.
+The comparison found one difference on the way, the skip link's printed color, which the print
+rule's move above restored. Four of a sysadmin's pages, screenshotted at 1280 and 390 px, match
+the old stylesheets pixel for pixel.
+
+**Requested by** SK on 2026-12-03 ("yeah I like your suggestions"), following A34; adopting it is
+the project lead's decision after review.
+
 <sub>Addendum drafted by Claude (Anthropic), `claude-opus-5-5`, at SK's direction on 2026-10-19
-(A1 to A4), 2026-10-20 (A5), 2026-10-26 (A6), 2026-10-28 (A7), 2026-10-30 (A8), 2026-11-03 (A9), 2026-11-06 (A10), 2026-11-12 (A11), 2026-11-16 (A12, A13), 2026-11-19 (A14, A15), 2026-11-23 (A16 to A19), 2026-11-24 (A20), 2026-11-25 (A21 to A27), 2026-11-27 (A28 and its amendment, A29) and 2026-11-30 (A30 to A33), from the dated decision records named in each entry; the
+(A1 to A4), 2026-10-20 (A5), 2026-10-26 (A6), 2026-10-28 (A7), 2026-10-30 (A8), 2026-11-03 (A9), 2026-11-06 (A10), 2026-11-12 (A11), 2026-11-16 (A12, A13), 2026-11-19 (A14, A15), 2026-11-23 (A16 to A19), 2026-11-24 (A20), 2026-11-25 (A21 to A27), 2026-11-27 (A28 and its amendment, A29), 2026-11-30 (A30 to A33) and 2026-12-03 (A34, A35), from the dated decision records named in each entry; the
 technical requirements above are unchanged.<br>Co-Authored-By: Claude Opus 5.5
 &lt;noreply@anthropic.com&gt;</sub>

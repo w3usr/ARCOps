@@ -1,12 +1,15 @@
 {% comment %}Any of Manage's forms. A form that names groups (FieldGroups) draws each as a fieldset
 with its legend, and the rest one under another (NN/g: a single column, related fields grouped);
-any other form keeps its fields in a row.{% endcomment %}
+any other form keeps its fields in a row. A group of paired rows (the generator's setup over its
+breakdown) draws each row in the same two columns, so the counts line up, and the lengths.{% endcomment %}
 {{ form.non_field_errors }}
-{% if form.field_groups %}{% for h in form.hidden_fields %}{{ h }}{% endfor %}{% for legend, fields in form.field_groups %}{% if legend %}
-<fieldset class="group"><legend>{{ legend }}</legend><div class="row">{% for f in fields %}{% include "events/forms/_field.html" %}{% endfor %}</div></fieldset>
+{% if form.field_groups %}{% for h in form.hidden_fields %}{{ h }}{% endfor %}{% for legend, rows, paired in form.field_groups %}{% if legend %}
+<fieldset class="group"><legend>{{ legend }}</legend>{% for fields in rows %}<div class="row{% if paired %} pairs{% endif %}">{% for f in fields %}{% include "events/forms/_field.html" %}{% endfor %}</div>{% endfor %}</fieldset>
 {% else %}
-{% for f in fields %}
-  {% include "events/forms/_field.html" %}
+{% for fields in rows %}
+  {% for f in fields %}
+    {% include "events/forms/_field.html" %}
+  {% endfor %}
 {% endfor %}
 {% endif %}
 {% endfor %}

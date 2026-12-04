@@ -77,12 +77,6 @@
 .panel-body {
   padding: var(--space-4) var(--space-5);
 }
-.panel-body > :first-child {
-  margin-top: 0;
-}
-.panel-body > :last-child {
-  margin-bottom: 0;
-}
 .panel-foot {
   display: flex;
   flex-wrap: wrap;
@@ -118,6 +112,29 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
+}
+/* On a phone a row of buttons fills the line: a button alone is as wide as the line, two share it,
+   and a ghost button's words center like the others', so a stack of them reads as one column, not
+   a zigzag. A panel's or a group's heading's actions take a line of their own under it; a page
+   heading's and the event header's stay beside the heading. A footer's button takes a line of its
+   own, under its note or tick box. An icon alone keeps its square. */
+@media (max-width: 40rem) {
+  :is(.panel-head, .group-head) > .actions {
+    flex: 1 1 100%;
+  }
+  .actions:not(.page-head > *, .event-head-row > *)
+    > :is(button, .button, form):not(.icon-only),
+  .actions:not(.page-head > *, .event-head-row > *)
+    > form
+    > :is(button, .button):not(.icon-only) {
+    flex: 1 1 auto;
+  }
+  .actions:not(.page-head > *, .event-head-row > *) > form {
+    display: flex;
+  }
+  .panel-foot > :is(button, .button):not(.icon-only) {
+    flex: 1 1 100%;
+  }
 }
 /* A list of rows inside a panel, each with its actions at the end; a phone puts them under. */
 ul.rows {
@@ -267,9 +284,19 @@ button:disabled {
   color: var(--fg);
   font-size: var(--t-body);
 }
+/* The search box and its Search button on one line whatever the width, the box taking what the
+   button leaves (<c-search>). */
+.searchbox {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: 1 1 18rem;
+  min-width: 0;
+}
 .search {
   position: relative;
   flex: 1 1 14rem;
+  min-width: 0;
   max-width: 24rem;
 }
 .search > .icon {
@@ -306,6 +333,11 @@ button:disabled {
 }
 .switch a:hover {
   color: var(--fg);
+}
+@media (max-width: 40rem) {
+  .switch a {
+    min-height: 2.75rem;
+  }
 }
 .switch a[aria-current] {
   background: var(--accent-soft);
@@ -503,23 +535,10 @@ button:disabled {
 .k-icons > li + li {
   border-top: 0;
 }
-:is(.card, .section) > :nth-child(1 of :not(input[type="hidden"])) {
-  margin-top: 0;
-} /* a form's hidden fields draw nothing */
-:is(.card, .section) > :last-child {
-  margin-bottom: 0;
-} /* the padding is the space under it */
 /* A box's name reads as a panel header's does: 18 px, 17 px down from its edge (INTERFACE.md,
    Shape). */
 :is(.card, .section) > h2 {
   font-size: var(--t-lede);
-}
-/* ...and a margin one level down collapses through its parent into that space: a table in its
-   wrapper, the last line of a message, the last paragraph of rich text. */
-:is(.card, .section) > .table-wrap:last-child > .table,
-:is(.card, .section) > details:last-child > :last-child,
-:is(.card, .section) .prose:last-child > :last-child {
-  margin-bottom: 0;
 }
 .list {
   padding-left: var(--space-5);
@@ -657,12 +676,6 @@ button:disabled {
 .dl dd {
   margin: 0;
 }
-.dl dd > :first-child {
-  margin-top: 0;
-}
-.dl dd > :last-child {
-  margin-bottom: 0;
-} /* rich text beside its label */
 @media (min-width: 40rem) {
   .dl {
     display: grid;

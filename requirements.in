@@ -16,6 +16,9 @@ argon2-cffi
 weasyprint>=70
 # django-tinymce (TR-6, FR-115): the WYSIWYG editor.
 django-tinymce==5.0.0
+# django-cotton (MIT, technical addendum A34): a page's parts as <c-...> components, resolved on
+# the server as the template loads. No JavaScript and no build step (TR-4).
+django-cotton==2.9.0
 tzdata  # every zone name a browser may report, old ones too (Asia/Calcutta), where the system lacks them (A38)
 phonenumbers  # Google libphonenumber, for showing a number the way its country writes it
 # polib (MIT): compiles locale/en/LC_MESSAGES/django.po to the .mo Django reads, so the club's

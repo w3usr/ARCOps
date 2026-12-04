@@ -49,7 +49,7 @@ from .models import (
 from .services import meets
 from .services.manage import duplicate_event, generate_with_capacities, has_signups
 from .services.reshape import misfit
-from .services.slots import left_outside, limit_report
+from .services.slots import NOTHING_TO_ADD, left_outside, limit_report
 from .services.viability import club_rule
 from .views_rules import captained_event, rules_context
 from .views_slots import _typed_utc, roster_or_slot
@@ -287,18 +287,24 @@ def _num(size):
 
 class FieldGroups:
     """Fields drawn in groups, each a fieldset with a legend, or loose where the legend is empty
-    (forms/_fields.html; NN/g: visually group related labels and fields). `GROUPS` names them."""
+    (forms/_fields.html; NN/g: visually group related labels and fields). `GROUPS` names them:
+    a list of names is one row, and a list of lists is rows of their own whose columns line up
+    (the generator's setup over its breakdown, each a count beside a length)."""
 
-    GROUPS: list[tuple[str, list[str]]] = []
+    GROUPS: list[tuple[str, list]] = []
 
     @property
     def field_groups(self):
+        """(legend, rows, paired) for each group with a field left in it."""
         seats = [n for n in self.fields if n.startswith("cap_")]
         out = []
         for legend, names in self.GROUPS:
-            names = seats if names == ["cap_*"] else [n for n in names if n in self.fields]
-            if names:
-                out.append((legend, [self[n] for n in names]))
+            paired = bool(names) and isinstance(names[0], list)
+            rows = names if paired else [seats if names == ["cap_*"] else names]
+            rows = [[self[n] for n in row if n in self.fields] for row in rows]
+            rows = [row for row in rows if row]
+            if rows:
+                out.append((legend, rows, paired))
         return out
 
 
@@ -337,7 +343,7 @@ class GenerateForm(NoColon, FieldGroups, SeatFields, forms.Form):
         ("Slots", ["minutes"]),
         (
             "Setup and breakdown",
-            ["setup_slots", "setup_minutes", "breakdown_slots", "breakdown_minutes"],
+            [["setup_slots", "setup_minutes"], ["breakdown_slots", "breakdown_minutes"]],
         ),
         ("Seats in each slot", ["cap_*"]),
     ]
@@ -378,6 +384,7 @@ class GenerateForm(NoColon, FieldGroups, SeatFields, forms.Form):
             f = self.fields[name]
             f.initial = self._slot_default
             f.default_tag, f.default_value = "Same as a slot", self._slot_default
+            f.default_tag_under = True  # under the box, so the count's label beside stays level
             f.widget.attrs.update(
                 {"data-follows": "minutes", "data-default": str(self._slot_default)}
             )
@@ -1293,7 +1300,8 @@ def _preview(event, positions, form, fill) -> str:
 def _preview_parts(text: str) -> dict:
     """The line as a headline and the rest: "51 slots" over "51 per position × 1 position…"."""
     head, sep, rest = text.partition(": ")
-    return {"preview_head": head, "preview_rest": rest} if sep else {"preview_head": text}
+    parts = {"preview_head": head, "preview_rest": rest} if sep else {"preview_head": text}
+    return parts | {"preview_nothing": text == NOTHING_TO_ADD}
 
 
 @login_required
@@ -1318,7 +1326,8 @@ def slots_generate(request, pk):
             request,
             event,
             form,
-            heading="Generate slots",
+            # Named as the button that opened it: once slots exist, that is what it does.
+            heading="Add slots to the empty hours" if slot_count else "Generate slots",
             submit="Generate slots",
             step="slots",
             fields="events/forms/generate.html",
@@ -1330,9 +1339,8 @@ def slots_generate(request, pk):
                 "slots are added one at a time."
                 + ("" if signups else " Regenerate slots replaces the whole grid instead.")
                 if slot_count
-                else "One slot per position per interval across the on-air hours (set above the "
-                "generator on Slots; the whole event unless chosen), plus setup and breakdown slots "
-                "at the ends."
+                else "One slot per position for each interval of the on-air hours, plus setup "
+                "and breakdown slots at the ends."
             ),
             slot_count=slot_count,
             signups_exist=signups,

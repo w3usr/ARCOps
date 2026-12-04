@@ -1,0 +1,13 @@
+{# djlint:off #}{% comment %}A button, or a link drawn as one (docs/INTERFACE.md, "Controls").
+
+  <c-button>Save</c-button>                                  the form's one primary
+  <c-button variant="secondary" icon="plus">Add a location</c-button>
+  <c-button variant="ghost-danger" size="small" icon="trash">Remove</c-button>
+  <c-button href="{% url 'invitations' %}" icon="user-plus">Invite</c-button>   a link
+  <c-button variant="ghost" size="small" icon="more" icon_only aria-label="More actions for Mult" popovertarget="k-menu" />
+
+variant: primary (the default), secondary, ghost, ghost-danger, danger-outline, danger; anything
+else is refused. size: small, for an action on one row. icon: a name from the nav tags' set, drawn
+before the word, at the small size on a small button. type is "button" unless given, so a button
+never submits a form by accident. Every other attribute (name, value, form, commandfor, command,
+popovertarget, aria-label, disabled) is passed to the element as written.{% endcomment %}{# djlint:on #}{% load nav components %}<c-vars variant="primary" size="" icon="" href="" type="button" icon_only="" />{% if href %}<a href="{{ href }}" class="{% button_class variant size icon_only True %}" {{ attrs }}>{% if icon %}{% icon icon size %}{% endif %}{{ slot|trim }}</a>{% else %}<button type="{{ type }}" class="{% button_class variant size icon_only %}" {{ attrs }}>{% if icon %}{% icon icon size %}{% endif %}{{ slot|trim }}</button>{% endif %}

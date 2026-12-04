@@ -26,7 +26,7 @@ its refusal, with the swap.{% endcomment %}
   {% include "_messages.html" %}
   {% block stage %}{% endblock %}
 </div>
-{% if back or onward %}<p class="stage-foot">{% if back %}<a class="button secondary" href="{% url 'event_step' event.pk back.key %}">{% icon 'chevron-left' %}Back to {{ back.name }}</a>{% endif %}{% if onward %}<a class="button secondary" href="{% url 'event_step' event.pk onward.key %}">Continue to {{ onward.name }}{% icon 'chevron-right' %}</a>{% endif %}</p>{% endif %}
+{% if back or onward %}<p class="stage-foot">{% if back %}<a class="button secondary" href="{% url 'event_step' event.pk back.key %}">{% icon 'chevron-left' %}Back to {{ back.name }}</a>{% endif %}{% if onward %}<a class="button secondary onward" href="{% url 'event_step' event.pk onward.key %}">Continue to {{ onward.name }}{% icon 'chevron-right' %}</a>{% endif %}</p>{% endif %}
 
 {% if event %}{% comment %}The dialog the buttons above open their forms in: htmx fills it from the form's own
 page, and each form posts back to it there. Escape or the close button closes it, and focus goes

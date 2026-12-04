@@ -109,7 +109,7 @@ html[data-nav="rail"] .shell {
   font: inherit;
   font-size: var(--t-small);
   font-weight: 400;
-  background: none;
+  background-color: transparent;
   border: 0;
   width: 100%;
   text-align: left;
@@ -123,7 +123,7 @@ html[data-nav="rail"] .shell {
   color: var(--muted);
 }
 .navlist a[aria-current="page"] {
-  background: var(--accent-soft);
+  background-color: var(--accent-soft);
   color: var(--accent-soft-fg);
   font-weight: 700;
 }
@@ -175,7 +175,7 @@ html[data-nav="rail"] .shell {
   width: 2.5rem;
   height: 2.5rem;
   border-radius: var(--r-button);
-  background: none;
+  background-color: transparent;
   border: 0;
   color: var(--fg);
   cursor: pointer;
@@ -239,7 +239,7 @@ html[data-nav="rail"] #nav-toggle .icon {
   border: 1px solid var(--line);
   border-radius: var(--r-button);
   padding: var(--space-2) var(--space-7) var(--space-2) var(--space-3);
-  background: var(--panel);
+  background-color: var(--panel);
 }
 .filter > summary::-webkit-details-marker {
   display: none;
@@ -307,6 +307,12 @@ html[data-nav="rail"] #nav-toggle .icon {
   transform: translateY(-50%);
 }
 @media (max-width: 40rem) {
+  /* A filter's chip as tall as a finger, its words on the middle. */
+  .filter > summary {
+    display: flex;
+    align-items: center;
+    min-height: 2.75rem;
+  }
   /* No room to float a panel over a phone: it opens in the flow and pushes the table down. */
   .filter > fieldset {
     position: static;
@@ -329,8 +335,14 @@ html[data-nav="rail"] #nav-toggle .icon {
 
 /* Under 60rem: a top bar with the menu button; the sidebar becomes an off-canvas drawer. */
 @media (max-width: 60rem) {
+  /* One column, the page taking the height the top bar leaves, so on a short page the footer
+     still sits at the bottom of the screen and no band of the sidebar's color shows under it. */
   .shell {
-    display: block;
+    display: flex;
+    flex-direction: column;
+  }
+  .shell > .page {
+    flex: 1;
   }
   .topbar {
     display: flex;
@@ -347,6 +359,11 @@ html[data-nav="rail"] #nav-toggle .icon {
   .topbar .brand img {
     width: 2.25rem;
     height: 2.25rem;
+  }
+  :is(.topbar, .sidenav) .iconbtn {
+    flex: none;
+    width: 2.75rem;
+    height: 2.75rem;
   }
   .only-desktop {
     display: none;
