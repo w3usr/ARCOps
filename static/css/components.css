@@ -259,6 +259,12 @@ ul.rows > li > form.inline {
   gap: var(--space-2);
   padding: var(--space-3) var(--space-5);
 }
+/* Its gap spaces its parts. A form's field margin (form > div) and a label's (form label) stacked
+   on it, setting the filters' row far below the search and the box 2px above its button. */
+.toolbar > div,
+.toolbar .search {
+  margin: 0;
+}
 .toolbar .count {
   margin-left: auto;
   color: var(--muted);
@@ -392,6 +398,11 @@ button:disabled {
 .table.data td.row-actions {
   text-align: right;
   white-space: nowrap;
+}
+/* nowrap does not reach into a flex row: a form of buttons wrapped there, the table having
+   narrowed the column to its widest button (Entry links). */
+.table.data td.row-actions form.inline {
+  flex-wrap: nowrap;
 }
 .section .table.data :is(th, td):first-child {
   padding-left: var(--space-2);

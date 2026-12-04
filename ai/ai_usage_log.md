@@ -6018,3 +6018,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Analysis and edit. Cause: two inline forms in a cell the table's auto layout narrowed below their combined width, without the `row-actions` nowrap other tables use. Checked by a throwaway Playwright measure (deleted) in Chromium and WebKit at 1280, 1024 and 390 px: both buttons on one line in every row, no sideways overflow; the events and accounts tests that render the page pass.
 - **Human Review Status**: Pending review
 - **Git Hash**: 99e998e
+
+## [2026-12-04 13:39 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: Find why the Members toolbar's rows stood far apart, measure every page a sysadmin reaches for the same kind of fault, and fix what the measurement found.
+- **Sections/Files Affected**: static/css/components.css (a toolbar's divs and search label carry no margin of their own; a row-actions cell's form of buttons does not wrap); static/css/flow.css (a stack's disclosure, and a link-button in an actions, filters or stage-foot row, carry no block margin; a panel's toolbar no bottom margin); templates/accounts/entry_links.html (Actions: Pause or Resume on the row, the rest under a ⋮ menu built from c-button, as on Members); tools/interface_debt.txt (entry_links.html 9 to 4).
+- **Nature of Contribution**: Analysis, edit. Cause: field and disclosure margins added to flex gaps (form > div, form label, details, a.button) and a search row's margin inside a panel. A throwaway Playwright sweep (deleted) measured all 54 sysadmin pages in Chromium at 1280 and 390 px for margins on top of a gap, misaligned controls in a row, buttons stacked in a table cell, space inside a box beyond its padding, and spacing between parts from page to page; after the fix it finds no stacked cell and no misaligned row, and spacing between parts is the same on every page. The new menu was opened in Chromium and WebKit at both widths, and its Give it 30 more days button posted and extended the link. The layout browser tests (Firefox skipped locally) and the entry-link application tests pass.
+- **Human Review Status**: Pending review
+- **Git Hash**: pending

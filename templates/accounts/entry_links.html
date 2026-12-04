@@ -50,12 +50,20 @@
           <td data-label="Kind">{% if l.kind == "class" %}Class{% else %}Community{% endif %}</td><td data-label="Domain">{{ l.required_domain|default:"any" }}</td><td data-label="Expires">{{ l.expires_at|plain_day }}</td>
           <td data-label="Joined">{{ l.joined_count }}{% if l.cap %} / {{ l.cap }}{% endif %}</td>
           <td data-label="State">{% if l.is_open %}<span class="tag ok">open</span>{% else %}<span class="tag">{{ l.get_state_display|lower }}{% if l.state == "active" %}, closed{% endif %}</span>{% endif %}</td>
-          <td data-label="Actions">
+          {% comment %}One action on the row, the rest under ⋮ as on Members: four buttons in the cell
+          wrapped into three ragged lines. The menu sits inside the form, so its buttons post it.{% endcomment %}
+          <td data-label="Actions" class="row-actions">
             <form method="post" action="{% url 'entry_link_action' l.pk %}" class="inline">
               {% csrf_token %}
-              {% if l.state == "active" %}<button type="submit" name="action" value="pause" class="secondary small">Pause</button>{% elif l.state == "paused" %}<button type="submit" name="action" value="resume" class="secondary small">Resume</button>{% endif %}
-              {% if l.state != "revoked" %}<button type="submit" name="action" value="extend" class="secondary small">Give it 30 more days</button> <button type="submit" name="action" value="revoke" class="ghost danger small">{% icon 'trash' 'small' %}Revoke</button>{% endif %}
-              {% if l.kind == "class" %}<button type="submit" name="action" value="verify_all" class="secondary small">Mark everyone who joined here as verified</button>{% endif %}
+              {% if l.state == "active" %}<c-button type="submit" name="action" value="pause" variant="secondary" size="small">Pause</c-button>{% elif l.state == "paused" %}<c-button type="submit" name="action" value="resume" variant="secondary" size="small">Resume</c-button>{% endif %}
+              {% if l.state != "revoked" or l.kind == "class" %}
+                <c-button variant="ghost" size="small" icon="more" icon_only popovertarget="el-menu-{{ l.pk }}" aria-label="More actions for {{ l.label }}" />
+                <div class="menu" id="el-menu-{{ l.pk }}" popover>
+                  {% if l.state != "revoked" %}<c-button type="submit" name="action" value="extend" variant="ghost" icon="clock">Give it 30 more days</c-button>{% endif %}
+                  {% if l.kind == "class" %}<c-button type="submit" name="action" value="verify_all" variant="ghost" icon="check">Mark everyone who joined here as verified</c-button>{% endif %}
+                  {% if l.state != "revoked" %}<hr><c-button type="submit" name="action" value="revoke" variant="ghost-danger" icon="trash">Revoke</c-button>{% endif %}
+                </div>
+              {% endif %}
             </form>
           </td>
         </tr>{% empty %}<tr><td colspan="7" class="empty">No entry links yet. An entry link lets people join without an invitation each: make a class link for a course, or a community link for a public event.</td></tr>{% endfor %}

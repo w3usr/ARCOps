@@ -17,7 +17,7 @@
 2 templates/accounts/accept_invitation.html
 2 templates/accounts/accept_invitation_guardian.html
 1 templates/accounts/acting_view.html
-9 templates/accounts/entry_links.html
+4 templates/accounts/entry_links.html
 4 templates/accounts/hours.html
 1 templates/accounts/invitation_guardian_signin.html
 1 templates/accounts/invitation_invalid.html
