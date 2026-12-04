@@ -181,8 +181,8 @@ for path in sorted(pathlib.Path("apps").rglob("*.py")):
 # addendum A34). Each page writing its own button, field or panel drifted from the rest one
 # spacing fix at a time, so a template may not draw one by hand. Those that still do are listed
 # in tools/interface_debt.txt with how many, and the number may only fall.
-RAW_PART = re.compile(r'<button\b|<dialog\b|\bclass="(?:[^"]*\s)?(button|field|panel|page-head)(?=[\s"{])')
-PART_NAME = {"<button": "<c-button>", "<dialog": "<c-confirm>", "button": "<c-button href=…>", "field": "<c-field>", "panel": "<c-panel>", "page-head": "<c-page-head>"}
+RAW_PART = re.compile(r'<button\b|<dialog\b|\bclass="(?:[^"]*\s)?(button|field|panel|page-head|menu)(?=[\s"{])')
+PART_NAME = {"<button": "<c-button>", "<dialog": "<c-confirm>", "button": "<c-button href=…>", "field": "<c-field>", "panel": "<c-panel>", "page-head": "<c-page-head>", "menu": "<c-menu>"}
 debt = {}
 for line in pathlib.Path("tools/interface_debt.txt").read_text().splitlines():
     if line.strip() and not line.startswith("#"):

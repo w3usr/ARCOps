@@ -1,0 +1,16 @@
+{# djlint:off #}{% comment %}A menu: its button and the popover under it, a list of links and buttons, the destructive
+ones last and red (docs/INTERFACE.md, "Components"; technical addendum A10).
+
+  <c-menu id="m-{{ row.pk }}" label="More actions for {{ row.name }}">
+    <a href="…">{% icon 'edit' 'small' %}Rename</a>
+    <c-button type="submit" name="action" value="extend" variant="ghost" icon="clock">Give it 30 more days</c-button>
+    <hr>
+    <c-button variant="ghost-danger" icon="trash" commandfor="revoke-{{ row.pk }}" command="show-modal">Revoke</c-button>
+  </c-menu>
+
+A destructive entry opens its <c-confirm>, written outside any form the menu sits in.
+
+id: the popover's, unique on the page. label: the button's name, read aloud, when it shows only ⋮.
+text: words on the button instead, its icon before them and a chevron after (Members' Rosters and
+reports). variant and size: the button's, ghost and small unless given; a page's own menu is
+secondary at full size. Inside a form, the menu's buttons post it.{% endcomment %}{# djlint:on #}{% load nav %}<c-vars label="" text="" icon="more" variant="ghost" size="small" />{% if text %}<c-button variant="{{ variant }}" size="{{ size }}" icon="{{ icon }}" popovertarget="{{ id }}">{{ text }}{% icon 'chevron-down' 'small' %}</c-button>{% else %}<c-button variant="{{ variant }}" size="{{ size }}" icon="{{ icon }}" icon_only popovertarget="{{ id }}" aria-label="{{ label }}" />{% endif %}<div class="menu" id="{{ id }}" popover>{{ slot }}</div>

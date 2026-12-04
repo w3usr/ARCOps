@@ -41,7 +41,7 @@
 2 templates/credentials/approve_many.html
 4 templates/credentials/password_manage.html
 1 templates/events/_dialog_link.html
-9 templates/events/_event_header.html
+5 templates/events/_event_header.html
 39 templates/events/_slot_body.html
 7 templates/events/adults.html
 2 templates/events/confirm_bulk_cancel.html
@@ -53,7 +53,7 @@
 11 templates/events/detail.html
 1 templates/events/health_overview.html
 7 templates/events/list.html
-8 templates/events/my_schedule.html
+6 templates/events/my_schedule.html
 4 templates/events/stages/_layout.html
 4 templates/events/stages/contest.html
 2 templates/events/stages/details.html

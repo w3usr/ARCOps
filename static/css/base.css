@@ -97,6 +97,11 @@ h2 + p {
   outline: none;
   box-shadow: none;
 }
+/* A disclosure stands apart from the lines around it. Here, with the elements, so a part's own rule
+   wins: in the pages layer it beat a stack's (forms.css), and stood 28px under the line above. */
+details:not(.filter, .inline) {
+  margin-block: var(--space-3);
+}
 .icon {
   width: 1.25rem;
   height: 1.25rem;

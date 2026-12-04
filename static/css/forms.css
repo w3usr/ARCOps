@@ -149,6 +149,10 @@ button,
 a.button {
   margin-block: var(--space-1);
 }
+/* A row of buttons spaces them with its gap; the margin would add to it. */
+.actions > a.button {
+  margin-block: 0;
+}
 button.big {
   font-size: var(--t-h2);
   padding: var(--space-4) var(--space-7);

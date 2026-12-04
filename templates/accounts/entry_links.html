@@ -57,14 +57,28 @@
               {% csrf_token %}
               {% if l.state == "active" %}<c-button type="submit" name="action" value="pause" variant="secondary" size="small">Pause</c-button>{% elif l.state == "paused" %}<c-button type="submit" name="action" value="resume" variant="secondary" size="small">Resume</c-button>{% endif %}
               {% if l.state != "revoked" or l.kind == "class" %}
-                <c-button variant="ghost" size="small" icon="more" icon_only popovertarget="el-menu-{{ l.pk }}" aria-label="More actions for {{ l.label }}" />
-                <div class="menu" id="el-menu-{{ l.pk }}" popover>
+                <c-menu id="el-menu-{{ l.pk }}" label="More actions for {{ l.label }}">
                   {% if l.state != "revoked" %}<c-button type="submit" name="action" value="extend" variant="ghost" icon="clock">Give it 30 more days</c-button>{% endif %}
                   {% if l.kind == "class" %}<c-button type="submit" name="action" value="verify_all" variant="ghost" icon="check">Mark everyone who joined here as verified</c-button>{% endif %}
-                  {% if l.state != "revoked" %}<hr><c-button type="submit" name="action" value="revoke" variant="ghost-danger" icon="trash">Revoke</c-button>{% endif %}
-                </div>
+                  {% if l.state != "revoked" %}<hr><c-button variant="ghost-danger" icon="trash" commandfor="el-revoke-{{ l.pk }}" command="show-modal">Revoke</c-button>{% endif %}
+                </c-menu>
               {% endif %}
             </form>
+            {% comment %}A revoked link cannot be resumed, so a menu's Revoke confirms (docs/INTERFACE.md,
+            "Menus"). Outside the row's form: a form may not hold another.{% endcomment %}
+            {% if l.state != "revoked" %}
+              <c-confirm id="el-revoke-{{ l.pk }}" heading="Revoke {{ l.label }}?">
+                <p>Nobody can join through this link from now on, and it cannot be resumed; make a new one if you need it again. The people who joined through it keep their accounts.</p>
+                <form method="post" action="{% url 'entry_link_action' l.pk %}">
+                  {% csrf_token %}
+                  <c-confirm.actions dialog="el-revoke-{{ l.pk }}" keep="Keep the link">
+                    <c-button type="submit" name="action" value="revoke" variant="danger">
+                      Revoke the link
+                    </c-button>
+                  </c-confirm.actions>
+                </form>
+              </c-confirm>
+            {% endif %}
           </td>
         </tr>{% empty %}<tr><td colspan="7" class="empty">No entry links yet. An entry link lets people join without an invitation each: make a class link for a course, or a community link for a public event.</td></tr>{% endfor %}
     </tbody>

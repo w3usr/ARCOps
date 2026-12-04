@@ -203,12 +203,9 @@ ul.rows > li > form.inline {
   flex: none;
 }
 
-/* ⋮ menus (technical addendum A10): a popover under its button, a list of links and buttons, the
-   destructive ones last and red. The disclosure pattern, not role="menu", so no arrow keys to
-   learn: Tab moves through it, Escape closes it. <button type="button" class="ghost small
-   icon-only" popovertarget="m-1" aria-label="More actions for Run">{% icon 'more' 'small'
-   %}</button> <div class="menu" id="m-1" popover> <a href="…">{% icon 'copy' 'small'
-   %}Duplicate</a> … </div> */
+/* ⋮ menus (<c-menu>; technical addendum A10): a popover under its button, a list of links and
+   buttons, the destructive ones last and red. The disclosure pattern, not role="menu", so no arrow
+   keys to learn: Tab moves through it, Escape closes it. */
 .menu {
   margin: var(--space-1) 0 0;
   padding: var(--space-1);
@@ -241,6 +238,11 @@ ul.rows > li > form.inline {
   text-decoration: none;
   cursor: pointer;
 }
+/* Every entry's icon at the small size, whether a link wrote it so or a <c-button> drew it. */
+.menu .icon {
+  width: 1rem;
+  height: 1rem;
+}
 .menu :is(a, button).danger {
   color: var(--bad);
   background: none;
@@ -258,12 +260,6 @@ ul.rows > li > form.inline {
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-3) var(--space-5);
-}
-/* Its gap spaces its parts. A form's field margin (form > div) and a label's (form label) stacked
-   on it, setting the filters' row far below the search and the box 2px above its button. */
-.toolbar > div,
-.toolbar .search {
-  margin: 0;
 }
 .toolbar .count {
   margin-left: auto;
@@ -292,18 +288,22 @@ button:disabled {
 }
 /* The search box and its Search button on one line whatever the width, the box taking what the
    button leaves (<c-search>). */
+/* In a form, but not a form's field: a field's margin (form > div) and a label's (form label) set
+   the filters far below it in a toolbar, and the box 2px above its button. */
 .searchbox {
   display: flex;
   align-items: center;
   gap: var(--space-2);
   flex: 1 1 18rem;
   min-width: 0;
+  margin: 0;
 }
 .search {
   position: relative;
   flex: 1 1 14rem;
   min-width: 0;
   max-width: 24rem;
+  margin: 0;
 }
 .search > .icon {
   position: absolute;

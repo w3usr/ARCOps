@@ -24,15 +24,16 @@ header leaves its own out there.{% endcomment %}
     {% if captain %}
       <div class="actions">
         {% if event.state != "draft" and event.state != "cancelled" %}<a class="button secondary" href="{% url 'event_announce' event.pk %}">{% icon 'megaphone' %}<span class="label">Announce</span></a>{% endif %}
-        <button type="button" class="secondary icon-only" popovertarget="event-menu" aria-label="More actions for this event">{% icon 'more' %}</button>
-        <div class="menu" id="event-menu" popover>
+        <c-menu id="event-menu" label="More actions for this event" variant="secondary" size="">
           {% if slots %}<a href="{% url 'roster_csv' event.pk %}">{% icon 'download' 'small' %}Export the roster</a>{% endif %}
-          <button type="button" commandfor="dup-dlg" command="show-modal">{% icon 'copy' 'small' %}Duplicate this event</button>
+          <c-button variant="ghost" icon="copy" commandfor="dup-dlg" command="show-modal">
+            Duplicate this event
+          </c-button>
           {% if event.state == "published" %}
-            <form method="post" action="{% url 'event_state' event.pk %}">{% csrf_token %}<input type="hidden" name="what" value="lock"><button type="submit">{% icon 'lock' 'small' %}Lock the roster</button></form>
-            <form method="post" action="{% url 'event_publish' event.pk %}">{% csrf_token %}<button type="submit">{% icon 'history' 'small' %}Take it back to draft</button></form>
+            <form method="post" action="{% url 'event_state' event.pk %}">{% csrf_token %}<input type="hidden" name="what" value="lock"><c-button type="submit" variant="ghost" icon="lock">Lock the roster</c-button></form>
+            <form method="post" action="{% url 'event_publish' event.pk %}">{% csrf_token %}<c-button type="submit" variant="ghost" icon="history">Take it back to draft</c-button></form>
           {% endif %}
-        </div>
+        </c-menu>
         {% comment %}FR-42: the copy on new dates. One dialog for the page, opened from the menu
         above and from the Publish step; every date moves with the start typed here.{% endcomment %}
         <dialog id="dup-dlg" class="slot-dialog confirm-dialog" aria-labelledby="dup-h">
