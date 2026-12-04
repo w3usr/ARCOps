@@ -6001,4 +6001,4 @@ carries the actual running model ID.
 - **Sections/Files Affected**: apps/events/views_manage.py (`_preview` no longer appends the on-air ranges to the "nothing would be added" line, which had kept Add slots to the empty hours on screen); apps/events/tests/test_on_air.py (asserts the line and its mark on an event with on-air ranges); docs/INTERFACE.md ("A page that edits many things": the unsaved-changes guard as a rule); docs/TECHNICAL_REQUIREMENTS.md (A34 and A35 record their merge into main on 2026-12-04; trailer).
 - **Nature of Contribution**: Analysis, edit, code generation and a test. The new assertion failed before the fix and passes after; tools/check.sh quick passes.
 - **Human Review Status**: Pending review
-- **Git Hash**:
+- **Git Hash**: e591657
