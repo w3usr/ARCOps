@@ -636,86 +636,6 @@ pre {
   border-top: 1px solid var(--line);
 }
 
-/* A destructive act's confirmation, in a dialog over the page (docs/INTERFACE.md): what is lost,
-   the reason, and the safe choice before the red one. The button opens it with invoker commands
-   (commandfor), so it needs no script; app.js does the same for a browser older than late 2025. */
-/* Read as a page of its own wherever it is written: a table's actions cell is right-aligned and
-   does not wrap, and a confirmation written in one (Entry links' Revoke) cut its lines short. */
-.confirm-dialog {
-  max-width: min(32rem, 94vw);
-  text-align: start;
-  white-space: normal;
-}
-dialog.slot-dialog:modal {
-  margin: auto;
-} /* centered, even as a card's last child, whose margin a card zeroes */
-.slot-dialog > h2:first-child {
-  margin-top: 0;
-  padding-right: var(--space-7);
-}
-/* One header and footer for every confirmation: its question as a header band over a rule,
-   and its choices as a footer band, the safe one first and the primary at the right. The dialog's
-   own padding is 1.25rem 1.5rem 1.5rem; the bands reach its edges. */
-.confirm-dialog > h2:first-child {
-  margin: calc(-1 * var(--space-5)) calc(-1 * var(--space-6)) var(--space-4);
-  padding: var(--space-4) var(--space-6);
-  border-bottom: 1px solid var(--line);
-}
-.confirm-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: var(--space-1);
-  margin-top: var(--space-3);
-}
-.confirm-dialog .confirm-actions {
-  margin: var(--space-5) calc(-1 * var(--space-6)) calc(-1 * var(--space-6));
-  padding: var(--space-3) var(--space-6);
-  border-top: 1px solid var(--line);
-  background: var(--panel-head);
-  border-radius: 0 0 var(--r-card) var(--r-card);
-}
-.confirm-dialog {
-  overflow: hidden;
-}
-
-/* Something more to read, folded: one look everywhere. A chevron in the action color that turns
-   as it opens, and what opens set in under a thin rule, so it reads as belonging to its line. */
-details:not(.filter) > summary {
-  list-style: none;
-  cursor: pointer;
-  width: fit-content;
-  font-weight: 700;
-  border-radius: var(--r-field);
-  padding: var(--space-1) var(--space-2);
-  margin-left: calc(-1 * var(--space-2));
-} /* room for the state layer; the text stays put */
-details:not(.filter) > summary::-webkit-details-marker {
-  display: none;
-}
-details:not(.filter) > summary::before {
-  content: "";
-  display: inline-block;
-  width: 0.45em;
-  height: 0.45em;
-  margin: 0 0.6em 0.15em 0.15em;
-  border-right: 2px solid var(--accent);
-  border-bottom: 2px solid var(--accent);
-  transform: rotate(-45deg);
-}
-details[open]:not(.filter) > summary::before {
-  transform: rotate(45deg);
-  margin-bottom: 0.3em;
-}
-/* On a phone the line that opens it is as tall as a finger; a message's summary is a whole row
-   already. */
-@media (max-width: 40rem) {
-  details:not(.filter, .msglist details) > summary {
-    display: flex;
-    align-items: center;
-    min-height: 2.75rem;
-  }
-}
 /* Manage this slot: its heading is the summary, on the chevron's line. */
 .manage-slot > summary > h2 {
   display: inline;
@@ -723,11 +643,6 @@ details[open]:not(.filter) > summary::before {
 }
 .manage-slot[open] > summary {
   margin-bottom: var(--space-3);
-}
-details[open]:not(.filter, .card, .msglist details) > :not(summary) {
-  margin-left: var(--space-1);
-  padding-left: var(--space-4);
-  border-left: 2px solid var(--line);
 }
 /* A whole message or announcement folded into its card: the summary is its heading line. */
 details[open]:is(.card, .msglist details) > :not(summary) {

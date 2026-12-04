@@ -102,6 +102,44 @@ h2 + p {
 details:not(.filter, .inline) {
   margin-block: var(--space-3);
 }
+/* Something more to read, folded: one look everywhere. A chevron in the action color that turns
+   as it opens; what opens is set in under a thin rule (components.css), so it reads as belonging
+   to its line. */
+details:not(.filter) > summary {
+  list-style: none;
+  cursor: pointer;
+  width: fit-content;
+  font-weight: 700;
+  border-radius: var(--r-field);
+  padding: var(--space-1) var(--space-2);
+  margin-left: calc(-1 * var(--space-2));
+} /* room for the state layer; the text stays put */
+details:not(.filter) > summary::-webkit-details-marker {
+  display: none;
+}
+details:not(.filter) > summary::before {
+  content: "";
+  display: inline-block;
+  width: 0.45em;
+  height: 0.45em;
+  margin: 0 0.6em 0.15em 0.15em;
+  border-right: 2px solid var(--accent);
+  border-bottom: 2px solid var(--accent);
+  transform: rotate(-45deg);
+}
+details[open]:not(.filter) > summary::before {
+  transform: rotate(45deg);
+  margin-bottom: 0.3em;
+}
+/* On a phone the line that opens it is as tall as a finger; a message's summary is a whole row
+   already. */
+@media (max-width: 40rem) {
+  details:not(.filter, .msglist details) > summary {
+    display: flex;
+    align-items: center;
+    min-height: 2.75rem;
+  }
+}
 .icon {
   width: 1.25rem;
   height: 1.25rem;

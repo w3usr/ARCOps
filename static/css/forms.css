@@ -552,3 +552,100 @@ label .req {
   border-color: var(--bad);
   border-width: 2px;
 }
+
+/* A filter that takes a set: a disclosure styled as the drop-down it replaces, holding a
+   checkbox each. No script, and the summary says what is ticked. */
+.filter {
+  position: relative;
+}
+.filter > summary {
+  list-style: none;
+  cursor: pointer;
+  white-space: nowrap;
+  border: 1px solid var(--line);
+  border-radius: var(--r-button);
+  padding: var(--space-2) var(--space-7) var(--space-2) var(--space-3);
+  background-color: var(--panel);
+}
+.filter > summary::-webkit-details-marker {
+  display: none;
+}
+.filter > summary::after {
+  content: "\25be";
+  position: absolute;
+  right: 0.7rem;
+  top: 0.45rem;
+  color: var(--muted);
+}
+.filter[open] > summary {
+  border-color: var(--accent);
+}
+/* A filter button: dashed while it is off, solid once it narrows the list. */
+.filter > summary {
+  border-style: dashed;
+  border-color: var(--line-strong);
+}
+.filter.set > summary {
+  border-style: solid;
+}
+.filter > fieldset {
+  position: absolute;
+  z-index: var(--z-sticky);
+  top: calc(100% + 0.25rem);
+  left: 0;
+  min-width: 100%;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--panel);
+  padding: var(--space-2) var(--space-3);
+  box-shadow: 0 0.5rem 1.5rem rgba(0, 0, 0, 0.12);
+  margin: 0;
+  /* As wide as its longest label, and every row starting at the same edge: the panel sits in a
+     flex row, and without saying so its rows were ragged down the right. */
+  min-width: max-content;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  text-align: left;
+}
+/* The panel is as wide as its longest label, so the box stays beside the word rather than
+   wrapping above it. */
+.filter .check {
+  margin: var(--space-1) 0;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+  justify-content: flex-start;
+}
+/* A toolbar's filters on their own line under the search (Members), as smaller chips. */
+.toolbar .filters {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+} /* not a form's field (form > div): the toolbar's gap spaces it */
+.toolbar .filters > a.button {
+  margin-block: 0;
+}
+.toolbar .filters .filter > summary {
+  font-size: var(--t-small);
+  padding: var(--space-1) var(--space-6) var(--space-1) var(--space-3);
+}
+.toolbar .filters .filter > summary::after {
+  top: 50%;
+  transform: translateY(-50%);
+}
+@media (max-width: 40rem) {
+  /* A filter's chip as tall as a finger, its words on the middle. */
+  .filter > summary {
+    display: flex;
+    align-items: center;
+    min-height: 2.75rem;
+  }
+  /* No room to float a panel over a phone: it opens in the flow and pushes the table down. */
+  .filter > fieldset {
+    position: static;
+    box-shadow: none;
+  }
+}
