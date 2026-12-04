@@ -1330,7 +1330,8 @@ Web Awesome, `@material/web`), which draw nothing without JavaScript (TR-4); `dj
 which also brings per-component Python classes and media handling this application does not need.
 
 **Requested by** the project lead on 2026-12-03 as a trial on a branch; adopting it is the project
-lead's decision after review of the converted pages.
+lead's decision after review of the converted pages. **Merged** into `main` by the project lead on
+2026-12-04.
 
 ### A35. TR-5, A16: the stylesheets in cascade layers
 
@@ -1382,9 +1383,10 @@ rule's move above restored. Four of a sysadmin's pages, screenshotted at 1280 an
 the old stylesheets pixel for pixel.
 
 **Requested by** SK on 2026-12-03 ("yeah I like your suggestions"), following A34; adopting it is
-the project lead's decision after review.
+the project lead's decision after review. **Merged** into `main` with A34 by the project lead on
+2026-12-04.
 
 <sub>Addendum drafted by Claude (Anthropic), `claude-opus-5-5`, at SK's direction on 2026-10-19
-(A1 to A4), 2026-10-20 (A5), 2026-10-26 (A6), 2026-10-28 (A7), 2026-10-30 (A8), 2026-11-03 (A9), 2026-11-06 (A10), 2026-11-12 (A11), 2026-11-16 (A12, A13), 2026-11-19 (A14, A15), 2026-11-23 (A16 to A19), 2026-11-24 (A20), 2026-11-25 (A21 to A27), 2026-11-27 (A28 and its amendment, A29), 2026-11-30 (A30 to A33) and 2026-12-03 (A34, A35), from the dated decision records named in each entry; the
+(A1 to A4), 2026-10-20 (A5), 2026-10-26 (A6), 2026-10-28 (A7), 2026-10-30 (A8), 2026-11-03 (A9), 2026-11-06 (A10), 2026-11-12 (A11), 2026-11-16 (A12, A13), 2026-11-19 (A14, A15), 2026-11-23 (A16 to A19), 2026-11-24 (A20), 2026-11-25 (A21 to A27), 2026-11-27 (A28 and its amendment, A29), 2026-11-30 (A30 to A33), 2026-12-03 (A34, A35) and 2026-12-04 (their merge), from the dated decision records named in each entry; the
 technical requirements above are unchanged.<br>Co-Authored-By: Claude Opus 5.5
 &lt;noreply@anthropic.com&gt;</sub>

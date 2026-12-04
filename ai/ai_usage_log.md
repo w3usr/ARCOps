@@ -5994,3 +5994,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Debugging, code generation and a test. Cause: the hover veil is a background-image in the components layer, and the shorthand in the later frame and pages layers reset it. The new test fails without the fix and passes with it; a red slot's hover was checked in Chromium with screenshots. tools/check.sh quick passes, and the accessibility sweep passes in Chromium and WebKit; Firefox is not installed here (CI runs it).
 - **Human Review Status**: Reviewed and verified
 - **Git Hash**: c04a581
+
+## [2026-12-04 11:54 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: Reconcile the requirements and the interface rules with the component-library work (PR #31), and fix a defect found on the way.
+- **Sections/Files Affected**: apps/events/views_manage.py (`_preview` no longer appends the on-air ranges to the "nothing would be added" line, which had kept Add slots to the empty hours on screen); apps/events/tests/test_on_air.py (asserts the line and its mark on an event with on-air ranges); docs/INTERFACE.md ("A page that edits many things": the unsaved-changes guard as a rule); docs/TECHNICAL_REQUIREMENTS.md (A34 and A35 record their merge into main on 2026-12-04; trailer).
+- **Nature of Contribution**: Analysis, edit, code generation and a test. The new assertion failed before the fix and passes after; tools/check.sh quick passes.
+- **Human Review Status**: Pending review
+- **Git Hash**:

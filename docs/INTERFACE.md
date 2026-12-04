@@ -437,6 +437,12 @@ next had been two lists of one page, and they drifted apart; one list cannot.
 - **What is read first is read, then edited**: the event's details show as label and value, and
   **Edit details** opens the form. A form with a rich text editor is a page, not a dialog: the
   editor puts its menus on the page body, where a modal dialog would hide them.
+- **A page of many forms asks before a change is lost** (2026-12-03). A member's edit page is
+  still one page of about twenty forms, each saving only its own fields, so a change typed in one
+  was lost when another form's button or a link left the page, and the next page could say
+  "Saved". Leaving it asks first, in the browser's own words, when a form other than the one
+  being sent differs from what the page opened with; a change undone, or a form in a closed
+  dialog, does not count. A page opts in with `data-unsaved-guard` on its `main`.
 
 ## In place, with htmx
 

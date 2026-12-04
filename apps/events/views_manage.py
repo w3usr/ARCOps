@@ -1292,7 +1292,7 @@ def _preview(event, positions, form, fill) -> str:
         breakdown_slots=int(d.get("breakdown_slots") or 0),
         fill=fill,
     )
-    if stretches:  # the club's own hours, not the whole event
+    if stretches and text != NOTHING_TO_ADD:  # the club's own hours, not the whole event
         text = f"{text.rstrip('.')}, in the on-air hours ({stretches} stretch{pluralize(stretches, 'es')})."
     return text
 

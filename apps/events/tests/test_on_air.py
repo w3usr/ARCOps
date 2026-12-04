@@ -73,6 +73,13 @@ def test_the_generator_and_the_fill_use_the_on_air_hours(officer):
     assert Slot.objects.filter(position__location__event=ev).count() == 24
     c.post(f"/events/{ev.pk}/slots/generate/", form | {"mode": "fill"})
     assert Slot.objects.filter(position__location__event=ev).count() == 24 + 2 * 2
+    # filled: the line says nothing would be added, unchanged by the stretches, so the dialog
+    # hides its button by it
+    page = c.get(f"/events/{ev.pk}/slots/generate/").content.decode()
+    assert (
+        '<strong class="nothing">Every hour already has a slot; nothing would be added.</strong>'
+        in page
+    )
 
 
 def test_saving_the_on_air_hours_from_the_slots_step(officer):
