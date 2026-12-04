@@ -6026,3 +6026,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Analysis, edit. Cause: field and disclosure margins added to flex gaps (form > div, form label, details, a.button) and a search row's margin inside a panel. A throwaway Playwright sweep (deleted) measured all 54 sysadmin pages in Chromium at 1280 and 390 px for margins on top of a gap, misaligned controls in a row, buttons stacked in a table cell, space inside a box beyond its padding, and spacing between parts from page to page; after the fix it finds no stacked cell and no misaligned row, and spacing between parts is the same on every page. The new menu was opened in Chromium and WebKit at both widths, and its Give it 30 more days button posted and extended the link. The layout browser tests (Firefox skipped locally) and the entry-link application tests pass.
 - **Human Review Status**: Pending review
 - **Git Hash**: 754a713
+
+## [2026-12-04 14:01 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: Measure the pages of every other role for the spacing faults found on the sysadmin pages, and fix the two found.
+- **Sections/Files Affected**: static/css/signed-out.css (the sign-in card's paragraphs carry no margin of their own; the header, logo and heading margins of the spacing pass are kept); static/css/manage.css (a section in .cols carries no margin, as a card there already did).
+- **Nature of Contribution**: Analysis, edit. A throwaway Playwright sweep (deleted) over 262 page renders for the signed-out, member, officer, advisor, guardian and minor accounts in Chromium at 1280 and 390 px: Password reset's paragraphs stood 32px apart in a 16px gap, and Responsible adults' sections 36px. After the fix both are 16px and nothing new appears. tools/check.sh quick passes, and the accessibility sweep passes in Chromium and WebKit (Firefox is left to CI).
+- **Human Review Status**: Pending review
+- **Git Hash**: pending

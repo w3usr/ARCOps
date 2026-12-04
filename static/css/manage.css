@@ -34,7 +34,7 @@
   gap: var(--space-4);
   align-items: start;
 }
-.cols > .card,
+.cols > :is(.card, .section),
 .cols > .stack > .card {
   margin: 0;
 }
