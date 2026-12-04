@@ -6009,4 +6009,4 @@ carries the actual running model ID.
 - **Sections/Files Affected**: docs/TECHNICAL_REQUIREMENTS.md (A34 and A35, their last lines; the trailer).
 - **Nature of Contribution**: Edit.
 - **Human Review Status**: Reviewed and verified (the project lead's words quoted)
-- **Git Hash**:
+- **Git Hash**: 834862d
