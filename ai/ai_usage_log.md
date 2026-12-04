@@ -6010,3 +6010,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Edit.
 - **Human Review Status**: Reviewed and verified (the project lead's words quoted)
 - **Git Hash**: 834862d
+
+## [2026-12-04 13:15 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: Stop My schedule's Confirm and Cannot make it buttons stacking in their table cell, keeping the Actions column second (Confirm first, FR-116).
+- **Sections/Files Affected**: templates/events/my_schedule.html (the Actions cell takes `row-actions`, so its buttons keep one line and a phone drops the cell's label; both buttons `small`; the Responsible adults link on a line of its own under them).
+- **Nature of Contribution**: Analysis and edit. Cause: two inline forms in a cell the table's auto layout narrowed below their combined width, without the `row-actions` nowrap other tables use. Checked by a throwaway Playwright measure (deleted) in Chromium and WebKit at 1280, 1024 and 390 px: both buttons on one line in every row, no sideways overflow; the events and accounts tests that render the page pass.
+- **Human Review Status**: Pending review
+- **Git Hash**: pending
