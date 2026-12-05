@@ -6010,3 +6010,43 @@ carries the actual running model ID.
 - **Nature of Contribution**: Edit.
 - **Human Review Status**: Reviewed and verified (the project lead's words quoted)
 - **Git Hash**: 834862d
+
+## [2026-12-04 13:15 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: Stop My schedule's Confirm and Cannot make it buttons stacking in their table cell, keeping the Actions column second (Confirm first, FR-116).
+- **Sections/Files Affected**: templates/events/my_schedule.html (the Actions cell takes `row-actions`, so its buttons keep one line and a phone drops the cell's label; both buttons `small`; the Responsible adults link on a line of its own under them).
+- **Nature of Contribution**: Analysis and edit. Cause: two inline forms in a cell the table's auto layout narrowed below their combined width, without the `row-actions` nowrap other tables use. Checked by a throwaway Playwright measure (deleted) in Chromium and WebKit at 1280, 1024 and 390 px: both buttons on one line in every row, no sideways overflow; the events and accounts tests that render the page pass.
+- **Human Review Status**: Pending review
+- **Git Hash**: 99e998e
+
+## [2026-12-04 13:39 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: Find why the Members toolbar's rows stood far apart, measure every page a sysadmin reaches for the same kind of fault, and fix what the measurement found.
+- **Sections/Files Affected**: static/css/components.css (a toolbar's divs and search label carry no margin of their own; a row-actions cell's form of buttons does not wrap); static/css/flow.css (a stack's disclosure, and a link-button in an actions, filters or stage-foot row, carry no block margin; a panel's toolbar no bottom margin); templates/accounts/entry_links.html (Actions: Pause or Resume on the row, the rest under a ⋮ menu built from c-button, as on Members); tools/interface_debt.txt (entry_links.html 9 to 4).
+- **Nature of Contribution**: Analysis, edit. Cause: field and disclosure margins added to flex gaps (form > div, form label, details, a.button) and a search row's margin inside a panel. A throwaway Playwright sweep (deleted) measured all 54 sysadmin pages in Chromium at 1280 and 390 px for margins on top of a gap, misaligned controls in a row, buttons stacked in a table cell, space inside a box beyond its padding, and spacing between parts from page to page; after the fix it finds no stacked cell and no misaligned row, and spacing between parts is the same on every page. The new menu was opened in Chromium and WebKit at both widths, and its Give it 30 more days button posted and extended the link. The layout browser tests (Firefox skipped locally) and the entry-link application tests pass.
+- **Human Review Status**: Pending review
+- **Git Hash**: 754a713
+
+## [2026-12-04 14:01 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: Measure the pages of every other role for the spacing faults found on the sysadmin pages, and fix the two found.
+- **Sections/Files Affected**: static/css/signed-out.css (the sign-in card's paragraphs carry no margin of their own; the header, logo and heading margins of the spacing pass are kept); static/css/manage.css (a section in .cols carries no margin, as a card there already did).
+- **Nature of Contribution**: Analysis, edit. A throwaway Playwright sweep (deleted) over 262 page renders for the signed-out, member, officer, advisor, guardian and minor accounts in Chromium at 1280 and 390 px: Password reset's paragraphs stood 32px apart in a 16px gap, and Responsible adults' sections 36px. After the fix both are 16px and nothing new appears. tools/check.sh quick passes, and the accessibility sweep passes in Chromium and WebKit (Firefox is left to CI).
+- **Human Review Status**: Pending review
+- **Git Hash**: 46006c7
+
+## [2026-12-04 14:28 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: Bring the day's spacing fixes in line with the component and cascade-layer rules of docs/INTERFACE.md: each fix in the part's own rule, a tag rule in base, the ⋮ menu as a component, and the buttons touched drawn with c-button.
+- **Sections/Files Affected**: static/css/base.css (the disclosure's margin, moved from pages.css, so a card's, a section's and a stack's own rules win); static/css/components.css (c-search's boxes carry no form margin; a menu's icons at the small size; the toolbar override removed); static/css/forms.css, shell.css, pages.css (a link-button carries no block margin in an actions, filters or stage-foot row, each in that row's own rule; a confirmation does not inherit a table cell's alignment or nowrap); static/css/manage.css (a search row carries no margin of its own); static/css/flow.css (today's overrides removed); templates/components/menu.html (new: <c-menu>); templates/accounts/members.html, templates/events/_event_header.html, templates/accounts/entry_links.html, templates/ops/components.html (menus drawn by <c-menu>; the kit shows a menu with words); templates/accounts/entry_links.html (Revoke in the menu opens a confirmation, as docs/INTERFACE.md "Menus" requires); templates/events/my_schedule.html (Confirm and Cannot make it as c-button); tools/check_interface.sh (a hand-written menu is refused); tools/interface_debt.txt (_event_header 9 to 5, my_schedule 8 to 6); docs/INTERFACE.md (<c-menu> in the components table and Menus).
+- **Nature of Contribution**: Analysis, code generation, edit. Page snapshots (tools/a11y/test_page_snapshot.py) for every role before and after: the moves changed no page beyond Hours' search panel (16 to 20px under it, as every panel) and a card or section drawn as a disclosure (now its component's spacing, 20px as its neighbours); the rest was token wrapping. The members menus render identically. A throwaway Playwright run (deleted) opened every converted menu in Chromium and WebKit, and walked Revoke through Keep the link and Revoke the link; it found the confirmation cut short inside the actions cell, fixed in the dialog's own rule. A throwaway sweep (deleted) over every role at 1280 and 390 px finds no stacked cell, no misaligned row, and the same spacing between parts on every page. tools/check.sh quick passes; the accessibility sweep passes in Chromium and WebKit (Firefox is left to CI).
+- **Human Review Status**: Pending review
+- **Git Hash**: 480515a
+
+## [2026-12-04 14:51 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: Put the remaining stylesheet rules in the cascade layer docs/INTERFACE.md assigns them: the disclosure's tag rules in base, the dialog box and confirmation with the components, the filter chips with the components.
+- **Sections/Files Affected**: static/css/base.css (a disclosure's summary, chevron and phone height, from pages.css); static/css/components.css (the dialog box every dialog shares, from roster.css; the confirmation's header and footer bands and .confirm-actions, from pages.css; what an open disclosure sets in, from pages.css); static/css/forms.css (the filter chips and their panel, from shell.css); static/css/roster.css (the slot page's own headings name their case, not a dialog's over it); static/css/pages.css, static/css/shell.css (the rules moved out).
+- **Nature of Contribution**: Edit. Meant to change no page. Checked with page snapshots for every role (tools/a11y/test_page_snapshot.py) before and after, and a throwaway Playwright probe (deleted) that opened every dialog and every disclosure on every sysadmin page at 1280 and 390 px and compared the computed style of everything inside. The probe found two changes the moves made, both put back: lists in an open disclosure on Acting level lost 4px of inset (what a disclosure opens stays with the components, not in base), and the slot page's Remove confirmation lost its heading band (the slot page's heading rule no longer reaches into a dialog). What remains differs only in time and token text. The styling sweep over every role is unchanged; tools/check.sh quick passes; the accessibility sweep passes in Chromium and WebKit (Firefox is left to CI).
+- **Human Review Status**: Pending review
+- **Git Hash**: 3eec9fc

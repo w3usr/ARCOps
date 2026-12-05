@@ -81,6 +81,7 @@ A34). Each part lives once, in `templates/components/`, and a template calls it 
 | `<c-field>` | label, input, help, error, in that order | `:f="form.x"` for a Django form's field; otherwise the input goes in the slot with `label`, `for`, `help` (or `<c-slot name="help">`), `error`, `required`, `tag`, `default_tag`. `set` draws a set of tick boxes as a fieldset, its label the legend (a form's multiple-choice field is drawn so too). On the form field: `default_tag_under` puts the default's tag under the box, and `reveal` (a selector and a value) shows the field only while that control holds it. Short fields share a row: `.row.fit` side by side at their own widths, `.row.pairs` in two columns that line up across rows. |
 | `<c-panel>` | a `section.panel`, its header and footer | `heading` and `id`, or `label` for a panel with no heading; `help`; slots `actions` and `foot`. |
 | `<c-page-head>` | the page's h1 with its actions at the right | slot `actions`. |
+| `<c-menu>` | a ⋮ menu: its button and the popover list under it (Menus, below) | `id`, unique on the page; `label`, the ⋮'s name read aloud; or `text`, words on the button with its `icon` before and a chevron after; `variant` and `size`, ghost and small unless given. The entries go in the slot: links, `<c-button>`s, forms. |
 | `<c-search>` | the search box and its Search button | `id`, `label` (read aloud only), `value`, `placeholder`, `name` (default `q`). |
 | `<c-confirm>`, `<c-confirm.actions>` | a tier 3 confirmation in a dialog | the safe button first, named by `keep`; the acting button in the slot. |
 
@@ -175,7 +176,7 @@ there.
 
 ## Menus
 
-A ⋮ menu (D7) is a button that opens a `popover` list of buttons and links: plain HTML, opened
+A ⋮ menu (D7), drawn by `<c-menu>`, is a button that opens a `popover` list of buttons and links: plain HTML, opened
 by `popovertarget` with no script, closed by Escape or a click outside (technical addendum A10).
 The menu sits under its button by CSS anchor positioning; a few lines of `app.js` place it in a
 browser older than that. Its entries are the rare acts of the row or page, each with its icon

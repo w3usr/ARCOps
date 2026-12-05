@@ -11,14 +11,11 @@ survive a bookmark. An officer's row has one link, the name, with the address un
   <c-page-head heading="Members">
     <c-slot name="actions">
       {% if perms.ops.view_reports %}
-        <c-button variant="secondary" icon="table" popovertarget="reports-menu">
-          Rosters and reports{% icon 'chevron-down' 'small' %}
-        </c-button>
-        <div class="menu" id="reports-menu" popover>
+        <c-menu id="reports-menu" text="Rosters and reports" icon="table" variant="secondary" size="">
           <a href="{% url 'member_roster' %}">{% icon 'file-text' 'small' %}Roster and credentials</a>
           <a href="{% url 'access_rosters' %}">{% icon 'key' 'small' %}Access rosters</a>
           <a href="{% url 'hours' %}">{% icon 'clock' 'small' %}Hours by course</a>
-        </div>
+        </c-menu>
       {% endif %}
       {% if perms.ops.invite_members %}
         <c-button href="{% url 'invitations' %}" icon="user-plus">Invite</c-button>
@@ -84,8 +81,7 @@ survive a bookmark. An officer's row has one link, the name, with the address un
                 <td data-label="Permission level">{{ m.access_label }}{% if m.verification_deadline and not m.has_confirmed_address %} <span class="tag warn">unverified</span>{% endif %}</td>
                 <td data-label="Actions" class="row-actions">
                   {% if m.pk in editable %}
-                    <c-button variant="ghost" size="small" icon="more" icon_only popovertarget="m-menu-{{ m.pk }}" aria-label="More actions for {{ m.display_first }} {{ m.last_name }}" />
-                    <div class="menu" id="m-menu-{{ m.pk }}" popover><a href="{% url 'member_detail' m.pk %}">{% icon 'user' 'small' %}View profile</a><a href="{% url 'member_edit' m.pk %}">{% icon 'edit' 'small' %}Edit profile</a></div>{% endif %}</td>
+                    <c-menu id="m-menu-{{ m.pk }}" label="More actions for {{ m.display_first }} {{ m.last_name }}"><a href="{% url 'member_detail' m.pk %}">{% icon 'user' 'small' %}View profile</a><a href="{% url 'member_edit' m.pk %}">{% icon 'edit' 'small' %}Edit profile</a></c-menu>{% endif %}</td>
               {% endif %}
             </tr>
 {% empty %}<tr><td colspan="{{ columns|length|add:1 }}" class="empty">{% if q or chosen.category or chosen.position or chosen.license or chosen.access or chosen.status or chosen.archived or chosen.institution %}Nobody matches what you have picked. <a href="{% url 'members' %}">Show every member.</a>{% else %}The directory is empty. Members appear here once they have accepted an invitation.{% endif %}</td></tr>{% endfor %}

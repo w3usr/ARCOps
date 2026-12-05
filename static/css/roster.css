@@ -700,30 +700,11 @@ html.js .bulkbar:not(.active) {
   display: none;
 }
 
-.slot-dialog {
-  border: 0;
-  border-radius: var(--r-card);
-  padding: var(--space-5) var(--space-6) var(--space-6);
-  max-width: min(40rem, 94vw);
-  width: 100%;
-  background: var(--panel);
-  color: var(--fg);
-  box-shadow: var(--shadow);
-}
-.slot-dialog::backdrop {
-  background: var(--scrim);
-}
-.slot-dialog .dialog-close {
-  position: absolute;
-  right: 0.5rem;
-  top: 0.5rem;
-}
-.slot-dialog h1,
-.slotpage h1 {
+/* The slot page's own headings, not a confirmation's over it, whose heading is a band. */
+.slotpage h1:not(:where(dialog h1)) {
   font-size: var(--t-h2);
 }
-.slot-dialog h2,
-.slotpage h2 {
+.slotpage h2:not(:where(dialog h2)) {
   font-size: var(--t-lede);
   margin-top: var(--space-4);
 }

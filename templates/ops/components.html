@@ -97,6 +97,9 @@ contract, drawn by the same components (templates/components/) and CSS the pages
       One part of a page with a job: its actions in its header, each row's at the row's end.
     </c-slot>
     <c-slot name="actions">
+      <c-menu id="k-reports" text="Reports" icon="table" variant="secondary" size="">
+        <a href="#k-panel">{% icon 'file-text' 'small' %}Roster</a>
+      </c-menu>
       <c-button variant="secondary" icon="plus">
         Add location
       </c-button>
@@ -110,15 +113,14 @@ contract, drawn by the same components (templates/components/) and CSS the pages
       </li>
       <li>
         <span class="grow"><strong>Mult</strong><span class="sub">24 slots, nobody yet</span></span>
-        <c-button variant="ghost" size="small" icon="more" icon_only popovertarget="k-menu" aria-label="More actions for Mult" />
-        <div class="menu" id="k-menu" popover>
+        <c-menu id="k-menu" label="More actions for Mult">
           <a href="#k-panel">{% icon 'edit' 'small' %}Rename</a>
           <a href="#k-panel">{% icon 'copy' 'small' %}Duplicate</a>
           <hr>
           <c-button variant="danger" icon="trash" commandfor="k-confirm" command="show-modal">
             Remove
           </c-button>
-        </div>
+        </c-menu>
       </li>
     </ul>
     <c-slot name="foot">
