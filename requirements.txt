@@ -38,7 +38,7 @@ pydantic-core==2.50.5
 pydyf==0.12.1
 pyphen==0.18.1
 pywebpush==2.5.0
-pyyaml==6.0.3
+pyyaml==6.0.4
 qrcode==8.2
 requests==2.34.2
 sqlparse==0.6.1
