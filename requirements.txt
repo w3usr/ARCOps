@@ -26,7 +26,7 @@ html2text==2025.4.15
 http-ece==1.2.1
 idna==3.20
 multidict==7.2.1
-nh3==0.3.7
+nh3==0.3.8
 phonenumbers==9.0.39
 pillow==13.0.0
 polib==1.2.0
