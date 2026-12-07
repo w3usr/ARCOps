@@ -9,10 +9,10 @@ import pytest
 from django.utils import timezone
 
 from apps.credentials.models import CredentialType
+from apps.events.forms import GenerateForm
 from apps.events.models import EligibilityRule, Event, SignUp, Slot
 from apps.events.services.eligibility import can_sign_up
 from apps.events.services.viability import checkin_opens
-from apps.events.views_manage import GenerateForm
 from apps.ops import when
 from apps.ops.models import ClubSetting
 

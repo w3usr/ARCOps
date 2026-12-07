@@ -594,3 +594,40 @@ def slot_merge(request, pk, slot_id):
         f"Merged: the slot now runs {when.local_span(slot.start, slot.end, year=True)}.{people}",
     )
     return roster_or_slot(request, slot)
+
+
+@login_required
+@require_POST
+def slot_toggle(request, slot_id):
+    """FR-52: close (not bookable) or reopen a slot; cancel it outright."""
+    slot = get_object_or_404(Slot, pk=slot_id)
+    event = slot.event
+    if not request.user.can_captain(event):
+        raise Http404
+    what = request.POST.get("what")
+    if what == "close":
+        set_closed(request.user, slot, not slot.closed)
+        messages.success(request, "Slot closed." if slot.closed else "Slot reopened.")
+    elif what == "cancel":
+        if slot.signups.exists():
+            reason = request.POST.get("reason", "").strip()[:300]
+            if slot.kept:  # attendance would be deleted with the sign-ups
+                messages.error(request, slot.kept)
+            elif request.POST.get("confirmed") == "yes" and not reason:
+                messages.error(request, "Give a reason; the people in the slot are told it.")
+            elif request.POST.get("confirmed") == "yes":
+                n = cancel_slot_with_people(request.user, slot, reason)
+                messages.success(request, f"Slot canceled; {n} person(s) told.")
+            else:
+                messages.error(
+                    request,
+                    "This slot has people in it. Cancel it from the slot page with a reason, so they are told; or remove the sign-ups first.",
+                )
+        elif request.POST.get("confirmed") == "yes":  # the dialog's button
+            cancel_slot_with_people(request.user, slot)  # nobody is in it, so nobody is told
+            messages.success(request, "Slot canceled.")
+        else:
+            messages.error(request, "Cancel the slot from its page; it asks you to confirm.")
+    if slot.cancelled:  # gone from the roster, so there is no slot to come back to
+        return redirect("event_detail", pk=event.pk)
+    return roster_or_slot(request, slot)
