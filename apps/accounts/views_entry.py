@@ -219,6 +219,16 @@ def _link_or_page(request, token):
     return link, None
 
 
+def _address_taken_page(request, link, email):
+    """The same page as success; the person is told by email instead."""
+    from apps.comms.services import send
+
+    existing = User.objects.by_address(email).first()
+    if existing:
+        send("account.address_in_use", existing, "account")
+    return render(request, "accounts/join_sent.html", {"link": link, "email": email})
+
+
 def join(request, token):
     """A class link goes straight to the form; a community link shows the mentor-needs page first."""
     link, closed = _link_or_page(request, token)
@@ -287,15 +297,7 @@ def join_form(request, token):
                     request, "accounts/join_sent.html", {"link": link, "email": d["email"]}
                 )
             elif refusal or User.objects.by_address(d["email"]).first():
-                # The same page as success (FR-107); the person is told by email instead.
-                from apps.comms.services import send
-
-                existing = User.objects.by_address(d["email"]).first()
-                if existing:
-                    send("account.address_in_use", existing, "account")
-                return render(
-                    request, "accounts/join_sent.html", {"link": link, "email": d["email"]}
-                )
+                return _address_taken_page(request, link, d["email"])
             else:
                 user = entry.join_through_link(
                     link,
@@ -310,6 +312,9 @@ def join_form(request, token):
                     callsign=d["callsign"].upper().strip(),
                     cell_phone=d["cell_phone"],
                 )
+                if user is None:  # a submit made at the same moment got there first
+                    closed = _link_or_page(request, token)[1]
+                    return closed or _address_taken_page(request, link, d["email"])
             if user.callsign:
                 from .services import apply_callsign
 

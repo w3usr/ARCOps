@@ -343,14 +343,23 @@ def event_bulk(request, pk):
             if not ok:
                 refused.append(f"{when.local(s.start)}: {reason}")
                 continue
-            su = waitlist.take_seat(
+            taken = waitlist.take_seat(
                 s,
                 role,
-                partial(SignUp.objects.create, slot=s, user=request.user, role=role, note=note),
+                partial(
+                    SignUp.objects.get_or_create,
+                    slot=s,
+                    user=request.user,
+                    defaults={"role": role, "note": note},
+                ),
                 request.user,
             )
-            if su is None:  # the last seat went while this ran
+            if taken is None:  # the last seat went while this ran
                 refused.append(f"{when.local(s.start)}: no {role_label(role)} seat open")
+                continue
+            su, created = taken
+            if not created:  # a second submit of the same sign-up got there first
+                refused.append(f"{when.local(s.start)}: you already hold it")
                 continue
             record(request.user, "signup.created", su, after={"role": role, "bulk": True})
             name_guardians_on_slot(request.user, su)

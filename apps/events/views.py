@@ -225,14 +225,15 @@ def cancel_signup(request, signup_id):
         messages.error(request, "A removal needs a reason; the member is told it.")
         return redirect("confirm_remove_signup", signup_id=su.pk)
     broken = would_break(slot, su)
-    record(request.user, "signup.cancelled", su, before={"role": su.role, "user": su.user_id})
+    role = su.role
+    release_guardian(request.user, su)
+    if not SignUp.objects.filter(pk=su.pk).delete()[0]:  # a second submit already removed it
+        return redirect("event_detail", pk=slot.event.pk)
+    record(request.user, "signup.cancelled", su, before={"role": role, "user": su.user_id})
     if su.user == request.user:
         notify.member_cancelled(request.user, su, broken)  # FR-56: the captains always hear
     else:
         notify.removed_by_captain(request.user, su, reason)  # FR-58
-    role = su.role
-    release_guardian(request.user, su)
-    su.delete()
     from .services import waitlist
 
     waitlist.on_place_opened(slot, role)  # FR-57
@@ -302,19 +303,19 @@ def cannot_by_token(request, token):
         return render(request, "events/token_kept.html", {"why": why}, status=409)
     broken = would_break(su.slot, su)
     if request.method == "POST":
-        record(
-            su.user,
-            "signup.cancelled",
-            su,
-            before={"role": su.role, "user": su.user_id, "via": "token"},
-        )
-        notify.member_cancelled(su.user, su, broken)
         event_pk, slot, role = su.slot.event.pk, su.slot, su.role
         release_guardian(su.user, su)
-        su.delete()
-        from .services import waitlist
+        if SignUp.objects.filter(pk=su.pk).delete()[0]:  # not if a second submit removed it
+            record(
+                su.user,
+                "signup.cancelled",
+                su,
+                before={"role": role, "user": su.user_id, "via": "token"},
+            )
+            notify.member_cancelled(su.user, su, broken)
+            from .services import waitlist
 
-        waitlist.on_place_opened(slot, role)
+            waitlist.on_place_opened(slot, role)
         return render(request, "events/token_cancelled.html", {"event_pk": event_pk})
     return render(request, "events/token_cannot.html", {"signup": su, "broken": broken})
 

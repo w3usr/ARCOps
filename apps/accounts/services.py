@@ -217,6 +217,11 @@ def bring_back(actor, user: User, password: str = "", **profile) -> User:
     return User.objects.get(pk=user.pk)
 
 
+class InvitationUsed(Exception):
+    """The invitation was completed (or withdrawn) by another request before this one got to it."""
+
+
+@transaction.atomic
 def admit_from_invitation(inv: Invitation, password: str, **profile) -> User:
     """FR-5: completing the form admits the person as a Member with the invitation's category.
 
@@ -226,6 +231,12 @@ def admit_from_invitation(inv: Invitation, password: str, **profile) -> User:
     # The invitation's address unless the form gave one: a guardian who clears the member's
     # field means they have none (§2.4), which is not the same as a form that never asked.
     address = profile["email"] if "email" in profile else inv.email
+    # Claimed first, so a second submit of the same invitation finds it used. A refusal further on
+    # rolls this back with the rest.
+    if not Invitation.objects.filter(pk=inv.pk, state=Invitation.State.CREATED).update(
+        state=Invitation.State.COMPLETED
+    ):
+        raise InvitationUsed
     proof = profile.pop("proof", "")
     callsign = profile.pop("callsign", "")
     returning, _ = returning_account(address)

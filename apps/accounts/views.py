@@ -4,6 +4,7 @@ from django import forms
 from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
+from django.db import transaction
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -20,6 +21,7 @@ from .consent import PrivacyConsentMixin, consent_field
 from .forms import check_passwords, password_field
 from .models import Address, Invitation, User, validate_callsign
 from .services import (
+    InvitationUsed,
     admit_from_invitation,
     create_invitation,
     invitation_text,
@@ -364,27 +366,34 @@ def _accept_as_guardian(request, inv):
         guardian = existing
         own = (d.get("minor_email") or "").lower()
         try:
-            if guardian is None:
-                guardian = User.objects.create_user(
-                    email=inv.guardian_email,
-                    password=d["guardian_password1"],
-                    first_name=d["guardian_first_name"],
-                    last_name=d["guardian_last_name"],
-                    cell_phone=d["guardian_phone"],
-                    category=guardian_category(),
-                    groups=["member"],
+            with transaction.atomic():  # the guardian's new account goes with it if this fails
+                if guardian is None:
+                    guardian = User.objects.create_user(
+                        email=inv.guardian_email,
+                        password=d["guardian_password1"],
+                        first_name=d["guardian_first_name"],
+                        last_name=d["guardian_last_name"],
+                        cell_phone=d["guardian_phone"],
+                        category=guardian_category(),
+                        groups=["member"],
+                    )
+                    record(
+                        guardian, "account.guardian_created", guardian, after={"invitation": inv.pk}
+                    )
+                minor = admit_from_invitation(
+                    inv,
+                    d["password1"],
+                    email=own,  # a minor may hold none: the guardians are reached instead (FR-70)
+                    first_name=d["first_name"],
+                    middle_name=d["middle_name"],
+                    last_name=d["last_name"],
+                    preferred_name=d["preferred_name"],
+                    callsign="",
+                    cell_phone=d["cell_phone"],
                 )
-                record(guardian, "account.guardian_created", guardian, after={"invitation": inv.pk})
-            minor = admit_from_invitation(
-                inv,
-                d["password1"],
-                email=own,  # a minor may hold none: the guardians are reached instead (FR-70)
-                first_name=d["first_name"],
-                middle_name=d["middle_name"],
-                last_name=d["last_name"],
-                preferred_name=d["preferred_name"],
-                callsign="",
-                cell_phone=d["cell_phone"],
+        except InvitationUsed:
+            return render(
+                request, "accounts/invitation_invalid.html", {"invitation": inv}, status=410
             )
         except AddressInUse:
             taken = own if own else inv.guardian_email
@@ -453,6 +462,10 @@ def accept_invitation(request, token):
                     preferred_name=d["preferred_name"],
                     callsign=d["callsign"],  # looked up before the notices (FR-4, FR-16)
                     cell_phone=d["cell_phone"],
+                )
+            except InvitationUsed:  # a submit made at the same moment completed it
+                return render(
+                    request, "accounts/invitation_invalid.html", {"invitation": inv}, status=410
                 )
             except AddressInUse:
                 # Somebody already has an account at this address, so this invitation cannot

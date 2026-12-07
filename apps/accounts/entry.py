@@ -116,12 +116,15 @@ def send_verification(user: User, base_url: str) -> None:
 
 def join_through_link(
     link: EntryLink, *, email: str, password: str, category: str, base_url: str, **profile
-) -> User:
-    """Creates the account for a person who completed the join form on an open link."""
+) -> User | None:
+    """Creates the account for a person who completed the join form on an open link, or returns
+    None when a submit made at the same moment took the address or the link's last place."""
     email = email.strip().lower()
     now = timezone.now()
     is_class = link.kind == EntryLink.Kind.CLASS
     with transaction.atomic():
+        if link.why_closed() or User.objects.by_address(email).exists():
+            return None
         user = User.objects.create_user(
             email=email,
             password=password,
