@@ -6065,4 +6065,4 @@ carries the actual running model ID.
 - **Sections/Files Affected**: static/js/app.js (a post that leaves the page is not sent again by the same form within 10 seconds; a form htmx or a script sends, a GET, and a form with another target are left alone; a page the browser restores from its back-forward cache may send again); tools/a11y/test_double_submit.py (new).
 - **Nature of Contribution**: Analysis, code generation. Cause, from the development server's log: two posts of the sign-in in one second; the first signed in and rotated the CSRF token, and the second carried the new cookie with the old form token ("CSRF token from POST incorrect"). Every download is a GET, so none is held back. The new test holds the first post and presses again 300 ms later; it failed before the change (two posts) and passes after, in Chromium and WebKit. tools/check.sh passes except its three Firefox browser tests, Firefox not being installed here (left to CI).
 - **Human Review Status**: Pending review
-- **Git Hash**: pending
+- **Git Hash**: 7e7ff79
