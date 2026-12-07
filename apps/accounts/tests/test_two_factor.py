@@ -224,3 +224,25 @@ def test_a_required_account_is_sent_to_enroll_once_the_grace_period_lapses():
 
     _key(officer)
     assert client.get("/").status_code == 200, "enrolled, so the club has what it asked for"
+
+
+def test_turning_it_off_and_later_being_required_still_gets_the_grace_period():
+    import datetime as dt
+
+    from django.utils import timezone
+
+    member = _member()
+    _key(member)
+    client = Client()
+    client.force_login(member)
+    client.post("/me/two-step/", {"state": "on"})
+    User.objects.filter(pk=member.pk).update(
+        two_factor_enabled_at=timezone.now() - dt.timedelta(days=60)
+    )
+    client.post("/me/two-step/", {"state": "off"})
+    Authenticator.objects.filter(user=member).delete()
+
+    set_setting(None, "security.two_factor_required_groups", ["member"])
+    set_setting(None, "security.two_factor_grace_days", 14)
+    response = client.get("/", follow=True)
+    assert response.request["PATH_INFO"] != "/accounts/2fa/", "told, not stopped, on the first day"

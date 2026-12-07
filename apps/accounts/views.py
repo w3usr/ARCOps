@@ -74,7 +74,8 @@ def two_factor(request):
         )
     else:
         user.two_factor_enabled = False
-        user.save(update_fields=["two_factor_enabled"])
+        user.two_factor_enabled_at = None  # the grace period must start afresh if it is required
+        user.save(update_fields=["two_factor_enabled", "two_factor_enabled_at"])
         record(user, "two_factor.disabled", user)
         messages.success(
             request,
