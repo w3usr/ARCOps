@@ -6,10 +6,14 @@ from __future__ import annotations
 from ..models import SignUp
 
 
-def credited_hours(signup: SignUp) -> float:
+def _credited_seconds(signup: SignUp) -> float:
     if not signup.checked_in_at or signup.no_show:
         return 0.0
-    return round((signup.slot.end - signup.slot.start).total_seconds() / 3600, 2)
+    return (signup.slot.end - signup.slot.start).total_seconds()
+
+
+def credited_hours(signup: SignUp) -> float:
+    return round(_credited_seconds(signup) / 3600, 2)
 
 
 def course_report(label: str) -> dict:
@@ -21,11 +25,13 @@ def course_report(label: str) -> dict:
     rows: list = []
     totals: dict = {}
     for su in signups:
-        h = credited_hours(su)
-        rows.append({"signup": su, "hours": h})
-        totals[su.user] = totals.get(su.user, 0.0) + h
+        rows.append({"signup": su, "hours": credited_hours(su)})
+        totals[su.user] = totals.get(su.user, 0.0) + _credited_seconds(su)  # rounded once, below
     return {
         "label": label,
         "rows": rows,
-        "totals": sorted(totals.items(), key=lambda kv: (kv[0].last_name, kv[0].first_name)),
+        "totals": sorted(
+            ((u, round(sec / 3600, 2)) for u, sec in totals.items()),
+            key=lambda kv: (kv[0].last_name, kv[0].first_name),
+        ),
     }

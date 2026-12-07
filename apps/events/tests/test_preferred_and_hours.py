@@ -7,7 +7,7 @@ from django.test import Client
 from django.utils import timezone
 
 from apps.accounts.models import EntryLink, User
-from apps.events.models import SignUp
+from apps.events.models import SignUp, Slot
 from apps.events.services.eligibility import can_sign_up
 from apps.events.services.hours import course_report
 from apps.events.services.roster import build
@@ -104,3 +104,26 @@ def test_hours_credit_check_in_unless_no_show_and_export_csv():
     row = AuditLog.objects.get(action="report.hours_exported")  # §4.2: it carries addresses
     assert row.after == {"course": "PHYS 101", "rows": 1, "contacts": True}
     assert Client().get("/members/hours/").status_code == 302  # login required
+
+
+def test_course_hours_are_rounded_once_not_per_slot():
+    """Three 20-minute slots are one hour, not 3 x 0.33."""
+    off = User.objects.create_user("off@example.org", "x", groups=["officer"])
+    link = EntryLink.objects.create(
+        label="PHYS 102",
+        kind="class",
+        required_domain="example.org",
+        expires_at=timezone.now() + dt.timedelta(days=9),
+        created_by=off,
+    )
+    stu = person("stu")
+    stu.joined_via = link
+    stu.save()
+    first = slot_for()
+    for i in range(3):
+        start = first.start + dt.timedelta(minutes=20 * i)
+        s = Slot.objects.create(
+            position=first.position, start=start, end=start + dt.timedelta(minutes=20)
+        )
+        SignUp.objects.create(slot=s, user=stu, role="operator", checked_in_at=timezone.now())
+    assert course_report("PHYS 102")["totals"][0][1] == 1.0
