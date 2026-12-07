@@ -6089,4 +6089,4 @@ carries the actual running model ID.
 - **Sections/Files Affected**: apps/accounts/views.py (GuardianAcceptForm.clean refuses an address any account holds, confirmed or not; InviteForm.clean refuses a minor's invitation at a closed account's address and points to restoring it from Members); apps/accounts/tests/test_returning_members.py (two new tests).
 - **Nature of Contribution**: Analysis, code generation. The guardian test failed first (the closed account regained access) and passes after; the officer test failed first (the invitation was accepted) and passes after. The accounts, comms and credentials suites pass (403) and tools/check.sh quick is clear; the accessibility sweep was not run. Nothing deployed.
 - **Human Review Status**: Pending review
-- **Git Hash**: Filled in after committing
+- **Git Hash**: a5e2d49
