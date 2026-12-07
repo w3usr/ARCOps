@@ -11,7 +11,7 @@ brotli==1.2.1
 certifi==2026.11.20
 cffi==2.1.1
 charset-normalizer==3.5.3
-cryptography==50.0.1
+cryptography==51.0.1
 cssselect2==0.10.1
 django==5.2.17
 django-allauth[mfa]==65.23.0
