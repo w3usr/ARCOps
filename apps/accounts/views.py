@@ -161,6 +161,13 @@ class InviteForm(NoColon, forms.Form):
             returning, refusal = returning_account(address)
             if refusal:
                 self.add_error("email", refusal)
+            elif returning is not None and data.get("is_minor"):
+                # A minor's invitation reaches the guardian, not this mailbox: it proves nothing.
+                self.add_error(
+                    "email",
+                    "That address belongs to an existing account. To bring a member under 18 "
+                    "back, restore their account from Members and add their guardian there.",
+                )
             elif returning is not None:
                 self.returning = returning
         return data
@@ -300,7 +307,9 @@ class GuardianAcceptForm(CallsignFirst, PrivacyConsentMixin, forms.Form):
             self.add_error(
                 "minor_email", "That is your own address; leave it blank if the member has none."
             )
-        elif addr and User.objects.by_address(addr, confirmed_only=True).exists():
+        # Any holder, confirmed or not: the guardian never proved this address, so a closed
+        # account at it must not be brought back as their ward (FR-125 needs proof).
+        elif addr and User.objects.by_address(addr).exists():
             self.add_error("minor_email", "An account already uses that address.")
         if "guardian_password1" in self.fields:
             check_passwords(self, "Your passwords do not match.", "guardian_", "guardian_password2")

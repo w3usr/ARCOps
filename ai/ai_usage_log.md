@@ -6082,3 +6082,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Analysis, code generation. The test failed first, 3 of 3: the post was accepted (302), and a direct check showed the sysadmin archived with is_active False and groups cleared, a peer advisor closed, and an archived sysadmin restored. After the change all three return 404 and the account is unchanged. An advisor may still shut or archive a peer advisor, as with close and the groups (SK's decision). Full suite and ruff pass. Tried locally against a seeded database: an advisor's shut, archive and restore on a sysadmin return 404 and change nothing; a sysadmin does them only after raising to the Sysadmin level; an advisor still archives and restores a member and shuts a peer advisor.
 - **Human Review Status**: Pending review
 - **Git Hash**: 731aaed
+
+## [2026-12-07 12:13 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: A guardian accepting a minor's invitation could take over a closed account whose address was never confirmed, by typing that address as the member's: the account came back with access and the guardian's chosen password, as the guardian's ward (FR-125). Reproduce it with a failing test, then fix it; and stop an officer inviting a minor at a closed account's address.
+- **Sections/Files Affected**: apps/accounts/views.py (GuardianAcceptForm.clean refuses an address any account holds, confirmed or not; InviteForm.clean refuses a minor's invitation at a closed account's address and points to restoring it from Members); apps/accounts/tests/test_returning_members.py (two new tests).
+- **Nature of Contribution**: Analysis, code generation. The guardian test failed first (the closed account regained access) and passes after; the officer test failed first (the invitation was accepted) and passes after. The accounts, comms and credentials suites pass (403) and tools/check.sh quick is clear; the accessibility sweep was not run. Nothing deployed.
+- **Human Review Status**: Pending review
+- **Git Hash**: Filled in after committing

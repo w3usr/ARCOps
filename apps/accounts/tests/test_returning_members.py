@@ -229,3 +229,52 @@ def test_a_returning_member_takes_the_category_the_new_invitation_sets(people):
     )
     member.refresh_from_db()
     assert member.status == "active" and member.category == "community"
+
+
+def test_a_guardian_cannot_take_over_a_closed_account_by_typing_its_address(people):
+    """An unconfirmed address is not proof of anything: the guardian never showed they hold it,
+    so a closed account at that address is not brought back as their ward (FR-125)."""
+    officer, advisor, _ = people
+    left = _user("gone@example.org", confirmed=False, first_name="Gus", last_name="Gone")
+    _left(advisor, left, archive=False)
+    inv = create_invitation(
+        officer, "kid@example.org", "student", is_minor=True, guardian_email="pat@example.org"
+    )
+    Client().post(
+        f"/me/invite/{inv.token}/",
+        {
+            "guardian_first_name": "Pat",
+            "guardian_last_name": "Parent",
+            "guardian_phone": "555-0100",
+            "relationship": "parent",
+            "guardian_password1": PASSWORD,
+            "guardian_password2": PASSWORD,
+            "first_name": "Kim",
+            "last_name": "Kid",
+            "minor_email": "gone@example.org",
+            "password1": NEW_PASSWORD,
+            "password2": NEW_PASSWORD,
+            "consent": "on",
+        },
+    )
+    left.refresh_from_db()
+    assert not left.has_access and not left.check_password(NEW_PASSWORD)
+    assert not left.guardianships.exists()
+
+
+def test_a_minors_invitation_is_refused_at_an_address_an_account_holds(people):
+    """A minor's invitation reaches the guardian, never the minor's mailbox, so it cannot prove
+    the address and cannot bring a closed account back; the officer is sent to restore it."""
+    officer, advisor, member = people
+    _left(advisor, member, archive=False)
+    r = _as(officer).post(
+        "/me/invitations/",
+        {
+            "email": "rae@example.org",
+            "category": "student",
+            "is_minor": "on",
+            "guardian_email": "pat@example.org",
+        },
+    )
+    assert r.status_code == 200 and "restore their account from Members" in r.content.decode()
+    assert not Invitation.objects.filter(email="rae@example.org").exists()
