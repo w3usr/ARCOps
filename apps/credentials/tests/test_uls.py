@@ -344,6 +344,23 @@ def test_a_refresh_does_not_repeat_the_notice_for_a_license_with_an_expiry_overr
     assert Outbox.objects.filter(user=u, category="license_expiry").count() == 1
 
 
+def test_a_non_us_license_with_an_override_gets_expiry_notices_once():
+    today = timezone.now().date()
+    u, lic = _member_with_license(
+        "VE3XYZ",
+        status="unverified",
+        override_status="active",
+        override_expiry=today + timedelta(days=20),
+        override_country="Canada",
+        override_reason="ISED",
+    )
+    refresh_license_from_local_table(u)  # no ULS row for a Canadian callsign
+    assert expiry_notices()["30"] == 1
+    refresh_license_from_local_table(u)
+    assert expiry_notices() == {"90": 0, "30": 0, "expired": 0}
+    assert Outbox.objects.filter(user=u, category="license_expiry").count() == 1
+
+
 def test_sysadmin_override_shows_as_such_and_survives_refresh(tmp_path):
     s = User.objects.create_user(
         "s@example.org", "pw-Testing-123", first_name="Sys", last_name="Admin"

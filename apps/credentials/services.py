@@ -234,7 +234,8 @@ def refresh_license_from_local_table(user) -> LicenseRecord:
         lic.grant_date = None
         lic.expiry_date = None
         lic.frn = ""
-        lic.expiry_notice_stage, lic.expiry_notice_for = 0, None
+        if lic.expiry_notice_for != lic.effective_expiry:  # an override's own date is kept
+            lic.expiry_notice_stage, lic.expiry_notice_for = 0, None
         lic.status = "unverified"  # until the next import finds it
         lic.source = "fcc_uls_local"
     lic.retrieved_at = timezone.now()
@@ -294,7 +295,9 @@ def expiry_notices(now=None) -> dict:
     now = now or timezone.now()
     today = now.date()
     sent = {"90": 0, "30": 0, "expired": 0}
-    for lic in LicenseRecord.objects.select_related("user").exclude(status="unverified"):
+    for lic in LicenseRecord.objects.select_related("user").exclude(
+        status="unverified", override_status=""
+    ):
         expiry = lic.effective_expiry
         if not expiry or not lic.user.is_active or not lic.user.has_access:
             continue
