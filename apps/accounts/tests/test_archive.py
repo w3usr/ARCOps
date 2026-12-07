@@ -248,3 +248,20 @@ def test_taking_an_account_out_of_service_is_all_in_one_place():
     zone = page[page.index("Danger zone") :]
     assert "Archive this member" in zone, "offered once the account is closed"
     assert "Close this account" not in zone, "and closing is done"
+
+
+@pytest.mark.parametrize("action", ["shut", "archive", "restore"])
+def test_an_advisor_cannot_take_a_sysadmin_out_of_service(action):
+    """The rank check the page's buttons follow holds for the POST too (may_set_access)."""
+    advisor = _user("adv@example.org", "advisor")
+    _user("sys1@example.org", "sysadmin")  # so the target is not the last sysadmin
+    sysadmin = _user("sys2@example.org", "sysadmin")
+    if action == "restore":
+        archive_member(sysadmin, sysadmin, "test")
+    r = _as(advisor).post(f"/members/{sysadmin.pk}/edit/", {"action": action, "reason": "x"})
+    assert r.status_code == 404
+    sysadmin.refresh_from_db()
+    if action == "restore":
+        assert sysadmin.is_archived
+    else:
+        assert sysadmin.is_active and not sysadmin.is_archived and sysadmin.status != "closed"

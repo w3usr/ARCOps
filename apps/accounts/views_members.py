@@ -744,7 +744,12 @@ def member_edit(request, pk):
                 request,
                 f"Temporary password issued. It works once, within {hours} hours, and is shown only here.",
             )
-        elif action == "shut" and actor.may("archive_members") and member != actor:
+        elif (
+            action == "shut"
+            and actor.may("archive_members")
+            and member != actor
+            and may_set_access(actor, member)
+        ):
             close_account(actor, member, request.POST.get("reason", ""))
             messages.success(
                 request,
@@ -765,7 +770,9 @@ def member_edit(request, pk):
             readmit(actor, member)
             messages.success(request, f"{member.short_name} is a member again.")
             return redirect("member_edit", pk=member.pk)
-        elif action == "archive" and actor.may("archive_members"):  # FR-125
+        elif (
+            action == "archive" and actor.may("archive_members") and may_set_access(actor, member)
+        ):  # FR-125
             if member == actor:
                 messages.error(request, "You cannot archive your own account.")
                 return redirect("member_edit", pk=member.pk)
@@ -780,7 +787,7 @@ def member_edit(request, pk):
                     "an advisor can bring them back.",
                 )
             return redirect("member_edit", pk=member.pk)
-        elif action == "restore" and actor.may("archive_members"):
+        elif action == "restore" and actor.may("archive_members") and may_set_access(actor, member):
             restore_member(actor, member)
             messages.success(
                 request,

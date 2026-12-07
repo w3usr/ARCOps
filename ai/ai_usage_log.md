@@ -6074,3 +6074,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Edit. tools/check.sh quick passes.
 - **Human Review Status**: Pending review
 - **Git Hash**: e072798
+
+## [2026-12-07 11:51 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: An advisor could shut, archive or restore a sysadmin's account by posting the member edit form directly: those three actions checked archive_members but not rank (FR-125). Reproduce it with a failing test, then fix it.
+- **Sections/Files Affected**: apps/accounts/views_members.py (member_edit: shut, archive and restore also require may_set_access, as close does); apps/accounts/tests/test_archive.py (new test_an_advisor_cannot_take_a_sysadmin_out_of_service, one case per action).
+- **Nature of Contribution**: Analysis, code generation. The test failed first, 3 of 3: the post was accepted (302), and a direct check showed the sysadmin archived with is_active False and groups cleared, a peer advisor closed, and an archived sysadmin restored. After the change all three return 404 and the account is unchanged. An advisor may still shut or archive a peer advisor, as with close and the groups (SK's decision). Full suite and ruff pass. Tried locally against a seeded database: an advisor's shut, archive and restore on a sysadmin return 404 and change nothing; a sysadmin does them only after raising to the Sysadmin level; an advisor still archives and restores a member and shuts a peer advisor.
+- **Human Review Status**: Pending review
+- **Git Hash**: [after commit]
