@@ -343,6 +343,12 @@ def return_through(request, token):
     if not found:
         return render(request, "accounts/verify_result.html", {"outcome": "invalid"}, status=410)
     user, link = found
+    # Revoked or paused by an officer: closed to everyone. Its expiry and cap only count new joins,
+    # so a return link mailed while it was open still works past them.
+    if link.state in (link.State.REVOKED, link.State.PAUSED) and (why := link.why_closed()):
+        page = render(request, "accounts/join_closed.html", {"link": link, "why": why}, status=410)
+        add_never_cache_headers(page)
+        return page
     form = SetPasswordForm(user, request.POST or None)
     if request.method == "POST" and form.is_valid():
         user = bring_back(link.created_by or user, user, form.cleaned_data["new_password1"])

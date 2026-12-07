@@ -4,9 +4,12 @@ A former member who is eligible to come back (not suspended), invited or joining
 among the closed and archived accounts and brought back, not created anew.
 """
 
+import datetime as dt
+
 import pytest
 from django.core.management import call_command
 from django.test import Client
+from django.utils import timezone
 
 from apps.accounts.models import EntryLink, Invitation, User
 from apps.accounts.services import (
@@ -201,6 +204,42 @@ def test_the_link_in_the_mailbox_brings_the_record_back(people, kind):
     assert Client().login(email="rae@example.org", password=NEW_PASSWORD), "the new password works"
     # the link is spent: the account is no longer a returning one
     assert Client().get(path).status_code == 410
+
+
+@pytest.mark.parametrize("state", [EntryLink.State.REVOKED, EntryLink.State.PAUSED])
+def test_a_mailed_return_link_stops_working_when_its_join_link_is_closed(people, state):
+    from apps.accounts import entry
+
+    officer, advisor, member = people
+    _left(advisor, member)
+    link = _link(officer, EntryLink.Kind.COMMUNITY)
+    path = f"/join/return/{entry.return_token(member, link)}/"
+    link.state = state
+    link.save(update_fields=["state"])
+    c = Client()
+    assert c.get(path).status_code == 410
+    r = c.post(path, {"new_password1": NEW_PASSWORD, "new_password2": NEW_PASSWORD})
+    assert r.status_code == 410
+    member.refresh_from_db()
+    assert member.is_archived and "_auth_user_id" not in c.session
+
+
+def test_a_mailed_return_link_still_works_past_its_join_links_expiry_and_cap(people):
+    from apps.accounts import entry
+
+    officer, advisor, member = people
+    _left(advisor, member)
+    link = _link(officer, EntryLink.Kind.COMMUNITY)
+    path = f"/join/return/{entry.return_token(member, link)}/"
+    link.expires_at = timezone.now() - dt.timedelta(minutes=1)
+    link.cap = 0
+    link.save(update_fields=["expires_at", "cap"])
+    assert link.why_closed(), "the join link itself is closed to new joins"
+    c = Client()
+    assert c.get(path).status_code == 200
+    c.post(path, {"new_password1": NEW_PASSWORD, "new_password2": NEW_PASSWORD})
+    member.refresh_from_db()
+    assert not member.is_archived and int(c.session["_auth_user_id"]) == member.pk
 
 
 def test_a_bad_return_link_changes_nothing(people):
