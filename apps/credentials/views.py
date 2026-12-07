@@ -2,6 +2,7 @@
 
 import datetime as dt
 
+from cryptography.fernet import InvalidToken
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
@@ -599,6 +600,13 @@ def computer_password(request):
         secret = reveal_shared_secret(request.user)
     except RuntimeError:
         messages.error(request, "The encryption key is not configured on this server.")
+        secret = None
+    except InvalidToken:  # saved under a key that has since been replaced
+        messages.error(
+            request,
+            "The password was saved under an earlier encryption key and cannot be read. "
+            "Ask whoever manages the password to set it again.",
+        )
         secret = None
     if secret:
         spend(request)  # good for this view of it, not for the next

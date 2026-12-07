@@ -376,7 +376,7 @@ def member_roster(request):
     users = (
         User.objects.with_access()
         .select_related("license", "joined_via")
-        .prefetch_related("addresses")
+        .prefetch_related("addresses", "groups")
         .order_by(Lower("last_name"), Lower("first_name"))
     )
     rows = _member_roster_rows(list(users))

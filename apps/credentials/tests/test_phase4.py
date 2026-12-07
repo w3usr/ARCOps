@@ -1388,3 +1388,36 @@ def test_the_re_sign_queue_is_approved_in_bulk_after_a_confirmation_naming_the_c
     outsider = _user("plain@example.org")
     c.force_login(outsider)
     assert c.post("/credentials/approvals/approve/", picks).status_code == 404
+
+
+def test_the_member_roster_csv_reads_groups_in_one_query_however_many_members(
+    django_assert_max_num_queries,
+):
+    _setup()
+    off = _user("off@example.org", "officer", first_name="An", last_name="Officer")
+    for i in range(12):
+        _user(f"m{i}@example.org", first_name=f"Mem{i}", last_name="Ber")
+    c = Client()
+    c.force_login(off)
+    with django_assert_max_num_queries(15):
+        assert c.get("/members/roster/?format=csv").status_code == 200
+
+
+def test_the_computer_password_page_says_so_when_the_key_has_changed(settings):
+    """After the field key was rotated, the stored password no longer opens: the page said 500."""
+    from cryptography.fernet import Fernet
+
+    settings.FIELD_ENCRYPTION_KEY = Fernet.generate_key().decode()
+    _, _, _, t_it = _setup()
+    holder = _user("h@example.org", first_name="Ho", last_name="Lder")
+    _approved(holder, t_it, timezone.now().date() + dt.timedelta(days=200))
+    from apps.credentials.services import set_shared_secret
+
+    set_shared_secret(holder, "c0rrect-horse", timezone.now().date())
+    settings.FIELD_ENCRYPTION_KEY = Fernet.generate_key().decode()
+    c = Client()
+    c.force_login(holder)
+    r = _confirmed(c).get("/credentials/computer-password/")
+    assert r.status_code == 200
+    assert b"c0rrect-horse" not in r.content
+    assert b"saved under an earlier encryption key" in r.content
