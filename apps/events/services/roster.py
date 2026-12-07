@@ -185,10 +185,11 @@ def _hours(start: datetime, end: datetime, zone: ZoneInfo, with_day: bool) -> st
 
     s, e = start.astimezone(zone), end.astimezone(zone)
     a, b = twelve_hour(s), "midnight" if (e.hour, e.minute) == (0, 0) else twelve_hour(e)
-    text = f"{a[:-3] if a[-2:] == b[-2:] else a}–{b}"
-    if with_day:
-        text = f"{s:%a} {text}"
-    return f"{text} {zone_label(start, zone)}"
+    if s.tzname() != e.tzname():  # the clocks change inside the span: each end names its zone
+        text = f"{a} {s:%Z} – {b} {e:%Z}"
+    else:
+        text = f"{a[:-3] if a[-2:] == b[-2:] else a}–{b} {s:%Z}"
+    return f"{s:%a} {text}" if with_day else text
 
 
 # How a cell's state is counted in the event's coverage: the words on the roster, in four piles.

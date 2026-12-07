@@ -197,6 +197,11 @@ def test_a_row_names_its_zone_where_the_clocks_have_changed(world):
     rows = [r for d in data["days"] for r in d.rows]
     assert data["lead_label"] == "EDT"
     assert rows[0].lead_hours == "11:00 PM–midnight" and rows[-1].lead_hours.endswith(" EST")
+    # The hour the clocks go back starts in EDT and ends in EST: each end names its own zone.
+    across = next(r for r in rows if r.start == datetime(2026, 11, 1, 5, 0, tzinfo=UTC))
+    assert across.lead_hours == "1:00 AM EDT – 1:00 AM EST"
+    marks = [m["time"] for d in data["strip"] for m in d["marks"]]
+    assert "1:00 AM EDT – 1:00 AM EST" in marks
 
 
 def test_slot_page_and_fragment_and_signup_from_it(world, before_the_event):
