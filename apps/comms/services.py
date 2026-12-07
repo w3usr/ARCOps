@@ -285,9 +285,12 @@ def render_message(key: str, context: dict | None = None) -> tuple[str, str]:
     """(subject, body_html) for a template key. Bodies are sanitised on save; the render here
     trusts them, so the output is safe to mark as HTML."""
     tpl = get_template(key)
-    ctx = Context({**base_context(), **(context or {})}, autoescape=True)
-    subject = Template(tpl.subject).render(ctx).strip().replace("\n", " ")
-    body = Template(tpl.body_html).render(ctx)
+    data = {**base_context(), **(context or {})}
+    # The subject is plain text (a mail header, a push title); every page escapes it on display.
+    subject = (
+        Template(tpl.subject).render(Context(data, autoescape=False)).strip().replace("\n", " ")
+    )
+    body = Template(tpl.body_html).render(Context(data, autoescape=True))
     return subject, body
 
 

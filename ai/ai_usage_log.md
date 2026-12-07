@@ -6090,3 +6090,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Analysis, code generation. The guardian test failed first (the closed account regained access) and passes after; the officer test failed first (the invitation was accepted) and passes after. The accounts, comms and credentials suites pass (403) and tools/check.sh quick is clear; the accessibility sweep was not run. Nothing deployed.
 - **Human Review Status**: Pending review
 - **Git Hash**: a5e2d49
+
+## [2026-12-07 12:38 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: Message subjects showed HTML entities ("Field Day &amp; BBQ", "O&#x27;Brien") in the email Subject header, the push title and My messages, because the subject was rendered with autoescaping (FR-78). Reproduce it with a failing test, then fix it.
+- **Sections/Files Affected**: apps/comms/services.py (render_message renders the subject with autoescape off and the body with it on); apps/comms/tests/test_messages.py (new test_subject_is_plain_text_while_the_body_stays_escaped).
+- **Nature of Contribution**: Analysis, code generation. The test failed first (the subject came out "Approved: Field Day &amp; O&#x27;Neil&#x27;s BBQ") and passes after; the body is still escaped. Rendering without escaping was chosen over unescaping afterwards, which would also decode entities an officer typed on purpose. Every page that shows a subject escapes it on display, and none marks it safe. tools/check.sh is clear apart from Firefox, which is not installed locally; the accessibility sweep passes in Chromium and WebKit. Nothing deployed.
+- **Human Review Status**: Pending review
+- **Git Hash**: [filled in after committing]

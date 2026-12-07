@@ -37,6 +37,13 @@ def test_render_falls_back_to_the_shipped_default_and_uses_club_context():
     assert subject == "Welcome to Test ARC" and "member of Test ARC" in body
 
 
+def test_subject_is_plain_text_while_the_body_stays_escaped():
+    """A subject goes to an email header and a push title, which show entities as typed."""
+    subject, body = render_message("agreement.approved", {"title": "Field Day & O'Neil's BBQ"})
+    assert subject == "Approved: Field Day & O'Neil's BBQ"
+    assert "Field Day &amp; O&#x27;Neil&#x27;s BBQ" in body
+
+
 def test_seed_creates_rows_and_keeps_interface_edits_unless_reset():
     c, u, k = seed_templates()
     assert c == MessageTemplate.objects.count() and u == k == 0
