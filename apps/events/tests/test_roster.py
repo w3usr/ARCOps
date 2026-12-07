@@ -6,11 +6,13 @@ from datetime import UTC, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 import pytest
+from django.db import connection
 from django.test import Client
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from apps.accounts.models import User
-from apps.credentials.models import LicenseRecord
+from apps.credentials.models import CredentialType, LicenseRecord, SignedAgreement
 from apps.events import views_slots
 from apps.events.models import (
     Event,
@@ -20,7 +22,7 @@ from apps.events.models import (
     SignUp,
     Slot,
 )
-from apps.events.services.roster import build, present
+from apps.events.services.roster import build, coverage, present
 from apps.events.services.slots import generate_slots
 from apps.ops.models import ClubSetting
 
@@ -919,3 +921,73 @@ def test_coverage_counts_the_sign_ups_unconfirmed_in_the_next_48_hours(world):
     assert "1 sign-up unconfirmed</span> in the next 48 hours." in body
     SignUp.objects.filter(slot=soon).update(confirmed_at=now)
     assert "unconfirmed" not in officer.get(f"/events/{ev.pk}/").content.decode()
+
+
+def _staffed(world, hours: int):
+    """An event with `hours` operating slots, each held by someone with a license and both
+    accesses, so the viability check has credentials to look up for every slot."""
+    ev = Event.objects.create(
+        title="Long",
+        state=Event.State.PUBLISHED,
+        created_by=world["off"],
+        min_license_class="General",
+    )
+    start = datetime(2026, 9, 26, 0, 0, tzinfo=UTC)
+    Event.objects.filter(pk=ev.pk).update(start=start, end=start + timedelta(hours=hours))
+    ev.refresh_from_db()
+    pos = Position.objects.create(location=Location.objects.create(event=ev, name="S"), name="Run")
+    for key in ("station_access", "it_access"):
+        CredentialType.objects.get_or_create(
+            key=key, defaults={"label": key, "established_by": "agreement"}
+        )
+    for i, slot in enumerate(generate_slots(ev, [pos], minutes=60)):
+        u = User.objects.create_user(
+            f"p{hours}-{i}@example.org", "pw-Testing-123", groups=["member"], first_name=f"P{i}"
+        )
+        LicenseRecord.objects.create(
+            user=u,
+            callsign=f"N0X{hours}{i}",
+            operator_class="General",
+            status="active",
+            expiry_date=datetime(2030, 1, 1).date(),
+        )
+        for key in ("station_access", "it_access"):
+            SignedAgreement.objects.create(
+                user=u,
+                credential=CredentialType.objects.get(key=key),
+                signer_name="P",
+                state="approved",
+            )
+        SignUp.objects.create(slot=slot, user=u, role="operator")
+    return ev
+
+
+def test_the_roster_runs_a_fixed_number_of_queries_however_many_slots(world):
+    """Each slot once cost about thirty queries on a captain's event page: the sign-ups, their
+    credentials and the club's settings were fetched again for every slot. A long event reads
+    the same number of queries as a short one."""
+    counts = {}
+    for hours in (5, 20):
+        ev = _staffed(world, hours)
+        c = _as(world["off"])
+        c.get(f"/events/{ev.pk}/")  # warm caches (content types)
+        with CaptureQueriesContext(connection) as q:
+            assert c.get(f"/events/{ev.pk}/").status_code == 200
+        counts[hours] = len(q)
+    assert counts[20] == counts[5], counts
+
+
+def test_roster_and_coverage_read_credentials_once_and_still_say_who_is_missing(world):
+    ev = _staffed(world, 6)
+    SignedAgreement.objects.filter(
+        user=SignUp.objects.filter(slot__position__location__event=ev).first().user,
+        credential__key="it_access",
+    ).delete()
+    with CaptureQueriesContext(connection) as q:
+        shown = [
+            c.shown.word for d in build(ev, world["off"])["days"] for r in d.rows for c in r.cells
+        ]
+        cov = coverage(ev)
+    assert shown.count("Needs someone with computer access") == 1
+    assert (cov["needs"], cov["covered"]) == (1, 5)
+    assert len(q) < 40, len(q)

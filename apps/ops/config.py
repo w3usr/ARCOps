@@ -8,8 +8,10 @@ sysadmins edit afterwards). Code asks `setting("club.name")` and never cares whi
 
 from __future__ import annotations
 
+import functools
 import logging
 import re
+from contextvars import ContextVar
 from pathlib import Path
 from typing import Any
 
@@ -91,8 +93,38 @@ def normalise_static_path(value: str | None) -> str | None:
     return value
 
 
+_MISSING = object()
+_reads: ContextVar[dict | None] = ContextVar("setting_reads", default=None)
+
+
+def read_once(fn):
+    """Within the call, each setting is read once, however many slots or people ask for it: a page
+    that checks every slot of an event asked for the same few settings thousands of times."""
+
+    @functools.wraps(fn)
+    def wrapper(*args, **kwargs):
+        if _reads.get() is not None:  # inside an outer call: share its reads
+            return fn(*args, **kwargs)
+        token = _reads.set({})
+        try:
+            return fn(*args, **kwargs)
+        finally:
+            _reads.reset(token)
+
+    return wrapper
+
+
 def setting(key: str, default: Any = None) -> Any:
     """A configuration value from the database, falling back to the files, then `default`."""
+    reads = _reads.get()
+    if reads is None:
+        return _lookup(key, default)
+    if key not in reads:
+        reads[key] = _lookup(key, _MISSING)
+    return default if reads[key] is _MISSING else reads[key]
+
+
+def _lookup(key: str, default: Any) -> Any:
     from .models import ClubSetting
 
     try:

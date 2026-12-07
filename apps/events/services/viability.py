@@ -8,7 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import timedelta
 
-from apps.credentials.services import class_rank, holds
+from apps.credentials.services import class_rank, held_agreements, holds, holds_in
 from apps.ops.config import setting
 
 ON_AIR_ROLES_DEFAULT = {"operator", "mentor"}
@@ -105,13 +105,14 @@ def _credential_word(key: str) -> str:
     return key.replace("_", " ")
 
 
-def _satisfied(rule: list[dict], people, slot) -> tuple[bool, list[str]]:
+def _satisfied(rule: list[dict], people, slot, held=None) -> tuple[bool, list[str]]:
     """Does this set of people satisfy every requirement? Returns (ok, missing labels).
 
     `people` is (user, on_air) pairs. Only someone on the air carries the license, since an
     observer's puts nobody on the air; station and IT access, and any credential a club adds,
     are carried by whoever in the slot holds them (FR-122: any role in the slot may carry
-    station and IT access)."""
+    station and IT access). `held` (credentials.held_agreements) spares a query per person.
+    """
     on = slot.start.date()
     missing = []
     for req in rule:
@@ -119,7 +120,12 @@ def _satisfied(rule: list[dict], people, slot) -> tuple[bool, list[str]]:
         carriers = [u for u, on_air in people if on_air or key != "amateur_license"]
         # The event's class is *preferred* (FR-61): any class satisfies the requirement;
         # evaluate() adds a warning when nobody in the slot reaches the preferred class.
-        if not any(holds(p, key, on, None) for p in carriers):
+        if not any(
+            holds_in(held, p.pk, key, on)
+            if held is not None and key != "amateur_license"
+            else holds(p, key, on, None)
+            for p in carriers
+        ):
             # The reader sees the club's own word for the credential, not its key. This one
             # list reaches the roster, the slot page, and three confirmation pages.
             missing.append(_credential_word(key))
@@ -144,7 +150,13 @@ def below_preferred(event, people, on) -> str | None:
     return None
 
 
-def evaluate(slot, signups=None) -> SlotStatus:
+def held_for(slots) -> dict:
+    """The credentials of everyone signed up to `slots` (with sign-ups prefetched), in one query,
+    for evaluate() to read in place of one query per person per requirement."""
+    return held_agreements(su.user_id for s in slots for su in s.signups.all())
+
+
+def evaluate(slot, signups=None, held=None) -> SlotStatus:
     signups = list(signups if signups is not None else slot.signups.select_related("user").all())
     if not signups:
         return SlotStatus("empty", ["no one signed up"])
@@ -153,7 +165,7 @@ def evaluate(slot, signups=None) -> SlotStatus:
     # nobody is, so everyone's credentials count alike (FR-47).
     people = [(s.user, slot.kind != "operating" or s in on_air) for s in signups]
     rule = rule_for(slot)
-    ok, missing = _satisfied(rule, people, slot)
+    ok, missing = _satisfied(rule, people, slot, held)
     reasons: list[str] = []
     for label in missing:
         reasons.append(f"nobody with {label}")

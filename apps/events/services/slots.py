@@ -7,8 +7,10 @@ from datetime import timedelta
 from django.template.defaultfilters import pluralize
 from django.utils import timezone
 
+from apps.ops.config import read_once
+
 from ..models import OnAirRange, SignUp, Slot
-from .viability import evaluate
+from .viability import evaluate, held_for
 
 
 def generate_slots(
@@ -204,15 +206,20 @@ def set_on_air(event, spans) -> list[tuple]:
     return spans if spans != span else []
 
 
+@read_once
 def health(event) -> dict:
     """FR-66: counts by status, hours against limits, and the sign-ups in the next 48 hours that
     are neither confirmed nor checked in."""
     counts = {"total": 0, "empty": 0, "not_viable": 0, "viable": 0}
-    for slot in Slot.objects.filter(
-        position__location__event=event, cancelled=False
-    ).prefetch_related("signups__user"):
+    slots = list(
+        Slot.objects.filter(position__location__event=event, cancelled=False)
+        .select_related("position__location__event")
+        .prefetch_related("signups__user__license", "signups__responsible_adults")
+    )
+    held = held_for(slots)
+    for slot in slots:
         counts["total"] += 1
-        counts[evaluate(slot).status] += 1
+        counts[evaluate(slot, list(slot.signups.all()), held).status] += 1
     report = limit_report(event)
     now = timezone.now()
     unconfirmed = SignUp.objects.filter(

@@ -22,13 +22,13 @@ from zoneinfo import ZoneInfo
 
 from django.utils import timezone
 
-from apps.credentials.models import SignedAgreement
+from apps.credentials.services import holds_in
 from apps.ops import when
-from apps.ops.config import setting
+from apps.ops.config import read_once, setting
 
 from ..models import Event, Position, SignUp, Slot
 from .slots import limit_report
-from .viability import evaluate, may_control, needs_from_reasons
+from .viability import evaluate, held_for, may_control, needs_from_reasons
 
 GRID_MAX_POSITIONS = 4
 UTC = ZoneInfo("UTC")
@@ -205,6 +205,7 @@ BUCKET = {
 }
 
 
+@read_once
 def coverage(event: Event, now: datetime | None = None) -> dict:
     """The roster's Coverage counts without the roster: how many slots are open, covered, need
     someone, or closed, worded as a member reads the roster. Home shows it for the next event a
@@ -213,16 +214,19 @@ def coverage(event: Event, now: datetime | None = None) -> dict:
     published = event.state == Event.State.PUBLISHED
     locked = event.state == Event.State.LOCKED
     counts = {"total": 0, "open": 0, "covered": 0, "needs": 0, "closed": 0}
-    slots = Slot.objects.filter(position__location__event=event, cancelled=False).prefetch_related(
-        "signups__user", "capacities"
+    slots = list(
+        Slot.objects.filter(position__location__event=event, cancelled=False)
+        .select_related("position__location__event")
+        .prefetch_related("signups__user__license", "signups__responsible_adults", "capacities")
     )
+    held = held_for(slots)
     for s in slots:
         signups = list(s.signups.all())
         taken = Counter(su.role for su in signups)
         open_roles = [c.role for c in s.capacities.all() if taken[c.role] < c.capacity]
         shown = present(
             s,
-            evaluate(s),
+            evaluate(s, signups, held),
             signups,
             open_roles,
             published=published,
@@ -356,6 +360,7 @@ def _fold_runs(day: Day, lead_zone: ZoneInfo, other_zone: ZoneInfo | None, open_
     close()
 
 
+@read_once
 def build(
     event: Event,
     viewer,
@@ -387,7 +392,7 @@ def build(
     if only_slot is not None:
         slot_rows = slot_rows.filter(pk=only_slot.pk)
     slots = list(
-        slot_rows.select_related("position", "position__location", "control_operator")
+        slot_rows.select_related("position__location__event", "control_operator")
         .prefetch_related(
             "signups__user",
             "signups__user__license",
@@ -398,23 +403,14 @@ def build(
         .order_by("start", "position__location__order", "position__order")
     )
     mine = {su.slot_id: su for su in SignUp.objects.filter(user=viewer, slot__in=slots)}
-    # The access badges, read once for the whole roster rather than twice per person.
-    held: dict[tuple[int, str], list] = {}
-    for user_id, key, expires in SignedAgreement.objects.filter(
-        user__in={su.user_id for s in slots for su in s.signups.all()},
-        credential__key__in=("station_access", "it_access"),
-        state=SignedAgreement.State.APPROVED,
-    ).values_list("user_id", "credential__key", "expires_on"):
-        held.setdefault((user_id, key), []).append(expires)
-
-    def holds_on(user_id: int, key: str, on) -> bool:  # as credentials.holds_agreement
-        return any(e is None or e >= on for e in held.get((user_id, key), ()))
+    # The credentials, read once for the whole roster: the access badges and each slot's viability.
+    held = held_for(slots)
 
     cells: dict[int, Cell] = {}
     counts = {"total": 0, "open": 0, "covered": 0, "needs": 0, "closed": 0}
     for s in slots:
-        st = evaluate(s)
         signups = list(s.signups.all())
+        st = evaluate(s, signups, held)
         caps = {c.role: c.capacity for c in s.capacities.all()}
         taken = Counter(su.role for su in signups)
         open_roles = [r for r, c in caps.items() if taken[r] < c]
@@ -432,9 +428,9 @@ def build(
         badges = {}
         for su in signups:
             b = []
-            if holds_on(su.user_id, "station_access", on):
+            if holds_in(held, su.user_id, "station_access", on):
                 b.append(("S", "station access"))
-            if holds_on(su.user_id, "it_access", on):
+            if holds_in(held, su.user_id, "it_access", on):
                 b.append(("I", "computer access"))
             badges[su.pk] = b
         cells[s.pk] = Cell(

@@ -71,6 +71,21 @@ def holds_agreement(user, credential_key: str, on: dt.date) -> bool:
     )
 
 
+def held_agreements(user_ids) -> dict[tuple[int, str], list]:
+    """(user id, credential key) -> the expiry dates of that person's approved agreements, read in
+    one query for many people; `holds_in` answers holds_agreement from it."""
+    held: dict[tuple[int, str], list] = {}
+    for user_id, key, expires in SignedAgreement.objects.filter(
+        user__in=set(user_ids), state=SignedAgreement.State.APPROVED
+    ).values_list("user_id", "credential__key", "expires_on"):
+        held.setdefault((user_id, key), []).append(expires)
+    return held
+
+
+def holds_in(held: dict, user_id: int, credential_key: str, on: dt.date) -> bool:
+    return any(e is None or e >= on for e in held.get((user_id, credential_key), ()))
+
+
 def models_q_unexpired(on: dt.date):
     from django.db.models import Q
 
