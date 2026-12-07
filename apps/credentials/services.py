@@ -205,7 +205,8 @@ def refresh_license_from_local_table(user) -> LicenseRecord:
         lic.expiry_date = row.expiry_date
         lic.frn = row.frn
         lic.source = "fcc_uls_local"
-        if lic.expiry_notice_for and lic.expiry_notice_for != row.expiry_date:
+        # Notices are kept against the effective expiry, so an override date is not a renewal.
+        if lic.expiry_notice_for and lic.expiry_notice_for != lic.effective_expiry:
             lic.expiry_notice_stage, lic.expiry_notice_for = 0, None  # renewed: notices start over
         if user.name_from_uls and not user.pending_uls_name and (row.first_name or row.last_name):
             # FR-8, FR-14: with a callsign the name is the ULS name, refreshed by the sync

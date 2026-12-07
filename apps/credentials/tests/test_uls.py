@@ -314,6 +314,36 @@ def test_expiry_notices_at_90_30_and_expired_once_each_and_reset_on_renewal():
     call_command("licenses_expiry", "--now", now.isoformat())
 
 
+def _member_with_license(call, **lic_fields):
+    u = User.objects.create_user(
+        f"{call.lower()}@example.org", "pw-Testing-123", first_name="Ada", last_name="L"
+    )
+    u.callsign = call
+    u.groups.set(Group.objects.filter(name="member"))
+    u.save()
+    lic = LicenseRecord.objects.create(user=u, callsign=call, **lic_fields)
+    return u, lic
+
+
+def test_a_refresh_does_not_repeat_the_notice_for_a_license_with_an_expiry_override():
+    today = timezone.now().date()
+    u, lic = _member_with_license(
+        "N0AAA",
+        status="active",
+        override_expiry=today + timedelta(days=20),
+        override_reason="renewal pending",
+    )
+    UlsLicense.objects.create(
+        callsign="N0AAA", status="active", expiry_date=today + timedelta(days=5)
+    )
+    refresh_license_from_local_table(u)
+    assert expiry_notices()["30"] == 1
+    refresh_license_from_local_table(u)
+    refresh_license_from_local_table(u)
+    assert expiry_notices() == {"90": 0, "30": 0, "expired": 0}
+    assert Outbox.objects.filter(user=u, category="license_expiry").count() == 1
+
+
 def test_sysadmin_override_shows_as_such_and_survives_refresh(tmp_path):
     s = User.objects.create_user(
         "s@example.org", "pw-Testing-123", first_name="Sys", last_name="Admin"
