@@ -560,6 +560,38 @@ document.addEventListener("change", (ev) => {
     });
 });
 
+// One post per press: a form pressed again while its next page loads is not sent again. A sign-in
+// sent twice answered the second with a 403, its token replaced by the first, and hid that the
+// person was signed in. Only a post that leaves the page: a form htmx or a script sends prevents
+// the browser's own, and a GET (every download) is safe to repeat.
+(() => {
+  const AGAIN_AFTER = 10000; // shortcut: Stop and press again waits this long; no event marks Stop
+  let sentAt = new WeakMap();
+  window.addEventListener(
+    "submit",
+    (ev) => {
+      if (Date.now() - (sentAt.get(ev.target) ?? -Infinity) < AGAIN_AFTER) {
+        ev.preventDefault();
+        ev.stopImmediatePropagation();
+      }
+    },
+    true,
+  );
+  window.addEventListener("submit", (ev) => {
+    const f = ev.target;
+    if (
+      !ev.defaultPrevented &&
+      f.method === "post" &&
+      (!f.target || f.target === "_self")
+    )
+      sentAt.set(f, Date.now());
+  });
+  // Back to a page the browser kept: its forms are ready to send again.
+  window.addEventListener("pageshow", (ev) => {
+    if (ev.persisted) sentAt = new WeakMap();
+  });
+})();
+
 // Unsaved changes on a page of many forms (a member's edit page): each form saves only its own
 // fields, so a change in one is lost when another form's button or a link leaves the page, and the
 // next page may even say "Saved". Leaving with a form changed, other than the one being sent, asks
