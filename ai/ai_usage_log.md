@@ -6106,3 +6106,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Analysis, code generation, refactoring. Every new test was seen failing for the stated reason before its fix. Measured: a captain's event page went from 193 queries (5 slots) and 613 (20 slots) to 58 for both. Bulk close, reopen and cancel now write one audit row per slot instead of one count per event. tools/check.sh passes in full apart from the Firefox accessibility tests, as Firefox is not installed locally; tools/check.sh quick passes after the last change. Nothing deployed.
 - **Human Review Status**: Pending review
 - **Git Hash**: e865111..d4b65eb
+
+## [2026-12-07 15:46 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: Merge the five Dependabot pull requests of 7 December (#33 to #37) at SK's direction, and get CI to run on the result after GitHub left the first run queued.
+- **Sections/Files Affected**: requirements.txt (Django 5.2.20, django-allauth 65.23.1, cryptography 51.0.1, phonenumbers 9.0.45); requirements-dev.txt (djLint 1.54.5, Playwright 1.65.3); no other file.
+- **Nature of Contribution**: Analysis, edit. #34, #36, #35 and #33 merged as merge commits after each passed CI on its own; cryptography 51 checked against this code's use (Fernet only; 51.0.1 fixes 51.0.0's two Fernet regressions). The CI run on e226b3e and Dependabot's rebase job for #37 stayed queued over an hour, and GitHub refused to cancel, rerun or force-cancel either; at SK's go an empty commit (7093a66) started CI again. #37 conflicted with the Django line next to it; rebased by hand onto main, the only change kept being the allauth line, and force-pushed to Dependabot's branch with a lease; SK had it merged before its own checks ran. CI on the merged main (8c9bd00) passed: tests, and accessibility in Chromium, Firefox and WebKit. Deployed to production at SK's go (logged in the orchestration repository).
+- **Human Review Status**: Pending review
+- **Git Hash**: 7093a66 (empty), 6d83eba (rebased #37), merged as 8c9bd00
