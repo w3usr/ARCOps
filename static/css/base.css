@@ -131,10 +131,9 @@ details[open]:not(.filter) > summary::before {
   transform: rotate(45deg);
   margin-bottom: 0.3em;
 }
-/* On a phone the line that opens it is as tall as a finger; a message's summary is a whole row
-   already. */
+/* On a phone the line that opens it is as tall as a finger (My messages undoes it in pages.css). */
 @media (max-width: 40rem) {
-  details:not(.filter, .msglist details) > summary {
+  details:not(.filter) > summary {
     display: flex;
     align-items: center;
     min-height: 2.75rem;

@@ -4,7 +4,7 @@
 {% block content %}
   <p class="crumbs"><a href="{% url 'event_detail' event.pk %}">{{ event.title }}</a> › <a href="{% url 'slot_detail' event.pk slot.pk %}">{{ slot.position }}</a></p>
   <h1>Who accompanies {{ su.user.display_first }}</h1>
-  <p>{% when slot.start slot.end event %}, as {{ su.role|role_label }}. A member under 18 is accompanied for the whole slot by a responsible adult their guardian has named. The adult takes no seat and is not counted. Until one is named, the slot shows <em>Needs a responsible adult for {{ su.user.short_name }}</em>.</p>
+  <p>{% utc_span slot.start slot.end False %}, as {{ su.role|role_label }}. A member under 18 is accompanied for the whole slot by a responsible adult their guardian has named. The adult takes no seat and is not counted. Until one is named, the slot shows <em>Needs a responsible adult for {{ su.user.short_name }}</em>.</p>
 
   <section class="section" aria-labelledby="named">
     <h2 id="named">Named for this slot</h2>

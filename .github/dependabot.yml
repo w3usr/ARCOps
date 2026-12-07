@@ -9,6 +9,10 @@ updates:
     groups:
       dev-tools:
         patterns: [pytest*, ruff, djlint, playwright, mypy, coverage, factory-boy, pre-commit, django-stubs*]
+    # Django stays on its long-term-support release, 5.2 (TR-1): its 5.2.x updates still come.
+    ignore:
+      - dependency-name: django
+        versions: [">=6"]
   - package-ecosystem: github-actions
     directory: /
     schedule:

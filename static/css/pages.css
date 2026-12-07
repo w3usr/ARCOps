@@ -654,6 +654,12 @@ details:is(.card, .msglist details) > summary {
 .msglist details {
   margin: 0;
 }
+/* A message's summary is a whole row already: no finger-height line on a phone (base.css). */
+.msglist details > summary {
+  display: revert;
+  align-items: revert;
+  min-height: revert;
+}
 /* Adding an address: the field and its button sit on one line, and stack on a phone. */
 .row-form {
   display: flex;

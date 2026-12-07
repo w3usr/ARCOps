@@ -6050,3 +6050,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Edit. Meant to change no page. Checked with page snapshots for every role (tools/a11y/test_page_snapshot.py) before and after, and a throwaway Playwright probe (deleted) that opened every dialog and every disclosure on every sysadmin page at 1280 and 390 px and compared the computed style of everything inside. The probe found two changes the moves made, both put back: lists in an open disclosure on Acting level lost 4px of inset (what a disclosure opens stays with the components, not in base), and the slot page's Remove confirmation lost its heading band (the slot page's heading rule no longer reaches into a dialog). What remains differs only in time and token text. The styling sweep over every role is unchanged; tools/check.sh quick passes; the accessibility sweep passes in Chromium and WebKit (Firefox is left to CI).
 - **Human Review Status**: Pending review
 - **Git Hash**: 3eec9fc
+
+## [2026-12-07 10:25 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: Small fixes left from 4 December: Responsible adults' ", as Observer" on a line of its own, a page's class in base.css, and Dependabot opening a pull request for each Django 6.x release.
+- **Sections/Files Affected**: templates/events/adults.html (the slot's time by the inline `utc_span` tag instead of `when`, whose block `.when1` broke the sentence); static/css/base.css (the phone's finger-height summary no longer names `.msglist`); static/css/pages.css (My messages' summary reverts that height and flex in the pages layer); .github/dependabot.yml (Django >=6 ignored: 5.2 LTS stays, TR-1).
+- **Nature of Contribution**: Analysis, edit. A throwaway Playwright probe (deleted) at 390 px in Chromium and WebKit: on Responsible adults the time and ", as Observer" share one line; on My messages a message's summary computes as before (list-item, no minimum height). tools/check.sh passes except its three Firefox browser tests, Firefox not being installed here (left to CI).
+- **Human Review Status**: Pending review
+- **Git Hash**: pending
