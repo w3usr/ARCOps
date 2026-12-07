@@ -6057,4 +6057,4 @@ carries the actual running model ID.
 - **Sections/Files Affected**: templates/events/adults.html (the slot's time by the inline `utc_span` tag instead of `when`, whose block `.when1` broke the sentence); static/css/base.css (the phone's finger-height summary no longer names `.msglist`); static/css/pages.css (My messages' summary reverts that height and flex in the pages layer); .github/dependabot.yml (Django >=6 ignored: 5.2 LTS stays, TR-1).
 - **Nature of Contribution**: Analysis, edit. A throwaway Playwright probe (deleted) at 390 px in Chromium and WebKit: on Responsible adults the time and ", as Observer" share one line; on My messages a message's summary computes as before (list-item, no minimum height). tools/check.sh passes except its three Firefox browser tests, Firefox not being installed here (left to CI).
 - **Human Review Status**: Pending review
-- **Git Hash**: pending
+- **Git Hash**: 43d2f4a
