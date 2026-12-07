@@ -6073,4 +6073,4 @@ carries the actual running model ID.
 - **Sections/Files Affected**: docs/INTERFACE.md (Forms: "A form is sent once per press": a second press dropped for ten seconds or until a page is restored from Back; posts that leave the page only; the server's guards stay where a duplicate would record something twice, FR-22).
 - **Nature of Contribution**: Edit. tools/check.sh quick passes.
 - **Human Review Status**: Pending review
-- **Git Hash**: [filled in after committing]
+- **Git Hash**: e072798
