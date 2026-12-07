@@ -18,11 +18,11 @@ from apps.ops.templatetags.labels import role_label
 from . import contest_fields
 from .models import Event, RoleCapacity, SignUp, Slot
 from .services import waitlist
-from .services.adults import name_guardians_on_slot, release_guardian
+from .services.adults import name_guardians_on_slot
 from .services.eligibility import can_sign_up
 from .services.notify import drop_empty_sections
 from .services.roster import build as build_roster
-from .services.slots import health
+from .services.slots import health, remove_signup
 from .services.viability import checkin_opens, checkin_ready, checkin_window_open, would_break
 from .views_manage import publish_blocker
 from .views_rules import captained_event
@@ -218,26 +218,12 @@ def cancel_signup(request, signup_id):
         broken = would_break(slot, su)
         if broken:  # the page says what breaks; a flash repeating it put two warnings on one fact
             return render(request, "events/confirm_cancel.html", {"signup": su, "broken": broken})
-    from .services import notify
-
     reason = request.POST.get("reason", "").strip()[:300]
     if su.user != request.user and not reason:  # FR-58; the form's `required` is not enough
         messages.error(request, "A removal needs a reason; the member is told it.")
         return redirect("confirm_remove_signup", signup_id=su.pk)
-    broken = would_break(slot, su)
-    role = su.role
-    release_guardian(request.user, su)
-    if not SignUp.objects.filter(pk=su.pk).delete()[0]:  # a second submit already removed it
-        return redirect("event_detail", pk=slot.event.pk)
-    record(request.user, "signup.cancelled", su, before={"role": role, "user": su.user_id})
-    if su.user == request.user:
-        notify.member_cancelled(request.user, su, broken)  # FR-56: the captains always hear
-    else:
-        notify.removed_by_captain(request.user, su, reason)  # FR-58
-    from .services import waitlist
-
-    waitlist.on_place_opened(slot, role)  # FR-57
-    messages.success(request, "Sign-up canceled.")
+    if remove_signup(request.user, su, reason=reason, broken=would_break(slot, su)):
+        messages.success(request, "Sign-up canceled.")
     return redirect("event_detail", pk=slot.event.pk)
 
 
@@ -282,7 +268,6 @@ def confirm_all_by_token(request, token):
 def cannot_by_token(request, token):
     """FR-72: the cannot-make-it link opens the cancellation flow, signed in or not, with the
     same warning a signed-in cancel gives (FR-56)."""
-    from .services import notify
     from .services.notify import signup_from_token
 
     su = signup_from_token(token, "cannot")
@@ -303,20 +288,8 @@ def cannot_by_token(request, token):
         return render(request, "events/token_kept.html", {"why": why}, status=409)
     broken = would_break(su.slot, su)
     if request.method == "POST":
-        event_pk, slot, role = su.slot.event.pk, su.slot, su.role
-        release_guardian(su.user, su)
-        if SignUp.objects.filter(pk=su.pk).delete()[0]:  # not if a second submit removed it
-            record(
-                su.user,
-                "signup.cancelled",
-                su,
-                before={"role": role, "user": su.user_id, "via": "token"},
-            )
-            notify.member_cancelled(su.user, su, broken)
-            from .services import waitlist
-
-            waitlist.on_place_opened(slot, role)
-        return render(request, "events/token_cancelled.html", {"event_pk": event_pk})
+        remove_signup(su.user, su, broken=broken, via="token")
+        return render(request, "events/token_cancelled.html", {"event_pk": su.slot.event.pk})
     return render(request, "events/token_cannot.html", {"signup": su, "broken": broken})
 
 

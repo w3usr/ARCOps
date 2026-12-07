@@ -49,7 +49,7 @@ from .models import (
 from .services import meets
 from .services.manage import duplicate_event, generate_with_capacities, has_signups
 from .services.reshape import misfit
-from .services.slots import NOTHING_TO_ADD, left_outside, limit_report
+from .services.slots import NOTHING_TO_ADD, left_outside, limit_report, set_closed
 from .services.viability import club_rule
 from .views_rules import captained_event, rules_context
 from .views_slots import _typed_utc, roster_or_slot
@@ -1572,9 +1572,7 @@ def slot_toggle(request, slot_id):
         raise Http404
     what = request.POST.get("what")
     if what == "close":
-        slot.closed = not slot.closed
-        slot.save(update_fields=["closed"])
-        record(request.user, "slot.close" if slot.closed else "slot.reopen", slot)  # as slots.close
+        set_closed(request.user, slot, not slot.closed)
         messages.success(request, "Slot closed." if slot.closed else "Slot reopened.")
     elif what == "cancel":
         if slot.signups.exists():
@@ -1594,9 +1592,9 @@ def slot_toggle(request, slot_id):
                     "This slot has people in it. Cancel it from the slot page with a reason, so they are told; or remove the sign-ups first.",
                 )
         elif request.POST.get("confirmed") == "yes":  # the dialog's button
-            slot.cancelled = True
-            slot.save(update_fields=["cancelled"])
-            record(request.user, "slot.cancelled", slot)
+            from .services.notify import cancel_slot_with_people
+
+            cancel_slot_with_people(request.user, slot)  # nobody is in it, so nobody is told
             messages.success(request, "Slot canceled.")
         else:
             messages.error(request, "Cancel the slot from its page; it asks you to confirm.")

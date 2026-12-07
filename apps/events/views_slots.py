@@ -38,8 +38,9 @@ from .models import EligibilityRule, Event, RoleCapacity, SignUp, Slot, Waitlist
 from .services import reshape, waitlist
 from .services.adults import name_guardians_on_slot
 from .services.eligibility import can_sign_up
-from .services.notify import assigned_by_captain
+from .services.notify import assigned_by_captain, cancel_slot_with_people
 from .services.roster import cell_for
+from .services.slots import set_closed
 from .services.viability import checkin_window_open, may_control
 from .views_rules import captained_event, event_rule, shown
 
@@ -378,8 +379,9 @@ def event_bulk(request, pk):
     if action == "seats":
         return _bulk_seats(request, event, slots)
     if action in ("close", "reopen"):
-        n = Slot.objects.filter(pk__in=[s.pk for s in slots]).update(closed=(action == "close"))
-        record(request.user, f"slots.{action}", event, after={"count": n})
+        for s in slots:
+            set_closed(request.user, s, action == "close")
+        n = len(slots)
         messages.success(
             request,
             f"{n} slot{'s' if n != 1 else ''} {'closed' if action == 'close' else 'reopened'}.",
@@ -395,8 +397,9 @@ def event_bulk(request, pk):
                 "events/confirm_bulk_cancel.html",
                 {"event": event, "free": free, "with_people": with_people},
             )
-        n = Slot.objects.filter(pk__in=[s.pk for s in free]).update(cancelled=True)
-        record(request.user, "slots.cancel", event, after={"count": n})
+        for s in free:
+            cancel_slot_with_people(request.user, s)  # nobody is in them, so nobody is told
+        n = len(free)
         messages.success(request, f"{n} slot{'s' if n != 1 else ''} canceled.")
         if with_people:
             messages.warning(

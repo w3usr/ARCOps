@@ -7,6 +7,7 @@ from datetime import timedelta
 from django.template.defaultfilters import pluralize
 from django.utils import timezone
 
+from apps.ops.audit import record
 from apps.ops.config import read_once
 
 from ..models import OnAirRange, SignUp, Slot
@@ -299,3 +300,40 @@ def limit_report(event) -> dict:
         "basis": "local" if zone.key != "UTC" else "UTC",
         "min_break": limit.min_break_minutes if limit else None,
     }
+
+
+def set_closed(actor, slot: Slot, closed: bool) -> bool:
+    """Close a slot to sign-ups or reopen it, leaving one audit row. Nobody in it is told and
+    nobody is removed. False, and no row, when it was already so."""
+    if slot.closed == closed:
+        return False
+    slot.closed = closed
+    slot.save(update_fields=["closed"])
+    record(actor, "slot.close" if closed else "slot.reopen", slot)
+    return True
+
+
+def remove_signup(actor, su: SignUp, *, reason: str = "", broken=None, via: str = "") -> bool:
+    """Take a sign-up out of its slot: release the guardian it named, delete it, record it, tell
+    the right people (the captains when the holder leaves, the holder when someone else removes
+    them) and offer the seat on. False, and none of the rest, when a request made at the same
+    moment already removed it."""
+    from . import notify, waitlist
+    from .adults import release_guardian
+
+    slot, role = su.slot, su.role
+    release_guardian(actor, su)
+    if not SignUp.objects.filter(pk=su.pk).delete()[0]:
+        return False
+    record(
+        actor,
+        "signup.cancelled",
+        su,
+        before={"role": role, "user": su.user_id, **({"via": via} if via else {})},
+    )
+    if su.user == actor:
+        notify.member_cancelled(actor, su, broken)
+    else:
+        notify.removed_by_captain(actor, su, reason)
+    waitlist.on_place_opened(slot, role)
+    return True
