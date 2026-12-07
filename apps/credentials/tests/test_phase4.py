@@ -165,6 +165,45 @@ def test_resign_by_on_a_new_version_expires_old_approvals_and_the_page_says_so()
     assert a.expires_on == v2.resign_by and a.notice_expiry_sent_on == today
 
 
+def test_a_re_sign_date_ahead_is_warned_of_like_any_expiry_and_expires_nobody_early():
+    st, it, t_st, t_it = _setup()
+    mem = _user("mem@example.org", first_name="Mo", last_name="Member", callsign="N0MEM")
+    today = timezone.now().date()
+    resign = today + dt.timedelta(days=10)
+    far = _approved(mem, t_st, today + dt.timedelta(days=300))
+    sooner = _approved(mem, t_it, today + dt.timedelta(days=4))  # already ends before any re-sign
+    t_st.is_current = False
+    t_st.save()
+    AgreementTemplate.objects.create(
+        key="sa",
+        credential=st,
+        title="Station Agreement",
+        audience=["student"],
+        version=2,
+        content_hash="h1b",
+        html="<h1>Station v2</h1>",
+        effective_date="2026-09-01",
+        is_current=True,
+        resign_by=resign,
+    )
+    r = agreement_expiry_run()
+    assert r["superseded"] == 0 and r["expired"] == 0
+    far.refresh_from_db()
+    sooner.refresh_from_db()
+    # still approved and valid through the re-sign date, which is now the date it ends
+    assert far.state == "approved" and far.expires_on == resign
+    assert sooner.state == "approved" and sooner.expires_on == today + dt.timedelta(days=4)
+    # the member was told once, in the 30-day notice that covers both agreements
+    assert r["notices_30"] == 1
+    assert agreement_expiry_run()["notices_30"] == 0
+    # and the re-sign date itself, then the day after, behave as before
+    assert agreement_expiry_run(timezone.now() + dt.timedelta(days=10))["expired"] == 1  # `sooner`
+    r = agreement_expiry_run(timezone.now() + dt.timedelta(days=11))
+    assert r["superseded"] == 1
+    far.refresh_from_db()
+    assert far.state == "expired" and far.expires_on == resign
+
+
 def test_the_access_roster_lists_only_accounts_that_hold_access_now():
     """FR-31, FR-118: a suspended, archived or deleted member's approved agreement is not station
     access held now, on the page or in the CSV."""

@@ -387,11 +387,16 @@ def agreement_expiry_run(now=None) -> dict:
         state=SignedAgreement.State.APPROVED, template__is_current=False
     ).select_related("template"):
         newer = AgreementTemplate.objects.filter(key=a.template.key, is_current=True).first()
-        # Valid through the re-sign date, as every other expiry is through its own date.
-        if newer and newer.resign_by and newer.resign_by < today:
+        if not (newer and newer.resign_by):
+            continue
+        # Valid through the re-sign date, as every other expiry is through its own date. That
+        # date is the approval's end from the day it is known, so the notices and the expiry
+        # below reach it like any other.
+        a.expires_on = min(a.expires_on, newer.resign_by) if a.expires_on else newer.resign_by
+        if newer.resign_by >= today:
+            a.save(update_fields=["expires_on"])
+        else:
             a.state = SignedAgreement.State.EXPIRED
-            # Its end is the re-sign date, so the day-of notices below reach it like any other.
-            a.expires_on = min(a.expires_on, newer.resign_by) if a.expires_on else newer.resign_by
             a.decision_reason = (
                 f"superseded by version {newer.version}; re-sign was due {newer.resign_by}"
             )
