@@ -806,8 +806,12 @@ def member_edit(request, pk):
             messages.success(request, f"{member.short_name} declined.")
             return redirect("member_edit", pk=member.pk)
         elif action == "mark_verified" and may_waive:  # FR-120: the officer's waiver
-            entry.mark_verified(actor, member)
-            messages.success(request, "Address marked verified.")
+            try:
+                entry.mark_verified(actor, member)
+            except addresses.AddressInUse as exc:
+                messages.error(request, str(exc))
+            else:
+                messages.success(request, "Address marked verified.")
             return redirect("member_edit", pk=member.pk)
         else:
             raise Http404

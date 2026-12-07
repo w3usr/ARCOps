@@ -83,6 +83,7 @@ def display(user: User) -> str:
     return ""
 
 
+@transaction.atomic
 def add(
     user: User,
     address: str,
@@ -140,6 +141,7 @@ def remove(user: User, address: str, actor: User) -> None:
     record(actor, "address.removed", user, after={"address": address})
 
 
+@transaction.atomic
 def mark_confirmed(user: User, address: str, actor: User | None = None, proof: str = "") -> None:
     """Say the address belongs to this person: from their own link, or from an officer who
     knows it does, which is what keeps signing in from depending on mail arriving."""

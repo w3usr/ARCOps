@@ -368,3 +368,17 @@ def test_a_level_that_may_open_member_pages_reviews_provisional_members(world):
     prov.refresh_from_db()
     assert not prov.is_provisional
     assert c.get(f"/members/{world['off'].pk}/edit/").status_code == 404
+
+
+def test_marking_verified_names_a_clash_instead_of_failing_and_changes_nothing(world):
+    from apps.accounts import addresses
+
+    holder = User.objects.create_user("holder@example.org", "pw-Testing-123", groups=["member"])
+    u = User.objects.create_user("new@uni.example", "pw-Testing-123", groups=["member"])
+    addresses.add(u, "a-free@example.org")
+    addresses.add(u, "z-held@example.org")
+    addresses.add(holder, "z-held@example.org", confirmed=True)
+    r = _as(world["off"]).post(f"/members/{u.pk}/edit/", {"action": "mark_verified"}, follow=True)
+    assert r.status_code == 200
+    assert "Another account has already confirmed that address." in r.content.decode()
+    assert not u.addresses.filter(address="a-free@example.org", confirmed=True).exists()

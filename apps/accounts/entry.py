@@ -183,6 +183,7 @@ def complete_verification(user: User, base_url: str, address: str = "") -> str:
     return "verified"
 
 
+@transaction.atomic
 def mark_verified(actor: User, user: User) -> None:
     """The officer's waiver (FR-120): counts as verification for the deadline and the badge."""
     from . import addresses as address_book
