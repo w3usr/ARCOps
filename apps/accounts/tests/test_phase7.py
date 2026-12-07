@@ -198,6 +198,12 @@ def test_minor_signs_in_read_only():
     )
 
 
+def test_starting_to_act_goes_to_the_dashboard_whatever_the_form_sends():
+    _, guardian, minor = _family()
+    r = _as(guardian).post(f"/me/wards/{minor.pk}/act/", {"next": "https://elsewhere.example/"})
+    assert r.status_code == 302 and r["Location"] == "/"
+
+
 def test_guardian_acts_for_minor_signs_up_names_adult_and_the_audit_names_both():
     officer, guardian, minor = _family()
     slot = _slot(officer)

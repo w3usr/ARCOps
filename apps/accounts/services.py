@@ -202,7 +202,8 @@ def bring_back(actor, user: User, password: str = "", **profile) -> User:
     form, because they have just proved they hold the address.
     """
     was = user.status
-    if user.is_archived:
+    was_archived = user.is_archived
+    if was_archived:
         restore_member(actor, user)
     for field, value in profile.items():
         if value:
@@ -212,7 +213,7 @@ def bring_back(actor, user: User, password: str = "", **profile) -> User:
     user.is_active = True
     user.save()
     readmit(actor, user)
-    record(actor, "member.returned", user, before={"status": was, "archived": bool(was)})
+    record(actor, "member.returned", user, before={"status": was, "archived": was_archived})
     return User.objects.get(pk=user.pk)
 
 

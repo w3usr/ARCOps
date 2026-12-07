@@ -100,7 +100,7 @@ def act_start(request, pk):
         request,
         f"You are acting for {link.minor.display_first}. Everything you do now is on their behalf.",
     )
-    return redirect(request.POST.get("next") or "dashboard")
+    return redirect("dashboard")
 
 
 @login_required

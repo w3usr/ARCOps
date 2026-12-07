@@ -242,6 +242,15 @@ def test_a_mailed_return_link_still_works_past_its_join_links_expiry_and_cap(peo
     assert not member.is_archived and int(c.session["_auth_user_id"]) == member.pk
 
 
+def test_the_log_says_whether_the_returning_account_was_in_the_archive(people):
+    from apps.accounts.services import bring_back
+
+    officer, advisor, member = people
+    _left(advisor, member, archive=False)
+    bring_back(officer, member)
+    assert AuditLog.objects.get(action="member.returned").before["archived"] is False
+
+
 def test_a_bad_return_link_changes_nothing(people):
     officer, advisor, member = people
     _left(advisor, member)
