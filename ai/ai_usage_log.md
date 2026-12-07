@@ -6066,3 +6066,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Analysis, code generation. Cause, from the development server's log: two posts of the sign-in in one second; the first signed in and rotated the CSRF token, and the second carried the new cookie with the old form token ("CSRF token from POST incorrect"). Every download is a GET, so none is held back. The new test holds the first post and presses again 300 ms later; it failed before the change (two posts) and passes after, in Chromium and WebKit. tools/check.sh passes except its three Firefox browser tests, Firefox not being installed here (left to CI).
 - **Human Review Status**: Pending review
 - **Git Hash**: 7e7ff79
+
+## [2026-12-07 11:22 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: Reconciliation after PR #32, <c-menu> and the double-submit guard: write the guard down as an interface rule.
+- **Sections/Files Affected**: docs/INTERFACE.md (Forms: "A form is sent once per press": a second press dropped for ten seconds or until a page is restored from Back; posts that leave the page only; the server's guards stay where a duplicate would record something twice, FR-22).
+- **Nature of Contribution**: Edit. tools/check.sh quick passes.
+- **Human Review Status**: Pending review
+- **Git Hash**: [filled in after committing]

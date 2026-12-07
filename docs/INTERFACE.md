@@ -402,6 +402,13 @@ open a second one.
   heading says that, not "Generate slots". Where its act would do nothing, its line says so and
   the button is not drawn: a line saying why stands in place of a button, never a greyed one
   (Filters, above).
+- **A form is sent once per press** (2026-12-07). A sign-in pressed again while its next page
+  loaded was sent twice: the first signed the person in and replaced the page's token, so the
+  second answered 403 and hid that they were signed in. `app.js` drops a second press of the
+  same form for ten seconds, or until the browser brings the page back from Back. It applies to
+  a post that leaves the page; a form sent by htmx or a script, and a GET (a download), may be
+  sent again. The server's own guards stay where a duplicate would record something twice
+  (signing an agreement, FR-22): the page's rule spares a click, not the record.
 
 ## A page that edits many things
 
