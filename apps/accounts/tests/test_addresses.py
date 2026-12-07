@@ -177,6 +177,17 @@ def test_an_account_keeps_its_last_address():
     assert addresses.on_file(m)
 
 
+def test_the_only_confirmed_address_stays_while_an_unconfirmed_one_remains():
+    """Removing it would leave an address that signs nobody in."""
+    m = _member()
+    addresses.add(m, "mem.home@example.org")
+    with pytest.raises(addresses.LastAddress):
+        addresses.remove(m, "mem@example.edu", actor=m)
+    assert addresses.confirmed(m) == {"mem@example.edu"}
+    addresses.remove(m, "mem.home@example.org", actor=m)  # the unconfirmed one may go
+    assert {a.address for a in addresses.on_file(m)} == {"mem@example.edu"}
+
+
 def test_an_address_taken_off_the_account_stops_signing_you_in():
     m = _member()
     addresses.add(m, "mem.home@example.org", confirmed=True)

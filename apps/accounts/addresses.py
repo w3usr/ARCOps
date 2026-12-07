@@ -127,11 +127,14 @@ def add(
 
 def remove(user: User, address: str, actor: User) -> None:
     """Take an address off an account. The last one stays: an account with no address has no way
-    back in but the one-time password, and nothing to reach its owner by."""
+    back in but the one-time password, and nothing to reach its owner by. So does the only
+    confirmed one, which is the only address that signs them in."""
     address = (address or "").strip().lower()
     rows = on_file(user)
     if len([a for a in rows if a.address.lower() != address]) == 0:
         raise LastAddress("An account keeps at least one address.")
+    if confirmed(user) == {address}:
+        raise LastAddress("That is the only confirmed address, so it is the only way in.")
     Address.objects.filter(user=user, address__iexact=address).delete()
     mirror(user)
     record(actor, "address.removed", user, after={"address": address})
