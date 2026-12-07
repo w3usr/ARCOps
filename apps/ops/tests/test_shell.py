@@ -143,3 +143,30 @@ def test_the_server_measures_the_mixes_the_stylesheet_draws():
     assert drawn == set(config.ROLE_MIXES.values())
     assert f"--bg: {config.DARK_BG}" in css and f"--accent-fg: {config.DARK_ON_ACCENT}" in css
     assert f"--canvas: {config.CANVAS}" in css and f"--canvas: {config.DARK_CANVAS}" in css
+
+
+def test_home_lists_the_soonest_events_whatever_order_they_were_created_in():
+    """Home read the first ten events by creation order and sorted those, so with more than ten
+    coming up the soonest, if it was created last, was missing."""
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from apps.events.models import Event
+
+    now = timezone.now()
+    for i in range(11, 0, -1):  # the soonest is created last
+        start = now + timedelta(days=i)
+        Event.objects.create(
+            title=f"Net number {i:02d}",
+            state=Event.State.PUBLISHED,
+            start=start,
+            end=start + timedelta(hours=2),
+        )
+    u = User.objects.create_user("m@example.org", "pw-Testing-123", first_name="Mo", last_name="M")
+    u.groups.set(Group.objects.filter(name="member"))
+    c = Client()
+    c.force_login(u)
+    body = c.get("/").content.decode()
+    assert "Net number 01" in body and "Net number 10" in body
+    assert "Net number 11" not in body

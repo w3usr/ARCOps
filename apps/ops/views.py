@@ -100,12 +100,10 @@ def dashboard(request):
         elif not next_signup.confirmed_at:
             next_action = "confirm"
     checkin_ready = [s for s in ready_to_check_in(my_signups, now) if s is not next_signup]
-    upcoming_events = Event.objects.filter(
-        state__in=["published", "locked"], display_only=False
-    ).order_by("id")[:10]
-    upcoming_events = sorted(
-        (e for e in upcoming_events if e.end and e.end >= now),
-        key=lambda e: e.start or now,
+    upcoming_events = list(
+        Event.objects.filter(
+            state__in=["published", "locked"], display_only=False, end__gte=now
+        ).order_by("start")[:10]
     )
     # Open slots, as the roster counts them (setup and teardown too, as on the event's own page):
     # nobody in them, not closed, in an event still taking sign-ups. One query for every event.
