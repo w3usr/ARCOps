@@ -9,6 +9,7 @@ from django.utils import timezone
 
 from apps.comms.models import Outbox
 from apps.events.models import ResponsibleAdult, RoleCapacity, SignUp, Waitlist
+from apps.events.services import reshape
 from apps.ops.models import AuditLog
 
 from .test_manage import _as
@@ -25,7 +26,9 @@ def _told(user):
     return Outbox.objects.filter(user=user, subject__startswith="Slot changed")
 
 
-def test_a_slot_with_people_is_re_timed_and_they_are_told_and_confirm_again(officer, member):
+def test_a_slot_with_people_is_re_timed_and_they_are_told_and_confirm_again(
+    officer, member, django_capture_on_commit_callbacks
+):
     c = _as(officer)
     ev = _future(c)
     a, b, _, d = _slots(ev)
@@ -47,7 +50,8 @@ def test_a_slot_with_people_is_re_timed_and_they_are_told_and_confirm_again(offi
     d.refresh_from_db()
     assert d.start.hour == 21 and not _told(member).exists()
     # half an hour shorter, inside the period
-    c.post(url, {"start": "2027-06-26T21:15", "minutes": "45"})
+    with django_capture_on_commit_callbacks(execute=True):
+        c.post(url, {"start": "2027-06-26T21:15", "minutes": "45"})
     d.refresh_from_db()
     su.refresh_from_db()
     assert (d.start.hour, d.start.minute, d.end.hour) == (21, 15, 22)
@@ -57,7 +61,10 @@ def test_a_slot_with_people_is_re_timed_and_they_are_told_and_confirm_again(offi
     row = AuditLog.objects.filter(action="slot.retimed", subject_id=str(d.pk)).get()
     assert row.after["people told"] == 1
     # an empty slot moves with nobody to tell
-    c.post(f"/events/{ev.pk}/slot/{a.pk}/retime/", {"start": "2027-06-26T18:00", "minutes": "30"})
+    with django_capture_on_commit_callbacks(execute=True):
+        c.post(
+            f"/events/{ev.pk}/slot/{a.pk}/retime/", {"start": "2027-06-26T18:00", "minutes": "30"}
+        )
     a.refresh_from_db()
     assert (
         a.end.minute == 30
@@ -100,7 +107,9 @@ def test_a_split_slot_keeps_its_people_in_both_halves(officer, member):
     assert AuditLog.objects.filter(action="slot.split", subject_id=str(a.pk)).exists()
 
 
-def test_back_to_back_slots_merge_with_everyone_in_them(officer, member):
+def test_back_to_back_slots_merge_with_everyone_in_them(
+    officer, member, django_capture_on_commit_callbacks
+):
     from apps.accounts.models import User
 
     other = User.objects.create_user(
@@ -120,7 +129,8 @@ def test_back_to_back_slots_merge_with_everyone_in_them(officer, member):
     # only the slot that follows on: not one further along
     r = c.post(f"/events/{ev.pk}/slot/{a.pk}/merge/", {"with": x.pk}, follow=True)
     assert "Only the slot that follows straight on" in r.content.decode()
-    c.post(f"/events/{ev.pk}/slot/{a.pk}/merge/", {"with": b.pk})
+    with django_capture_on_commit_callbacks(execute=True):
+        c.post(f"/events/{ev.pk}/slot/{a.pk}/merge/", {"with": b.pk})
     a.refresh_from_db()
     b.refresh_from_db()
     assert (a.start.hour, a.end.hour) == (18, 20) and b.cancelled and not b.signups.exists()
@@ -260,3 +270,24 @@ def test_a_slot_is_moved_on_the_viewers_clock(officer):
     assert (d.start.hour, d.start.minute) == (21, 30)
     r = c.post(url, {"start": "2027-03-14T02:30", "minutes": "60"}, follow=True)
     assert "2:30 AM on 14 Mar does not happen" in r.content.decode()  # the clocks go forward
+
+
+def test_a_slot_change_tells_people_only_once_it_has_committed(
+    officer, member, django_capture_on_commit_callbacks
+):
+    c = _as(officer)
+    ev = _future(c)
+    a, b, _, d = _slots(ev)
+    SignUp.objects.create(slot=a, user=member, role="operator")
+    other = SignUp.objects.create(slot=b, user=officer, role="operator")
+    start, end = d.start + timedelta(minutes=15), d.end
+    SignUp.objects.create(slot=d, user=member, role="mentor")
+    with django_capture_on_commit_callbacks() as later:
+        reshape.retime(officer, d, start, end)
+        reshape.merge(officer, a, b)  # officer's sign-up moves into the first slot, and is told
+    assert not Outbox.objects.filter(subject__startswith="Slot changed").exists()
+    for callback in later:
+        callback()
+    assert _told(member).count() == 2 and _told(officer).count() == 1  # once per slot
+    other.refresh_from_db()
+    assert other.slot_id == a.pk

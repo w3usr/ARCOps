@@ -577,6 +577,7 @@ def event_cancelled(actor: User, event: Event, reason: str = "") -> int:
             sus[0].user,
             "cancellation",
             {"actor": actor.full_name, "event": event, "reason": reason, "count": len(sus)},
+            queued=True,  # sent by outbox:send, not in the request
         )
     return len(by_user)
 

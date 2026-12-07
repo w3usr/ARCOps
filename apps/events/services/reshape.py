@@ -8,6 +8,8 @@ None of it once a slot has started or has a check-in or a no-show, so attendance
 
 from __future__ import annotations
 
+from functools import partial
+
 from django.db import transaction
 from django.utils import timezone
 
@@ -62,19 +64,17 @@ def _tell(actor, signups, slot, was: str) -> int:
     for su in signups:
         su.confirmed_at = su.reminder_sent_at = None
         su.save(update_fields=["confirmed_at", "reminder_sent_at"])
-        send(
-            "slot.changed",
-            su.user,
-            "cancellation",  # the category a slot's other changes arrive in
-            {
-                "actor": actor.full_name,
-                "event": slot.event,
-                "was": was,
-                "when": when_text(slot),
-                "position": slot.position.name,
-                "link": slot_link(slot),
-            },
-        )
+        context = {
+            "actor": actor.full_name,
+            "event": slot.event,
+            "was": was,
+            "when": when_text(slot),
+            "position": slot.position.name,
+            "link": slot_link(slot),
+        }
+        # "cancellation" is the category a slot's other changes arrive in. Sent once the change
+        # has committed, so a rolled-back change tells nobody and the mail holds no lock.
+        transaction.on_commit(partial(send, "slot.changed", su.user, "cancellation", context))
     return len(signups)
 
 
@@ -228,7 +228,7 @@ def merge(actor, first: Slot, second: Slot) -> int:
     from . import waitlist
 
     for role in seats:  # the merged slot may have seats free: offer them (FR-57)
-        waitlist.on_place_opened(first, role)
+        transaction.on_commit(partial(waitlist.on_place_opened, first, role))
     told = sum(_tell(actor, [su], first, old) for su, old in grew)
     record(
         actor,

@@ -47,7 +47,7 @@ def test_more_seats_offer_the_place_to_the_first_waiting(
     assert Outbox.objects.filter(user=w, subject__contains="place opened").exists()
 
 
-def test_a_merge_offers_a_seat_it_opens_to_the_waiting(officer):
+def test_a_merge_offers_a_seat_it_opens_to_the_waiting(officer, django_capture_on_commit_callbacks):
     now = timezone.now()
     a_holder, b_holder, w = (_user(f"{n}@example.org") for n in ("ah", "bh", "bw"))
     ev, (first, second) = _event(now + timedelta(days=2), captain=officer)
@@ -55,7 +55,8 @@ def test_a_merge_offers_a_seat_it_opens_to_the_waiting(officer):
     SignUp.objects.create(slot=first, user=a_holder, role="operator")
     SignUp.objects.create(slot=second, user=b_holder, role="operator")  # B's one seat is full
     waitlist.join(w, second, "operator")
-    reshape.merge(officer, first, second)
+    with django_capture_on_commit_callbacks(execute=True):
+        reshape.merge(officer, first, second)
     entry = Waitlist.objects.get(user=w)
     assert entry.slot_id == first.pk and entry.state == Waitlist.State.OFFERED
 

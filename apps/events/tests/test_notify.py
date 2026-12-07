@@ -544,3 +544,26 @@ def test_a_minors_day_reminder_reaches_every_guardian_and_names_the_minor():
     link = re.search(r'href="[^"]*(/events/confirm-all/[^"]+)"', m.body_html).group(1)
     assert b"down for 2 slots" in Client().get(link).content
     assert SignUp.objects.filter(user=kid, confirmed_at__isnull=False).count() == 2
+
+
+def test_canceling_or_completing_an_event_queues_its_mail_for_the_outbox_job(officer, mailoutbox):
+    from apps.comms.services import deliver_queued
+
+    ClubSetting.objects.update_or_create(key="defaults.email_delivery", defaults={"value": "on"})
+    now = timezone.now()
+    mem = _user("queue@example.org", first_name="Qu", last_name="Eue")
+    c = Client()
+    c.force_login(officer)
+    for what, path, data, subject in (
+        ("cancel", "cancel", {"confirm": "yes", "reason": "storm"}, "Event canceled"),
+        ("complete", "state", {"what": "complete"}, "Event finished early"),
+    ):
+        e, (slot, _) = _event(now + timedelta(days=3), captain=officer, title=f"Run {what}")
+        SignUp.objects.create(slot=slot, user=mem, role="observer")
+        c.post(f"/events/{e.pk}/{path}/", data)
+        got = Outbox.objects.get(user=mem, subject__startswith=subject)
+        assert got.state == Outbox.State.QUEUED and not mailoutbox
+        assert deliver_queued() == 1
+        got.refresh_from_db()
+        assert got.state == Outbox.State.SENT and len(mailoutbox) == 1
+        mailoutbox.clear()

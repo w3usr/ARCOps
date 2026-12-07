@@ -57,6 +57,7 @@ def set_state(actor, event: Event, what: str) -> str:
                 sus[0].user,
                 "cancellation",
                 {"actor": actor.full_name, "event": event, "count": len(sus)},
+                queued=True,  # sent by outbox:send, not in the request
             )
         record(actor, "event.completed", event, after={"people_told": len(by_user)})
         if by_user:
