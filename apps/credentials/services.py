@@ -533,8 +533,8 @@ def club_credential_types():
 
 def sync_credential_types(rows) -> None:
     """Create or update a CredentialType for every entry of the `credential_types` setting
-    (FR-18), whether it came from the configuration or the settings page. An entry taken off
-    the list keeps its row: agreements and signatures point at it."""
+    (FR-18), whether it came from the configuration or the credentials page (A56). An entry
+    taken off the list keeps its row: agreements and signatures point at it."""
     for row in rows or []:
         CredentialType.objects.update_or_create(
             key=row["key"],
