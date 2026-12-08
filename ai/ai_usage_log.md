@@ -6145,4 +6145,4 @@ carries the actual running model ID.
 - **Sections/Files Affected**: apps/credentials/models.py and migration 0015 (AgreementDraft, one per agreement); apps/credentials/views_agreements.py (Save draft, Publish, Discard the draft; a new agreement can be drafted before its first version; a draft's name is taken like a version's); templates/credentials/manage.html (drafts on the list, unpublished ones as "not yet published"), manage_edit.html (the draft notice, the discard confirmation, the two buttons); templates/help/approving.html; docs/REQUIREMENTS.md (addendum A53); apps/credentials/tests/test_agreements_page.py (2 new tests); tools/a11y/test_agreement_draft.py (new: the flow in a browser, axe on the page and on the open dialog).
 - **Nature of Contribution**: Code generation, documentation. Members never see a draft: their pages read published versions only. tools/check.sh passes except Firefox, not installed locally; CI covers it. The draft page, the confirmation and the list checked by eye at 1280 px and the page at 390 px.
 - **Human Review Status**: Pending review
-- **Git Hash**: 
+- **Git Hash**: 0316d9d
