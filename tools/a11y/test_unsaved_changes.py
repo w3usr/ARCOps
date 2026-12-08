@@ -38,6 +38,30 @@ def test_another_forms_save_asks_before_a_changed_name_is_lost(live_server):
         p.stop()
 
 
+def test_done_and_a_box_left_ticked_ask_too(live_server):
+    """The review's other two cases: Done with a name changed, and a notification box ticked
+    then the details' Save."""
+    p, browser, page, prompts = _edit_page(live_server)
+    try:
+        where = page.url
+        page.fill("#id_first_name", "Changed")
+        page.click("text=Done")
+        page.wait_for_timeout(500)
+        assert prompts == ["beforeunload"], prompts
+        assert page.url == where
+        page.fill("#id_first_name", page.eval_on_selector("#id_first_name", "e => e.defaultValue"))
+        prompts.clear()
+        box = page.locator('form:has-text("Save notification settings") input[type=checkbox]').first
+        box.click()
+        page.locator("form:has(#id_first_name) button[type=submit]").first.click()
+        page.wait_for_timeout(500)
+        assert prompts == ["beforeunload"], prompts
+        assert box.is_checked() != box.evaluate("e => e.defaultChecked")
+    finally:
+        browser.close()
+        p.stop()
+
+
 def test_the_forms_own_save_and_an_unchanged_page_leave_without_asking(live_server):
     p, browser, page, prompts = _edit_page(live_server)
     try:

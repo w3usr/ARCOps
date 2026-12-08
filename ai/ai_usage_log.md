@@ -6122,3 +6122,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Analysis, code generation. Signed in, the account pages used the bare left-aligned column; only Confirm Access moves to the card, while password change and two-step setup keep the column. Checked by eye in a Chromium screenshot; the layout test passes in Chromium and WebKit, and the reauthentication unit tests pass; tools/check.sh quick passes. Firefox not run locally; CI covers it.
 - **Human Review Status**: Reviewed and verified
 - **Git Hash**: 7356b13
+
+## [2026-12-08 11:15 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: Confirm the unsaved-changes guard on a member's edit page covers every case the interface review found, and test the two that had no test.
+- **Sections/Files Affected**: tools/a11y/test_unsaved_changes.py (new test: Done with a changed name, and a notification box ticked then the details' Save, each ask before leaving).
+- **Nature of Contribution**: Code generation (test). The new test fails with the page's data-unsaved-guard removed and passes with it; the file's three tests pass in Chromium; tools/check.sh quick all clear. The guard itself (e7c15ad) is unchanged.
+- **Human Review Status**: Pending review
+- **Git Hash**: (filled in after commit)
