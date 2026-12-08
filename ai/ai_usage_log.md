@@ -6209,4 +6209,4 @@ carries the actual running model ID.
 - **Sections/Files Affected**: apps/ops/views_lists.py (roles entry; tick boxes an item carries, shown on the list); apps/ops/views_settings.py (help text); templates/ops/list.html, templates/ops/list_item.html; docs/REQUIREMENTS.md (A56 amended); apps/ops/tests/test_lists.py; apps/ops/tests/test_settings_and_privacy.py (the JSON example is the license ladder, slot roles having moved); tools/a11y/test_axe.py.
 - **Nature of Contribution**: Code generation, documentation. tools/check.sh quick clear; sysadmin sweep and list browser test pass in Chromium and WebKit; pages looked at in screenshots at 1280 and 390 px.
 - **Human Review Status**: Pending review
-- **Git Hash**: 
+- **Git Hash**: 2e2cb63
