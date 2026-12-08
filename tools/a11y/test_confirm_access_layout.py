@@ -31,9 +31,14 @@ def test_the_passkey_sits_under_confirm_at_its_width(live_server, engine, monkey
             for label in ("Confirm", "Use a passkey")
         )
         field = page.locator("main input[name=password]").bounding_box()
+        card = page.locator("main .auth-card").bounding_box()
+        main = page.locator("main").bounding_box()
         browser.close()
 
     assert round(confirm["x"]) == round(passkey["x"]), "they start at the same edge"
     assert round(confirm["width"]) == round(passkey["width"]), "and are as wide as each other"
     assert passkey["y"] >= confirm["y"] + confirm["height"], "the passkey is under Confirm"
     assert round(confirm["width"]) == round(field["width"]), "as wide as the password above"
+    # A card like sign-in's, in the middle of the content rather than against its left edge.
+    card_middle, main_middle = card["x"] + card["width"] / 2, main["x"] + main["width"] / 2
+    assert abs(card_middle - main_middle) <= 1, "the card is centred in the content"

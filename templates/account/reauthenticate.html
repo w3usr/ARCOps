@@ -15,6 +15,8 @@ included exactly **once**, or the button collects two click handlers and raises 
 the onload ids taken from `webauthn_form`, not from `form`. The passkey form posts to the
 library's own endpoint, which verifies the credential and resumes whatever was interrupted; the
 challenge is in the session, put there by apps.accounts.views_mfa.{% endcomment %}
+{# Signed in, but drawn as the sign-in card: centred in the content, not a bare column at its left. #}
+{% block auth_class %}auth{% endblock %}
 {% block reauthenticate_content %}
   {% url 'account_reauthenticate' as action_url %}
   {% element form form=form method="post" action=action_url %}
