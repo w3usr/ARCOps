@@ -28,6 +28,10 @@ The application reads the overlay first and these defaults second. W3USR's overl
 the club's private orchestration repository because its agreement texts carry the University's
 seal and are the club's documents; the mechanism is the same for anyone.
 
+**Agreements in the interface.** A sysadmin can also add an agreement, or replace an example's
+text, on **Sysadmin tools › Agreement text**. An agreement published or edited there is the
+page's from then on: the import leaves it alone unless run with `--reset`.
+
 ## About the example agreements
 
 `agreements/*.example.html` are **illustrations of the form** a station-access or computer-use

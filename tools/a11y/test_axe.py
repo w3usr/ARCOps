@@ -101,6 +101,7 @@ def pages_for(role: str) -> list[str]:
     """Every distinct page a person of this role can reach, from the demo data."""
     from apps.accounts.models import User
     from apps.comms.models import MessageTemplate
+    from apps.credentials.models import AgreementTemplate
     from apps.events.models import Event, SignUp, Slot
 
     ev = Event.objects.order_by("pk").first()
@@ -179,6 +180,7 @@ def pages_for(role: str) -> list[str]:
     if role == "officer":
         return common + officer
     tpl = MessageTemplate.objects.order_by("pk").first()
+    agreement = AgreementTemplate.objects.filter(is_current=True).order_by("pk").first()
     advisor = ["/credentials/approvals/", "/members/?archived=yes"]
     if role == "advisor":
         return common + officer + advisor
@@ -190,6 +192,8 @@ def pages_for(role: str) -> list[str]:
         "/ops/groups/",
         "/ops/templates/",
         f"/ops/templates/{tpl.key}/" if tpl else "/ops/templates/",
+        "/ops/agreements/",
+        f"/ops/agreements/{agreement.key}/" if agreement else "/ops/agreements/new/",
         "/credentials/computer-password/manage/",
     ]
     return common + officer + advisor + sysadmin

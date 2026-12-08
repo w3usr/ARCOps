@@ -1,0 +1,199 @@
+"""FR-90: a sysadmin adds and edits the club's agreements in the interface (FR-21, FR-30).
+
+Saving changed text publishes a new version, as `club_import` does for a changed file; signed
+records keep the version they signed. A version published here is the page's, and the deploy's
+import leaves it alone unless told to --reset.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+import re
+
+from django import forms
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.db.models import Count
+from django.http import Http404
+from django.shortcuts import redirect, render
+from django.utils import timezone
+from django.utils.text import slugify
+from django.views.decorators.http import require_http_methods
+from tinymce.widgets import TinyMCE
+
+from apps.ops.audit import record
+from apps.ops.config import setting
+from apps.ops.forms import NoColon
+from apps.ops.templatetags.richtext import sanitise
+
+from .models import AgreementTemplate, CredentialType
+from .services import publish_agreement
+
+
+class AgreementForm(NoColon, forms.Form):
+    credential = forms.ModelChoiceField(
+        queryset=CredentialType.objects.filter(established_by="agreement").order_by("label"),
+        to_field_name="key",
+        label="What signing it gives",
+        help_text="Approved, it grants this access.",
+    )
+    title = forms.CharField(max_length=160, label="Title")
+    audience = forms.MultipleChoiceField(
+        widget=forms.CheckboxSelectMultiple,
+        label="Who signs it",
+        help_text="Members of the categories ticked are asked to sign it.",
+    )
+    html = forms.CharField(widget=TinyMCE(attrs={"rows": 20}), label="Text")
+    resign_by = forms.DateField(
+        required=False,
+        widget=forms.DateInput(attrs={"type": "date"}),
+        label="Re-sign by",
+        help_text="Changing the text publishes a new version. Give a date, and members who "
+        "signed an earlier one sign this one by then; leave it empty, and their approvals "
+        "stand until they expire.",
+    )
+
+    def __init__(self, *args, current: AgreementTemplate | None = None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.current = current
+        self.fields["audience"].choices = [
+            (c["key"], c.get("label", c["key"])) for c in setting("member_categories", []) or []
+        ]
+        if current:
+            del self.fields["credential"]  # a version's credential is the agreement's
+        else:
+            del self.fields["resign_by"]  # a first version has nothing earlier to re-sign
+
+    def clean_html(self):
+        html = sanitise(self.cleaned_data["html"])
+        if not html.strip():
+            raise forms.ValidationError("The agreement needs its text.")
+        return html
+
+    def clean_title(self):
+        title = self.cleaned_data["title"].strip()
+        if not self.current and AgreementTemplate.objects.filter(key=_key_for(title)).exists():
+            raise forms.ValidationError("There is already an agreement of this name.")
+        return title
+
+    def clean_resign_by(self):
+        date = self.cleaned_data.get("resign_by")
+        html = self.cleaned_data.get("html", "")
+        # The current version's own date, shown and sent back with its text unchanged, is no
+        # choice made now; with new text it would be the new version's, so it must hold then.
+        unchanged = (
+            self.current and date == self.current.resign_by and _same_text(html, self.current.html)
+        )
+        # A past date ends every earlier approval at the next nightly run.
+        if date and not unchanged and date < timezone.now().date():
+            raise forms.ValidationError("A date from today on is needed.")
+        return date
+
+
+def _same_text(a: str, b: str) -> bool:
+    """The editor re-spaces HTML it was given: an untouched text must not read as a change."""
+
+    def norm(html: str) -> str:
+        return re.sub(r"\s+", " ", re.sub(r">\s+<", "><", html)).strip()
+
+    return norm(a) == norm(b)
+
+
+def _key_for(title: str) -> str:
+    return slugify(title).replace("-", "_")[:60] or "agreement"
+
+
+def _may_edit(request) -> None:
+    if not request.user.may("edit_club_settings"):
+        raise Http404
+
+
+@login_required
+def agreements_manage(request):
+    _may_edit(request)
+    rows = (
+        AgreementTemplate.objects.filter(is_current=True)
+        .select_related("credential")
+        .annotate(signed=Count("signatures"))
+        .order_by("title")
+    )
+    return render(request, "credentials/manage.html", {"rows": rows})
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def agreement_edit(request, key: str | None = None):
+    _may_edit(request)
+    current = None
+    if key is not None:
+        current = AgreementTemplate.objects.filter(key=key, is_current=True).first()
+        if current is None:
+            raise Http404
+    if request.method == "POST":
+        form = AgreementForm(request.POST, current=current)
+        if form.is_valid():
+            d = form.cleaned_data
+            resign_by: dt.date | None = d.get("resign_by")
+            if current and _same_text(d["html"], current.html):
+                d["html"] = current.html
+            template, is_new = publish_agreement(
+                key=current.key if current else _key_for(d["title"]),
+                credential=current.credential if current else d["credential"],
+                title=d["title"],
+                audience=d["audience"],
+                html=d["html"],
+                source="interface",
+                resign_by=resign_by,
+                actor=request.user,
+            )
+            if not is_new and template.version > 1 and template.resign_by != resign_by:
+                before = str(template.resign_by or "")
+                template.resign_by = resign_by
+                template.save(update_fields=["resign_by"])
+                record(
+                    request.user,
+                    "agreement.resign_by",
+                    template,
+                    before=before,
+                    after=str(resign_by or ""),
+                )
+            changed = is_new or (current.title, current.audience, current.resign_by) != (
+                template.title,
+                template.audience,
+                template.resign_by,
+            )
+            if changed and template.source != "interface":
+                template.source = "interface"  # edited here: the file no longer speaks for it
+                template.save(update_fields=["source"])
+            messages.success(
+                request,
+                f"Version {template.version} published." if is_new else "Agreement saved.",
+            )
+            return redirect("agreement_edit", key=template.key)
+        messages.error(
+            request, "Nothing was saved. Correct the fields marked below; what you typed is kept."
+        )
+    else:
+        form = AgreementForm(
+            current=current,
+            initial={
+                "title": current.title,
+                "audience": current.audience,
+                "html": current.html,
+                "resign_by": current.resign_by,
+            }
+            if current
+            else {"audience": [c["key"] for c in setting("member_categories", []) or []]},
+        )
+    versions = (
+        AgreementTemplate.objects.filter(key=current.key)
+        .annotate(signed=Count("signatures"))
+        .order_by("-version")
+        if current
+        else []
+    )
+    return render(
+        request,
+        "credentials/manage_edit.html",
+        {"form": form, "current": current, "versions": versions},
+    )

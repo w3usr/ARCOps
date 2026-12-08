@@ -25,7 +25,7 @@
     <ul>
       <li><a href="{% url 'help_bringing-in' %}">Bringing people in</a>: invitations, entry links, reviewing a provisional member</li>
       <li><a href="{% url 'help_mail-to-members' %}">Mail to members</a>: announcements, the outbox, message text</li>
-      <li><a href="{% url 'help_approving' %}">Approving station access</a>: deciding signatures, and when an approval expires</li>
+      <li><a href="{% url 'help_approving' %}">Approving station access</a>: deciding signatures, when an approval expires, and the agreement text</li>
       <li><a href="{% url 'help_levels' %}">Permission levels</a>: changing someone's level, the levels themselves, the level you act at</li>
     </ul>
     {% if club.contact_email %}<p>Something not covered here? Write to the club at <a href="mailto:{{ club.contact_email }}">{{ club.contact_email }}</a>.</p>{% endif %}

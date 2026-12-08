@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import datetime as dt
 import functools
+import hashlib
 import re
 
 from cryptography.fernet import Fernet
@@ -514,6 +515,63 @@ def agreement_expiry_run(now=None) -> dict:
         "notices_expiry": sent0,
         "summaries": summaries,
     }
+
+
+def publish_agreement(
+    *,
+    key: str,
+    credential,
+    title: str,
+    audience: list,
+    html: str,
+    source: str = "import",
+    resign_by: dt.date | None = None,
+    actor=None,
+) -> tuple[AgreementTemplate, bool]:
+    """Publish an agreement's text (FR-21, FR-30). Versions go by content hash: unchanged text
+    only updates the title and audience; changed text becomes a new current version, and signed
+    records keep the version they signed. `resign_by` applies to a new version after the first.
+    Returns the current version and whether it is new. The caller sanitises `html`."""
+    digest = hashlib.sha256(html.encode("utf-8")).hexdigest()
+    current = AgreementTemplate.objects.filter(key=key, is_current=True).first()
+    if current and current.content_hash == digest:
+        before = {"title": current.title, "audience": current.audience}
+        current.title, current.audience = title, audience
+        current.save(update_fields=["title", "audience"])
+        if actor is not None and before != {"title": title, "audience": audience}:
+            record(
+                actor,
+                "agreement.edited",
+                current,
+                before=before,
+                after={"title": title, "audience": audience},
+            )
+        return current, False
+    version = (current.version + 1) if current else 1
+    if current:
+        current.is_current = False
+        current.save(update_fields=["is_current"])
+    template = AgreementTemplate.objects.create(
+        key=key,
+        credential=credential,
+        title=title,
+        audience=audience,
+        version=version,
+        content_hash=digest,
+        html=html,
+        effective_date=timezone.now().date(),
+        is_current=True,
+        resign_by=resign_by if version > 1 else None,
+        source=source,
+    )
+    if actor is not None:
+        record(
+            actor,
+            "agreement.published",
+            template,
+            after={"key": key, "version": version, "resign_by": str(template.resign_by or "")},
+        )
+    return template, True
 
 
 def revoke(actor, agreement: SignedAgreement, reason: str) -> SignedAgreement:

@@ -184,6 +184,9 @@ class AgreementTemplate(models.Model):
     # FR-30: when this version was published, the publisher chose whether approvals of the
     # earlier versions stand until their own expiry (null) or must be re-signed by a date.
     resign_by = models.DateField(null=True, blank=True)
+    # Where this version came from: a configuration file (club_import) or the Agreements page.
+    # The import leaves an agreement published on the page alone unless told to --reset.
+    source = models.CharField(max_length=20, default="import")  # import | interface
 
     class Meta:
         unique_together = [("key", "version")]

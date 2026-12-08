@@ -3,7 +3,7 @@ club_import: load a configuration directory (config/ or an overlay) into the dat
 
     manage.py club_import                  the overlay if configured, else config/
     manage.py club_import /path/to/dir     an explicit directory
-    manage.py club_import --reset          overwrite values a sysadmin changed in the interface
+    manage.py club_import --reset          overwrite values and agreements changed in the interface
 
 Idempotent. Settings are written by dotted key (TR-32). Agreement templates are versioned by
 content hash (FR-21, FR-30): an unchanged file is a no-op, a changed file becomes a new
@@ -16,13 +16,12 @@ follows the deploy applies it, so nothing is run on the server by hand.
 
 from __future__ import annotations
 
-import hashlib
 from pathlib import Path
 
 from django.core.management.base import BaseCommand, CommandError
-from django.utils import timezone
 
 from apps.credentials.models import AgreementTemplate, CredentialType
+from apps.credentials.services import publish_agreement
 from apps.ops.config import config_dir, flatten, load_yaml
 from apps.ops.models import ClubSetting
 from apps.ops.templatetags.richtext import sanitise
@@ -107,48 +106,38 @@ class Command(BaseCommand):
                 },
             )
 
-        new_versions = 0
+        new_versions = kept_agreements = 0
         for ag in data.get("agreements", []):
+            current = AgreementTemplate.objects.filter(key=ag["key"], is_current=True).first()
+            # Published on the Agreements page: the page's text stands over the file's.
+            if current and current.source == "interface" and not opts["reset"]:
+                kept_agreements += 1
+                continue
             path = directory / ag["file"]
             if not path.exists():
                 self.stderr.write(f"agreement file missing, skipped: {path}")
                 continue
-            html = sanitise(path.read_text(encoding="utf-8"))
-            digest = hashlib.sha256(html.encode("utf-8")).hexdigest()
             try:
                 credential = CredentialType.objects.get(key=ag["credential"])
             except CredentialType.DoesNotExist as exc:
                 raise CommandError(
                     f"agreement {ag['key']} names unknown credential {ag['credential']}"
                 ) from exc
-            current = AgreementTemplate.objects.filter(key=ag["key"], is_current=True).first()
-            if current and current.content_hash == digest:
-                current.title, current.audience = (
-                    ag.get("title", current.title),
-                    ag.get("audience", []),
-                )
-                current.save(update_fields=["title", "audience"])
-            else:
-                version = (current.version + 1) if current else 1
-                if current:
-                    current.is_current = False
-                    current.save(update_fields=["is_current"])
-                current = AgreementTemplate.objects.create(
-                    key=ag["key"],
-                    credential=credential,
-                    title=ag.get("title", ag["key"]),
-                    audience=ag.get("audience", []),
-                    version=version,
-                    content_hash=digest,
-                    html=html,
-                    effective_date=timezone.now().date(),
-                    is_current=True,
-                )
-                new_versions += 1
+            current, is_new = publish_agreement(
+                key=ag["key"],
+                credential=credential,
+                title=ag.get("title", current.title if current else ag["key"]),
+                audience=ag.get("audience", []),
+                html=sanitise(path.read_text(encoding="utf-8")),
+            )
+            new_versions += is_new
             # Applied after the version is settled, not only while writing one: the deploy imports
             # first, so a date given in a later run found the file unchanged and was lost (FR-30).
             self._resign_by(current, ag.get("resign_by"), opts.get("resign_by"))
-        self.stdout.write(f"agreements: {new_versions} new version(s) from {directory}")
+        self.stdout.write(
+            f"agreements: {new_versions} new version(s) from {directory}, "
+            f"{kept_agreements} kept (published in the interface)"
+        )
 
         from apps.comms.services import seed_templates
 

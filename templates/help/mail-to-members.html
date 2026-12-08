@@ -14,7 +14,7 @@
   <h2>The outbox</h2>
   <p>This needs <strong>Read the outbox of everything the site has sent</strong>. <a href="{% url 'outbox' %}">Outbox</a> lists every message the application composed and what happened to it: <strong>Queued</strong> for up to a minute, then <strong>Sent</strong> or <strong>Failed</strong>; <strong>Not emailed (preference off)</strong> where the member chose that; <strong>Not sent (email off)</strong> while the club's mail is not being sent. In that last case the invitation links and notices are there for you to deliver yourself.</p>
   <h2>Message text</h2>
-  <p>This needs <strong>Edit the club's configuration and message templates</strong>.</p>
+  <p>This needs <strong>Edit the club's configuration, message text and agreement text</strong>.</p>
   <ol>
     <li><a href="{% url 'message_templates' %}">Message text</a> lists every message the application sends, and who gets it.</li>
     <li><strong>Edit</strong> one to change its subject or text, using the values listed beside it. The <strong>Preview</strong> fills them with sample values.</li>

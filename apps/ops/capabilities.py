@@ -63,7 +63,7 @@ CAPABILITIES: list[tuple[str, str]] = [
     # the club's records
     ("view_reports", "View and export participation, hours, and credential reports"),
     ("view_audit_log", "Read the audit log"),
-    ("edit_club_settings", "Edit the club's configuration and message templates"),
+    ("edit_club_settings", "Edit the club's configuration, message text and agreement text"),
     ("view_job_status", "See the scheduled jobs and their last runs"),
 ]
 

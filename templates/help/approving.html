@@ -17,6 +17,14 @@
     <li>A member who signs again before then waits in Approvals as usual, and keeps their access in the meantime.</li>
     <li>When the club puts out a new version with a date to sign it by, approvals of the old version end after that date.</li>
   </ul>
+  <h2>Agreement text</h2>
+  <p>This needs <strong>Edit the club's configuration, message text and agreement text</strong>.</p>
+  <ol>
+    <li><a href="{% url 'agreements_manage' %}">Agreement text</a> lists the agreements members sign, with their versions and how many have signed each.</li>
+    <li><strong>Edit</strong> one to change its title, who signs it, or its text, and press <strong>Save</strong>. Changed text is a new version: what members already signed stays as they signed it.</li>
+    <li>With changed text, a <strong>Re-sign by</strong> date asks everyone who signed an earlier version to sign this one by then. Left empty, their approvals stand until they expire.</li>
+    <li><strong>Add an agreement</strong> starts a new one: choose <strong>What signing it gives</strong>, write it, and press <strong>Publish</strong>.</li>
+  </ol>
   <h2>Who holds access now</h2>
   <p><a href="{% url 'access_rosters' %}">Access rosters</a> lists who holds station and computer access, with <strong>Download CSV</strong>. <strong>Revoke</strong> takes someone's access away, with a reason they are told.</p>
 {% endblock %}
