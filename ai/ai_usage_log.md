@@ -6241,4 +6241,4 @@ carries the actual running model ID.
 - **Sections/Files Affected**: apps/credentials/services.py (club_credential_types); apps/events/views_rules.py; apps/events/views_slots.py; apps/credentials/views_agreements.py (the choice set per form, so a change to the list is seen); apps/events/tests/test_defaults_shown.py; apps/credentials/tests/test_agreements_page.py.
 - **Nature of Contribution**: Bug fixes, failing test first for each. tools/check.sh quick clear (872 application tests); sysadmin and officer sweeps pass in Chromium and WebKit.
 - **Human Review Status**: Pending review
-- **Git Hash**: 
+- **Git Hash**: 7e5a71a
