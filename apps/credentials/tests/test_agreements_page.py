@@ -1,5 +1,4 @@
-"""FR-90: agreements added and edited in the interface (FR-21, FR-30), and the import leaving
-them alone."""
+"""FR-90: agreements added and edited in the interface (FR-21, FR-30)."""
 
 import datetime as dt
 import io
@@ -79,19 +78,6 @@ def test_add_then_change_publishes_versions_and_keeps_the_first(sysadmin):
     v2 = AgreementTemplate.objects.get(key="field_day_waiver", is_current=True)
     assert not v1.is_current and v1.html == "<p>One.</p>", "the signed version is untouched"
     assert (v2.version, v2.resign_by, v2.credential_id) == (2, later, v1.credential_id)
-
-
-def test_the_import_leaves_an_agreement_edited_here_unless_reset(sysadmin):
-    key = AgreementTemplate.objects.filter(is_current=True).order_by("key").first().key
-    r = _post(sysadmin, f"/ops/agreements/{key}/", html="<p>The club's own text.</p>")
-    assert r.status_code == 302
-    out = io.StringIO()
-    call_command("club_import", stdout=out)
-    current = AgreementTemplate.objects.get(key=key, is_current=True)
-    assert current.html == "<p>The club's own text.</p>" and "1 kept" in out.getvalue()
-    call_command("club_import", "--reset", stdout=io.StringIO())
-    current = AgreementTemplate.objects.get(key=key, is_current=True)
-    assert current.source == "import" and current.version == 3
 
 
 def test_a_past_date_carried_over_onto_new_text_is_refused(sysadmin):

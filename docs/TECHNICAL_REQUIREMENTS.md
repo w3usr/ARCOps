@@ -1386,7 +1386,39 @@ the old stylesheets pixel for pixel.
 the project lead's decision after review. **Merged** into `main` with A34 by the project lead on
 2026-12-04, which adopts it (SK, 2026-12-04: "yes, the merge adopts A34 and A35").
 
+### A36. TR-32, TR-40, TR-41: a club is created once; the overlay is retired
+
+**Original.** TR-32 seeds the settings from a configuration directory and lets the file win again
+when the import is run with `--reset`. TR-41 lays an overlay directory over the defaults, and
+the deploy copies it to the server and runs the import on every deploy. So a club's settings had
+two homes, the file and the database, and the deploy kept the file in play.
+
+**Decision.**
+- **`club_import` creates a club, once, in an empty database:** from the generic defaults in
+  `config/`, or from a directory with the same layout laid over them. On a database that already
+  holds a club it says so and changes nothing, so a deploy still calling it is harmless.
+  `--reset` and `--resign-by` are gone.
+- **After that the database is the only home** of the club's settings, levels, credentials,
+  agreements and message text, each changed on its page (Settings, Permission levels, Agreement
+  text, Message text; requirements addenda A52 to A55).
+- **The overlay is retired:** `CLUB_OVERLAY_DIR`, and with it the overlay's templates and
+  `static/club/`. A club's logo and icons are uploaded on Settings and kept under the media
+  directory, which the nightly backup already holds. A branding value that pointed into an
+  overlay shows no image until one is uploaded.
+- **What a release adds still reaches every club, without a file:**
+  - a **setting** a club has no row for takes the value in `config/club.example.yaml`;
+  - a **capability's** permission row, and every shipped **message template** not yet in the
+    database, are written after each `migrate`, which every deploy runs;
+  - a **capability granted to the shipped levels** is granted by a data migration, adding it to
+    those levels by name and never taking anything away, as accounts migration 0022 does.
+- **TR-40 stands:** the public repository still ships a working generic club, and the code still
+  never names one.
+
+**Decided** by SK on 2026-12-08 (ARCOps #38's part 3; "go with the migration" for capabilities).
+The private deployment stops installing the overlay and running the import in the same change.
+*Record:* this addendum.
+
 <sub>Addendum drafted by Claude (Anthropic), `claude-opus-5-5`, at SK's direction on 2026-10-19
-(A1 to A4), 2026-10-20 (A5), 2026-10-26 (A6), 2026-10-28 (A7), 2026-10-30 (A8), 2026-11-03 (A9), 2026-11-06 (A10), 2026-11-12 (A11), 2026-11-16 (A12, A13), 2026-11-19 (A14, A15), 2026-11-23 (A16 to A19), 2026-11-24 (A20), 2026-11-25 (A21 to A27), 2026-11-27 (A28 and its amendment, A29), 2026-11-30 (A30 to A33), 2026-12-03 (A34, A35) and 2026-12-04 (their merge and adoption), from the dated decision records named in each entry; the
+(A1 to A4), 2026-10-20 (A5), 2026-10-26 (A6), 2026-10-28 (A7), 2026-10-30 (A8), 2026-11-03 (A9), 2026-11-06 (A10), 2026-11-12 (A11), 2026-11-16 (A12, A13), 2026-11-19 (A14, A15), 2026-11-23 (A16 to A19), 2026-11-24 (A20), 2026-11-25 (A21 to A27), 2026-11-27 (A28 and its amendment, A29), 2026-11-30 (A30 to A33), 2026-12-03 (A34, A35), 2026-12-04 (their merge and adoption) and 2026-12-08 (A36), from the dated decision records named in each entry; the
 technical requirements above are unchanged.<br>Co-Authored-By: Claude Opus 5.5
 &lt;noreply@anthropic.com&gt;</sub>

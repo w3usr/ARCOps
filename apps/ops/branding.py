@@ -4,7 +4,7 @@ The product's own name and provenance (docs/NAME.md).
 This is the one place in the code that names W3USR, and it is deliberate: it is the software's
 attribution, shown in the footer of every installation ("Powered by ARCOps, free software from
 W3USR"), the way any free-software project credits its authors. Everything that describes the
-*club running an installation* comes from club.yaml or the overlay (TR-40, TR-41) and never
+*club running an installation* comes from its settings (TR-40, technical addendum A36) and never
 from here. tools/check_club_neutral.sh excludes this file for that reason.
 """
 

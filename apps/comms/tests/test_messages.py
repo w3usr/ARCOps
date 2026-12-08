@@ -4,7 +4,6 @@
 import pytest
 from django.contrib.auth.models import Group
 from django.core import mail
-from django.core.management import call_command
 from django.test import Client
 
 from apps.accounts.models import NotificationPreference, User
@@ -45,6 +44,7 @@ def test_subject_is_plain_text_while_the_body_stays_escaped():
 
 
 def test_seed_creates_rows_and_keeps_interface_edits_unless_reset():
+    MessageTemplate.objects.all().delete()  # `migrate` seeds them; start from none
     c, u, k = seed_templates()
     assert c == MessageTemplate.objects.count() and u == k == 0
     row = MessageTemplate.objects.get(key="account.admitted")
@@ -55,8 +55,6 @@ def test_seed_creates_rows_and_keeps_interface_edits_unless_reset():
     assert render_message("account.admitted", {})[0] == "Hello from us"
     seed_templates(reset=True)
     assert MessageTemplate.objects.get(key="account.admitted").subject.startswith("Welcome to")
-    call_command("club_import")  # the import seeds too
-    assert MessageTemplate.objects.filter(key="invitation").exists()
 
 
 def test_preference_off_keeps_the_copy_and_skips_the_email_but_mandatory_still_goes():

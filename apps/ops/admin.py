@@ -16,7 +16,7 @@ class ClubSettingAdmin(admin.ModelAdmin):
             if change
             else None
         )
-        obj.source = "interface"  # interface edits win over the file until --reset (TR-32)
+        obj.source = "interface"  # shown as edited here on the settings page (TR-32)
         super().save_model(request, obj, form, change)
         record(
             request.user,

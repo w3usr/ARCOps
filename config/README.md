@@ -1,8 +1,8 @@
 # Club configuration and generic defaults
 
-This directory is what makes the application **usable by any club out of the box**, and what a
-club replaces to make it its own. The code never names a club; everything club-specific comes
-from here or from an overlay directory laid over it at deploy time (TR-40 and TR-41 in
+This directory is what makes the application **usable by any club out of the box**. The code
+never names a club; a club's own values live in its database, created from here once and
+changed in the interface afterwards (TR-40, and technical addendum A36 in
 [`../docs/TECHNICAL_REQUIREMENTS.md`](../docs/TECHNICAL_REQUIREMENTS.md)).
 
 ```
@@ -16,21 +16,20 @@ config/
     `-- it-access.example.html
 ```
 
-## Two ways to make it yours
+## Making it yours
 
-**Fork and edit** (another club): copy `club.example.yaml` to `club.yaml`, fill in your
-values, replace the files in `assets/` and `agreements/` with your own, commit to your fork.
-`manage.py club_import config/` loads them. Nothing else in the repository needs to change.
+1. **Create the club, once:** `manage.py club_import` in an empty database, from these generic
+   defaults. Or name a directory laid out the same way (`club.yaml`, `agreements/…`) to start
+   from your own values: its `club.yaml` is laid over this one, so a key it leaves out takes the
+   value here. Run on a database that already holds a club, the import changes nothing.
+2. **Make it the club's own, in the browser.** Settings opens with a checklist of what still
+   holds the example values here: identity, branding (upload the logo and icons there), the
+   club's lists, the permission levels, the agreements (Agreement text), the privacy notice and
+   mail. Mark the club as set up when it is done; its mail can be switched on after that.
 
-**Overlay** (how W3USR deploys): keep this repository unmodified and point the deploy at a
-directory with the same layout (`club.yaml`, `static/club/…`, `agreements/…`) held elsewhere.
-The application reads the overlay first and these defaults second. W3USR's overlay lives in
-the club's private orchestration repository because its agreement texts carry the University's
-seal and are the club's documents; the mechanism is the same for anyone.
-
-**Agreements in the interface.** A sysadmin can also add an agreement, or replace an example's
-text, on **Sysadmin tools › Agreement text**. An agreement published or edited there is the
-page's from then on: the import leaves it alone unless run with `--reset`.
+From then on nothing in this directory changes the club. A release that adds a setting gives it
+the default written here until the club changes it; a release that adds a capability or a
+message grants or seeds it when the deploy runs `migrate`.
 
 ## About the example agreements
 
@@ -44,6 +43,6 @@ agreement whose template key still ends in `.example` so this cannot be forgotte
 ## The rule the build enforces
 
 CI greps `apps/`, `templates/`, and `static/` for the string `w3usr` (case-insensitive) and
-fails if it finds one. A club-specific string in code is a portability bug; it belongs in
-`club.yaml` or an overlay. (`web/`, the pre-application holding page, is exempt and is
+fails if it finds one. A club-specific string in code is a portability bug; it belongs in the
+club's settings. (`web/`, the pre-application holding page, is exempt and is
 retired when the application serves the root.)

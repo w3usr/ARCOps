@@ -3538,6 +3538,9 @@ capability that edits the club's configuration.
 **Decided** by SK on 2026-12-08, starting ARCOps #38 (a club is set up in the app) with its
 first part. *Record:* this addendum.
 
+*Amended* on 2026-12-08 by technical addendum A36: the import now runs only to create a club,
+so what it does after that no longer arises.
+
 ### A53. FR-90, A52: an agreement's text can wait as a draft
 
 **Original.** A52 publishes on save: every change to the text a sysadmin saves is at once a new
@@ -3571,6 +3574,9 @@ application does not know, is refused with the reason, and nothing on the page i
 taken off the list keeps its credential, because agreements and signatures point at it.
 
 **Decided** by SK on 2026-12-08, as the next part of ARCOps #38. *Record:* this addendum.
+
+*Amended* on 2026-12-08 by technical addendum A36: the import now runs only to create a club,
+so what it does after that no longer arises.
 
 ### A55. FR-89, FR-105: a first-run checklist, and no mail until the club is set up
 

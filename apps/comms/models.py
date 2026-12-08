@@ -11,7 +11,7 @@ class MessageTemplate(models.Model):
     variables = models.JSONField(default=list, blank=True)  # documented beside the template (FR-78)
     edited = models.BooleanField(
         default=False
-    )  # an interface edit survives club_import unless --reset
+    )  # an interface edit survives a release's new defaults
     updated = models.DateTimeField(auto_now=True)
 
     def __str__(self) -> str:

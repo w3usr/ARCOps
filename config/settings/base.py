@@ -1,8 +1,8 @@
 """
 Base settings for ops.w3usr.org (TR-1). dev.py, test.py, and prod.py import from here.
 
-Everything club-specific comes from the configuration directory (config/) or an overlay
-(TR-40, TR-41), never from these settings. Secrets come from the environment (TR-19).
+Everything club-specific comes from the club's settings in the database, created from config/
+or a directory like it (TR-40, technical addendum A36), never from these settings. Secrets come from the environment (TR-19).
 """
 
 from __future__ import annotations
@@ -12,12 +12,9 @@ from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
-# ------------------------------------------------------------------ overlay ---
-# A directory laid out like config/ (club.yaml, static/club/, agreements/) that a club lays
-# over the shipped defaults. Unset means "the generic club".
-CLUB_OVERLAY_DIR = (
-    Path(os.environ["CLUB_OVERLAY_DIR"]) if os.environ.get("CLUB_OVERLAY_DIR") else None
-)
+# ------------------------------------------------------------------- club ---
+# The generic club: the defaults a new club starts from, and the value of any setting a club
+# has no row for (technical addendum A36). A club's own values live in the database.
 CLUB_DEFAULTS_DIR = BASE_DIR / "config"
 
 SECRET_KEY = os.environ.get("SECRET_KEY", "")
@@ -97,8 +94,6 @@ ROOT_URLCONF = "config.urls"
 WSGI_APPLICATION = "config.wsgi.application"
 
 _template_dirs = [BASE_DIR / "templates"]
-if CLUB_OVERLAY_DIR and (CLUB_OVERLAY_DIR / "templates").is_dir():
-    _template_dirs.insert(0, CLUB_OVERLAY_DIR / "templates")  # overlay wins (TR-41)
 
 # Forms render through TEMPLATES, so templates/django/forms/ can restyle a form's own markup:
 # an error about the whole form is a Problem message, like any other.
@@ -257,8 +252,6 @@ USE_TZ = True
 STATIC_URL = "/static/"
 STATIC_ROOT = Path(os.environ.get("STATIC_ROOT", BASE_DIR / "staticfiles"))
 _static_dirs: list = []
-if CLUB_OVERLAY_DIR and (CLUB_OVERLAY_DIR / "static").is_dir():
-    _static_dirs.append(CLUB_OVERLAY_DIR / "static")  # overlay's club/ wins (TR-41)
 _static_dirs.append(BASE_DIR / "static")
 _static_dirs.append(("club", CLUB_DEFAULTS_DIR / "assets"))  # generic club/ files (TR-40)
 STATICFILES_DIRS = _static_dirs

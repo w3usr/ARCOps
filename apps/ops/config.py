@@ -1,9 +1,10 @@
 """
-Reading club configuration (TR-32, TR-40, TR-41).
+Reading club configuration (TR-32, TR-40, technical addendum A36).
 
-Two layers: the files (an overlay directory if configured, else the shipped defaults in
-config/) and the database (ClubSetting rows, which `club_import` seeds from the files and
-sysadmins edit afterwards). Code asks `setting("club.name")` and never cares which.
+The club's values live in the database (ClubSetting rows, written once by `club_import` when
+the club is created and edited in the interface afterwards). A key with no row takes the value
+shipped in config/club.example.yaml, which is how a setting added in a later release reaches a
+club that already exists. Code asks `setting("club.name")` and never cares which.
 """
 
 from __future__ import annotations
@@ -21,13 +22,6 @@ from django.conf import settings as dj
 log = logging.getLogger(__name__)
 
 
-def config_dir() -> Path:
-    """The directory whose club.yaml applies: the overlay if set, else the defaults."""
-    if dj.CLUB_OVERLAY_DIR and (dj.CLUB_OVERLAY_DIR / "club.yaml").exists():
-        return dj.CLUB_OVERLAY_DIR
-    return dj.CLUB_DEFAULTS_DIR
-
-
 def _read(directory: Path) -> dict[str, Any] | None:
     for name in ("club.yaml", "club.example.yaml"):
         path = directory / name
@@ -38,9 +32,9 @@ def _read(directory: Path) -> dict[str, Any] | None:
 
 
 def _under(defaults: dict[str, Any], overlay: dict[str, Any]) -> dict[str, Any]:
-    """The overlay's answers, with the shipped ones filling the gaps.
+    """A directory's answers, with the shipped ones filling the gaps.
 
-    Dictionaries are merged key by key; a list or a value the overlay states is taken whole,
+    Dictionaries are merged key by key; a list or a value the directory states is taken whole,
     because a club that lists its own categories, groups or agreements means *those* and not
     those plus ours.
     """
@@ -54,17 +48,19 @@ def _under(defaults: dict[str, Any], overlay: dict[str, Any]) -> dict[str, Any]:
 
 
 def load_yaml(directory: Path | None = None) -> dict[str, Any]:
-    """The club's configuration: an overlay laid over the shipped defaults (TR-41).
+    """The shipped defaults, or a directory's club.yaml laid over them.
 
-    It is an overlay rather than a replacement, so a setting added to the application reaches an
-    installation that has its own club.yaml. Without this, `security.two_factor_required_groups`
-    was invisible on the club's own server on the day it was added.
+    Laid over rather than replacing them, so a directory written for an older release still
+    gives `club_import` every key this one reads.
     """
-    directory = directory or config_dir()
+    defaults = _read(dj.CLUB_DEFAULTS_DIR)
+    if directory is None or directory == dj.CLUB_DEFAULTS_DIR:
+        if defaults is None:
+            raise FileNotFoundError(f"no club.example.yaml in {dj.CLUB_DEFAULTS_DIR}")
+        return defaults
     overlay = _read(directory)
     if overlay is None:
         raise FileNotFoundError(f"no club.yaml or club.example.yaml in {directory}")
-    defaults = _read(dj.CLUB_DEFAULTS_DIR) if directory != dj.CLUB_DEFAULTS_DIR else None
     return _under(defaults, overlay) if defaults else overlay
 
 
@@ -81,9 +77,9 @@ def flatten(data: dict[str, Any], prefix: str = "") -> dict[str, Any]:
 
 
 def normalise_static_path(value: str | None) -> str | None:
-    """Branding paths in club.yaml are written relative to the config directory
-    ("static/club/logo.png" in an overlay, "assets/club-logo.svg" in the defaults); the
-    application serves both under the static prefix "club/"."""
+    """A shipped branding path ("assets/club-logo.svg") is served under the static prefix
+    "club/". A "static/..." path was an overlay's, before technical addendum A36; it resolves only while that file
+    is still collected, and otherwise the image is simply absent until one is uploaded."""
     if not value:
         return None
     if value.startswith("static/"):
@@ -141,7 +137,7 @@ def _lookup(key: str, default: Any) -> Any:
 
 def set_setting(actor, key: str, value: Any):
     """Change one value from the interface, audited (FR-89, FR-105). The row is marked as an
-    interface edit so `club_import` keeps it unless run with --reset."""
+    interface edit (the settings page shows it as edited there)."""
     from .audit import record
     from .models import ClubSetting
 
@@ -270,9 +266,10 @@ BRANDING_IMAGES = (
 
 
 def branding_url(value: str | None) -> str | None:
-    """A branding setting is either a path in the club's static overlay (served hashed through
-    the static storage) or, when uploaded from Settings, a file under MEDIA_ROOT/branding/
-    served by `ops.views.branding_file`. Either way the templates get a URL."""
+    """A branding setting is either a shipped image (served hashed through the static storage)
+    or, uploaded from Settings, a file under MEDIA_ROOT/branding/ served by
+    `ops.views.branding_file`. Either way the templates get a URL, or None for a path that no
+    longer resolves."""
     if not value:
         return None
     if value.startswith("media/branding/"):

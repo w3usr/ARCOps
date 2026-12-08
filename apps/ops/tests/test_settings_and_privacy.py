@@ -210,7 +210,6 @@ def test_the_shipped_privacy_notice_says_where_the_data_is_held(settings):
     The example ARCOps ships had no "where"."""
     from apps.ops.config import load_yaml
 
-    settings.CLUB_OVERLAY_DIR = None  # the shipped defaults, not an installation's overlay
     notice = load_yaml(settings.CLUB_DEFAULTS_DIR)["privacy_notice_html"]
     heads = [h for h in ("Who sees what", "Where it is", "Closing your account") if h in notice]
     assert heads == ["Who sees what", "Where it is", "Closing your account"]

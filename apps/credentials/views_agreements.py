@@ -1,8 +1,8 @@
 """FR-90: a sysadmin adds and edits the club's agreements in the interface (FR-21, FR-30).
 
-Publishing changed text makes a new version, as `club_import` does for a changed file; signed
-records keep the version they signed. A version published here is the page's, and the deploy's
-import leaves it alone unless told to --reset (A52). Text can wait as a draft, one per
+Publishing changed text makes a new version; signed records keep the version they signed
+(A52). After a club is created this is the only way an agreement changes (technical addendum A36). Text can wait
+as a draft, one per
 agreement, which members never see (A53).
 """
 

@@ -23,27 +23,41 @@ def test_the_too_many_requests_page_is_the_sites_own_and_says_429():
     assert r.status_code == 429 and "<h1>Too many requests</h1>" in r.content.decode()
 
 
-def test_generic_import_is_idempotent_and_versions_by_hash():
-    call_command("club_import")
+def test_the_import_creates_a_club_once_and_never_again():
+    """Technical addendum A36: after the club is created, the database is the only place its settings live. A
+    second import, as a deploy that still calls it would run, changes nothing."""
+    out = StringIO()
+    call_command("club_import", stdout=out)
     assert ClubSetting.objects.get(key="club.name").value == "Example Amateur Radio Club"
     first = AgreementTemplate.objects.get(key="station_access.example", is_current=True)
-    call_command("club_import")
-    assert AgreementTemplate.objects.filter(key="station_access.example").count() == 1
-    assert (
-        AgreementTemplate.objects.get(key="station_access.example", is_current=True).pk == first.pk
-    )
-    assert first.is_example
-
-
-def test_interface_edit_survives_import_unless_reset():
-    call_command("club_import")
+    assert first.is_example and "agreements: 2 published" in out.getvalue()
     s = ClubSetting.objects.get(key="club.short_name")
     s.value, s.source = "Edited", "interface"
     s.save()
-    call_command("club_import")
+    out = StringIO()
+    call_command("club_import", stdout=out)
+    assert "already set up" in out.getvalue()
     assert ClubSetting.objects.get(key="club.short_name").value == "Edited"
-    call_command("club_import", "--reset")
-    assert ClubSetting.objects.get(key="club.short_name").value == "Example ARC"
+    assert AgreementTemplate.objects.filter(key="station_access.example").count() == 1
+
+
+def test_a_release_reaches_an_existing_club_after_migrate():
+    """What a release adds arrives with `migrate`, not with an import: a capability's row, a
+    message template, and a setting's shipped default for a key the club has no row for."""
+    from django.contrib.auth.models import Permission
+
+    from apps.comms.models import MessageTemplate
+    from apps.ops.apps import bring_the_application_up_to_date
+    from apps.ops.config import setting
+
+    call_command("club_import", stdout=StringIO())
+    Permission.objects.filter(codename="view_audit_log").delete()
+    MessageTemplate.objects.filter(key="invitation").delete()
+    ClubSetting.objects.filter(key="defaults.waitlist_offer_hours").delete()
+    bring_the_application_up_to_date(sender=None)
+    assert Permission.objects.filter(codename="view_audit_log").exists()
+    assert MessageTemplate.objects.filter(key="invitation").exists()
+    assert setting("defaults.waitlist_offer_hours") == 12
 
 
 def test_signin_page_renders_for_anonymous():
@@ -119,18 +133,15 @@ def test_an_installed_icon_is_offered_for_the_phones_own_mask():
 
 
 @pytest.mark.django_db
-def test_a_club_overlay_is_laid_over_the_shipped_defaults(tmp_path, settings):
-    """TR-41 calls it an overlay, and it had been a replacement: a setting added to the
-    application never reached an installation with its own club.yaml. Found when
-    the two-step verification settings were invisible on the club's own server.
-    """
+def test_a_club_directory_is_laid_over_the_shipped_defaults(tmp_path):
+    """A directory a club is created from is laid over the shipped defaults, not a replacement
+    for them: one written for an older release still gives the import every key."""
     from apps.ops.config import load_yaml
 
     (tmp_path / "club.yaml").write_text(
         "club:\n  name: Overlay Radio Club\nmember_categories:\n  - { key: only, label: Only }\n",
         encoding="utf-8",
     )
-    settings.CLUB_OVERLAY_DIR = tmp_path
     data = load_yaml(tmp_path)
 
     assert data["club"]["name"] == "Overlay Radio Club", "the overlay's own answer wins"
@@ -139,59 +150,6 @@ def test_a_club_overlay_is_laid_over_the_shipped_defaults(tmp_path, settings):
         "a list the club states is taken whole, not added to ours"
     )
     assert "security" in data, "a namespace the overlay has never heard of still arrives"
-
-
-def test_a_re_sign_date_lives_beside_the_agreement_and_survives_the_deploy_order(tmp_path):
-    """FR-30. The deploy imports first, writing the new version with no re-sign date; a later
-    `club_import --resign-by` found the file unchanged and did nothing, silently. The date now
-    lives in club.yaml beside the agreement, and the option works on an unchanged file too."""
-    import io
-
-    (tmp_path / "agreements").mkdir()
-    page = tmp_path / "agreements" / "sa.html"
-
-    def setup(text, resign_by=""):
-        page.write_text(f"<h1>Station</h1><p>{text}</p>", encoding="utf-8")
-        extra = f"\n    resign_by: {resign_by}" if resign_by else ""
-        (tmp_path / "club.yaml").write_text(
-            "agreements:\n  - key: sa\n    credential: station_access\n    audience: [student]\n"
-            f'    file: "agreements/sa.html"\n    title: Station{extra}\n',
-            encoding="utf-8",
-        )
-
-    def run(*args):
-        out = io.StringIO()
-        call_command("club_import", str(tmp_path), *args, stdout=out)
-        return out.getvalue()
-
-    def current():
-        return AgreementTemplate.objects.get(key="sa", is_current=True)
-
-    setup("one", resign_by="2030-01-01")
-    out = run()
-    assert current().version == 1 and current().resign_by is None, "nothing earlier to re-sign"
-    assert "version 1 has nothing earlier to re-sign" in out
-
-    setup("two")  # the deploy: the text changed, and no date given yet
-    run()
-    assert current().version == 2 and current().resign_by is None
-
-    setup("two", resign_by="2030-01-01")  # the date added beside it, deployed again
-    out = run()
-    assert current().version == 2 and str(current().resign_by) == "2030-01-01"
-    assert "sa version 2: re-sign by 2030-01-01" in out
-    assert "sa version 2" not in run(), "set once; an unchanged import says nothing"
-
-    # The option fills in a date where a republished version has none, on an unchanged file too,
-    # and says so; it never replaces a date the configuration gave.
-    setup("three")
-    run()
-    assert current().version == 3 and current().resign_by is None
-    out = run("--resign-by", "2031-02-03")
-    assert str(current().resign_by) == "2031-02-03" and "sa version 3: re-sign by 2031-02-03" in out
-    setup("three", resign_by="2032-04-05")
-    run("--resign-by", "2031-02-03")
-    assert str(current().resign_by) == "2032-04-05", "the configuration's own date stands"
 
 
 def _levels(tmp_path, officer):
@@ -233,8 +191,6 @@ def test_a_level_edited_in_the_interface_is_kept_and_said_to_differ(tmp_path):
     call_command("club_import", str(_levels(tmp_path, ["view_directory"])), stdout=out)
     assert _held("officer") == before
     assert "officer: kept, edited in the interface; the file differs" in out.getvalue()
-    call_command("club_import", str(tmp_path), "--reset", stdout=StringIO())
-    assert _held("officer") == {"view_directory"}
 
 
 def test_the_shipped_file_and_the_migrations_make_the_same_levels():
