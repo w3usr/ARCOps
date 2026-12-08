@@ -6249,4 +6249,4 @@ carries the actual running model ID.
 - **Sections/Files Affected**: apps/credentials/services.py (sync_credential_types docstring); docs/REQUIREMENTS.md (A54 and A56 amended, by dated lines).
 - **Nature of Contribution**: Edit (comment and documentation; no behaviour changed). tools/check.sh quick clear.
 - **Human Review Status**: Pending review
-- **Git Hash**: 1ddab39
+- **Git Hash**: 1ddab39, 921361d (the docstring)
