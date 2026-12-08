@@ -6225,4 +6225,4 @@ carries the actual running model ID.
 - **Sections/Files Affected**: apps/ops/views_lists.py (credentials entry; one-of choices, set-once choice, kept keys, words, after-save sync); templates/ops/list_item.html; apps/ops/views_settings.py and apps/credentials/services.py (the Settings-only credential validation removed); apps/events/services/viability.py (club_rule reads viability_rule_default.require_all_of); templates/help/approving.html; docs/REQUIREMENTS.md (A56 amended); apps/ops/tests/test_lists.py, apps/credentials/tests/test_agreements_page.py, apps/events/tests/test_defaults_shown.py, apps/events/tests/test_roster.py; tools/a11y/test_axe.py.
 - **Nature of Contribution**: Code generation, bug fix, documentation. tools/check.sh quick clear (863 application tests); sysadmin sweep and list browser test pass in Chromium and WebKit; pages looked at in screenshots at 1280 and 390 px.
 - **Human Review Status**: Pending review
-- **Git Hash**: 
+- **Git Hash**: b68bb96
