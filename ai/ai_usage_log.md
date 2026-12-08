@@ -6185,4 +6185,4 @@ carries the actual running model ID.
 - **Sections/Files Affected**: apps/ops/management/commands/club_import.py (`_bring_images`; docstring); apps/ops/tests/test_health_and_import.py (a club's own images come with its directory); config/README.md; docs/TECHNICAL_REQUIREMENTS.md (A36, one sentence).
 - **Nature of Contribution**: Code generation, documentation. Rehearsed locally with production settings: a new database created from a club directory gets its settings, four agreements and six images, served with status 200 on sign-in and in the app manifest; a second run changes nothing.
 - **Human Review Status**: Pending review
-- **Git Hash**: 
+- **Git Hash**: a7d2d60
