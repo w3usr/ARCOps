@@ -1,8 +1,9 @@
 """FR-90: a sysadmin adds and edits the club's agreements in the interface (FR-21, FR-30).
 
-Saving changed text publishes a new version, as `club_import` does for a changed file; signed
+Publishing changed text makes a new version, as `club_import` does for a changed file; signed
 records keep the version they signed. A version published here is the page's, and the deploy's
-import leaves it alone unless told to --reset.
+import leaves it alone unless told to --reset (A52). Text can wait as a draft, one per
+agreement, which members never see (A53).
 """
 
 from __future__ import annotations
@@ -26,7 +27,7 @@ from apps.ops.config import setting
 from apps.ops.forms import NoColon
 from apps.ops.templatetags.richtext import sanitise
 
-from .models import AgreementTemplate, CredentialType
+from .models import AgreementDraft, AgreementTemplate, CredentialType
 from .services import publish_agreement
 
 
@@ -48,14 +49,16 @@ class AgreementForm(NoColon, forms.Form):
         required=False,
         widget=forms.DateInput(attrs={"type": "date"}),
         label="Re-sign by",
-        help_text="Changing the text publishes a new version. Give a date, and members who "
+        help_text="Publishing changed text makes a new version. Give a date, and members who "
         "signed an earlier one sign this one by then; leave it empty, and their approvals "
         "stand until they expire.",
     )
 
-    def __init__(self, *args, current: AgreementTemplate | None = None, **kwargs):
+    def __init__(
+        self, *args, current: AgreementTemplate | None = None, key: str | None = None, **kwargs
+    ):
         super().__init__(*args, **kwargs)
-        self.current = current
+        self.current, self.key = current, key
         self.fields["audience"].choices = [
             (c["key"], c.get("label", c["key"])) for c in setting("member_categories", []) or []
         ]
@@ -72,7 +75,11 @@ class AgreementForm(NoColon, forms.Form):
 
     def clean_title(self):
         title = self.cleaned_data["title"].strip()
-        if not self.current and AgreementTemplate.objects.filter(key=_key_for(title)).exists():
+        new_key = _key_for(title)
+        if not self.key and (
+            AgreementTemplate.objects.filter(key=new_key).exists()
+            or AgreementDraft.objects.filter(key=new_key).exists()
+        ):
             raise forms.ValidationError("There is already an agreement of this name.")
         return title
 
@@ -111,82 +118,119 @@ def _may_edit(request) -> None:
 @login_required
 def agreements_manage(request):
     _may_edit(request)
-    rows = (
-        AgreementTemplate.objects.filter(is_current=True)
+    drafts = {d.key: d for d in AgreementDraft.objects.select_related("credential")}
+    rows = [
+        {"t": t, "draft": drafts.pop(t.key, None)}
+        for t in AgreementTemplate.objects.filter(is_current=True)
         .select_related("credential")
         .annotate(signed=Count("signatures"))
-        .order_by("title")
-    )
+    ]
+    rows += [{"t": None, "draft": d} for d in drafts.values()]  # not yet published
+    for r in rows:
+        r["key"], r["title"] = (r["t"] or r["draft"]).key, (r["t"] or r["draft"]).title
+    rows.sort(key=lambda r: r["title"].lower())
     return render(request, "credentials/manage.html", {"rows": rows})
+
+
+def _publish(request, form, current, draft, key):
+    d = form.cleaned_data
+    resign_by: dt.date | None = d.get("resign_by")
+    if current and _same_text(d["html"], current.html):
+        d["html"] = current.html
+    template, is_new = publish_agreement(
+        key=key,
+        credential=current.credential if current else d["credential"],
+        title=d["title"],
+        audience=d["audience"],
+        html=d["html"],
+        source="interface",
+        resign_by=resign_by,
+        actor=request.user,
+    )
+    if not is_new and template.version > 1 and template.resign_by != resign_by:
+        before = str(template.resign_by or "")
+        template.resign_by = resign_by
+        template.save(update_fields=["resign_by"])
+        record(
+            request.user, "agreement.resign_by", template, before=before, after=str(resign_by or "")
+        )
+    changed = is_new or (current.title, current.audience, current.resign_by) != (
+        template.title,
+        template.audience,
+        template.resign_by,
+    )
+    if changed and template.source != "interface":
+        template.source = "interface"  # edited here: the file no longer speaks for it
+        template.save(update_fields=["source"])
+    if draft:
+        draft.delete()
+    messages.success(
+        request, f"Version {template.version} published." if is_new else "Agreement saved."
+    )
+
+
+def _save_draft(request, form, current, draft, key):
+    d = form.cleaned_data
+    draft = draft or AgreementDraft(key=key)
+    draft.credential = current.credential if current else d["credential"]
+    draft.title, draft.audience, draft.html = d["title"], d["audience"], d["html"]
+    draft.resign_by, draft.updated_by = d.get("resign_by"), request.user
+    draft.save()
+    record(request.user, "agreement.draft_saved", draft, after={"key": key})
+    messages.success(
+        request,
+        f"Draft saved. Members still see version {current.version}."
+        if current
+        else "Draft saved. Members see nothing of it until it is published.",
+    )
 
 
 @login_required
 @require_http_methods(["GET", "POST"])
 def agreement_edit(request, key: str | None = None):
     _may_edit(request)
-    current = None
+    current = draft = None
     if key is not None:
         current = AgreementTemplate.objects.filter(key=key, is_current=True).first()
-        if current is None:
+        draft = AgreementDraft.objects.filter(key=key).first()
+        if current is None and draft is None:
             raise Http404
     if request.method == "POST":
-        form = AgreementForm(request.POST, current=current)
+        action = request.POST.get("action", "publish")
+        if action == "discard":
+            if draft:
+                record(request.user, "agreement.draft_discarded", draft, before={"key": key})
+                draft.delete()
+                messages.success(request, "Draft discarded.")
+            return redirect("agreement_edit", key=key) if current else redirect("agreements_manage")
+        form = AgreementForm(request.POST, current=current, key=key)
         if form.is_valid():
-            d = form.cleaned_data
-            resign_by: dt.date | None = d.get("resign_by")
-            if current and _same_text(d["html"], current.html):
-                d["html"] = current.html
-            template, is_new = publish_agreement(
-                key=current.key if current else _key_for(d["title"]),
-                credential=current.credential if current else d["credential"],
-                title=d["title"],
-                audience=d["audience"],
-                html=d["html"],
-                source="interface",
-                resign_by=resign_by,
-                actor=request.user,
-            )
-            if not is_new and template.version > 1 and template.resign_by != resign_by:
-                before = str(template.resign_by or "")
-                template.resign_by = resign_by
-                template.save(update_fields=["resign_by"])
-                record(
-                    request.user,
-                    "agreement.resign_by",
-                    template,
-                    before=before,
-                    after=str(resign_by or ""),
-                )
-            changed = is_new or (current.title, current.audience, current.resign_by) != (
-                template.title,
-                template.audience,
-                template.resign_by,
-            )
-            if changed and template.source != "interface":
-                template.source = "interface"  # edited here: the file no longer speaks for it
-                template.save(update_fields=["source"])
-            messages.success(
-                request,
-                f"Version {template.version} published." if is_new else "Agreement saved.",
-            )
-            return redirect("agreement_edit", key=template.key)
+            key = key or _key_for(form.cleaned_data["title"])
+            if action == "draft":
+                _save_draft(request, form, current, draft, key)
+            else:
+                _publish(request, form, current, draft, key)
+            return redirect("agreement_edit", key=key)
         messages.error(
             request, "Nothing was saved. Correct the fields marked below; what you typed is kept."
         )
     else:
+        source = draft or current
         form = AgreementForm(
             current=current,
+            key=key,
             initial={
-                "title": current.title,
-                "audience": current.audience,
-                "html": current.html,
-                "resign_by": current.resign_by,
+                "credential": source.credential.key,
+                "title": source.title,
+                "audience": source.audience,
+                "html": source.html,
+                "resign_by": source.resign_by,
             }
-            if current
+            if source
             else {"audience": [c["key"] for c in setting("member_categories", []) or []]},
         )
     versions = (
-        AgreementTemplate.objects.filter(key=current.key)
+        AgreementTemplate.objects.filter(key=key)
         .annotate(signed=Count("signatures"))
         .order_by("-version")
         if current
@@ -195,5 +239,5 @@ def agreement_edit(request, key: str | None = None):
     return render(
         request,
         "credentials/manage_edit.html",
-        {"form": form, "current": current, "versions": versions},
+        {"form": form, "current": current, "draft": draft, "versions": versions},
     )

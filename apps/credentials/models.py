@@ -200,6 +200,25 @@ class AgreementTemplate(models.Model):
         return self.key.endswith(".example")
 
 
+class AgreementDraft(models.Model):
+    """An agreement's text being written, before it is published (A53). At most one per
+    agreement. Members never see it; publishing makes it a version and removes it."""
+
+    key = models.CharField(max_length=60, unique=True)
+    credential = models.ForeignKey(CredentialType, on_delete=models.PROTECT, related_name="+")
+    title = models.CharField(max_length=160)
+    audience = models.JSONField(default=list)
+    html = models.TextField()
+    resign_by = models.DateField(null=True, blank=True)
+    updated = models.DateTimeField(auto_now=True)
+    updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+
+    def __str__(self) -> str:
+        return f"{self.title} (draft)"
+
+
 class SignedAgreement(models.Model):
     """A member's signature on a template version, and what became of it (FR-22, FR-25, FR-26)."""
 

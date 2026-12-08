@@ -6138,3 +6138,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Code generation, documentation. Found and closed while building: the editor re-spaces untouched HTML, which would have published a version on every save (compared with whitespace normalised; confirmed through the real editor in Chromium); a past re-sign date shown with the current version could have carried onto new text and ended every earlier approval at once (refused, with a test); saving untouched no longer marks an imported agreement as edited here. tools/check.sh passes except Firefox, not installed locally; CI covers it. Pages checked by eye at 390 and 1280 px. Drafts and retiring an agreement are not built: drafts next, retirement deferred (SK).
 - **Human Review Status**: Partially reviewed (SK reviewed the design and behavior as summarized, not the code line by line)
 - **Git Hash**: 9b1c5aa
+
+## [2026-12-08 13:22 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: Drafts as an intermediate step before publishing an agreement (SK), refs #38; retiring an agreement deferred (SK).
+- **Sections/Files Affected**: apps/credentials/models.py and migration 0015 (AgreementDraft, one per agreement); apps/credentials/views_agreements.py (Save draft, Publish, Discard the draft; a new agreement can be drafted before its first version; a draft's name is taken like a version's); templates/credentials/manage.html (drafts on the list, unpublished ones as "not yet published"), manage_edit.html (the draft notice, the discard confirmation, the two buttons); templates/help/approving.html; docs/REQUIREMENTS.md (addendum A53); apps/credentials/tests/test_agreements_page.py (2 new tests); tools/a11y/test_agreement_draft.py (new: the flow in a browser, axe on the page and on the open dialog).
+- **Nature of Contribution**: Code generation, documentation. Members never see a draft: their pages read published versions only. tools/check.sh passes except Firefox, not installed locally; CI covers it. The draft page, the confirmation and the list checked by eye at 1280 px and the page at 390 px.
+- **Human Review Status**: Pending review
+- **Git Hash**: 

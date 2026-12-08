@@ -127,3 +127,53 @@ def test_saving_an_imported_one_untouched_leaves_it_the_files(sysadmin):
     assert r.status_code == 302
     t.refresh_from_db()
     assert t.is_current and t.source == "import"
+
+
+def test_a_draft_waits_unseen_until_it_is_published(sysadmin):
+    from apps.credentials.models import AgreementDraft
+
+    c = sysadmin
+    # A new agreement, drafted: no version exists, the list shows it as not yet published.
+    r = _post(c, "/ops/agreements/new/", credential="station_access", action="draft")
+    assert r.status_code == 302
+    assert not AgreementTemplate.objects.filter(key="field_day_waiver").exists()
+    assert b"not yet published" in c.get("/ops/agreements/").content
+    assert b"One." in c.get("/ops/agreements/field_day_waiver/").content
+    r = _post(c, "/ops/agreements/new/", credential="station_access", action="draft")
+    assert b"already an agreement" in r.content, "a draft's name is taken too"
+
+    r = _post(c, "/ops/agreements/field_day_waiver/", credential="station_access")
+    assert r.status_code == 302
+    assert AgreementTemplate.objects.get(key="field_day_waiver").version == 1
+    assert not AgreementDraft.objects.exists()
+
+    # A published one, drafted: members keep version 1, the page opens on the draft.
+    r = _post(c, "/ops/agreements/field_day_waiver/", html="<p>Draft two.</p>", action="draft")
+    assert r.status_code == 302
+    v1 = AgreementTemplate.objects.get(key="field_day_waiver", is_current=True)
+    assert v1.version == 1 and v1.html == "<p>One.</p>"
+    page = c.get("/ops/agreements/field_day_waiver/").content
+    assert b"Draft two." in page and b"Members see version 1" in page
+
+    r = _post(c, "/ops/agreements/field_day_waiver/", html="<p>Draft two.</p>")
+    assert AgreementTemplate.objects.get(key="field_day_waiver", is_current=True).version == 2
+    assert not AgreementDraft.objects.exists()
+
+
+def test_discarding_a_draft(sysadmin):
+    from apps.credentials.models import AgreementDraft
+
+    c = sysadmin
+    _post(c, "/ops/agreements/new/", credential="station_access")
+    _post(c, "/ops/agreements/field_day_waiver/", html="<p>Two.</p>", action="draft")
+    r = c.post("/ops/agreements/field_day_waiver/", {"action": "discard"})
+    assert r.status_code == 302 and r["Location"].endswith("/ops/agreements/field_day_waiver/")
+    assert not AgreementDraft.objects.exists()
+    assert AgreementTemplate.objects.get(key="field_day_waiver", is_current=True).version == 1
+    assert AuditLog.objects.filter(action="agreement.draft_discarded").count() == 1
+
+    # Never published: discarding it leaves nothing, and its page is gone.
+    _post(c, "/ops/agreements/new/", title="Other", credential="station_access", action="draft")
+    r = c.post("/ops/agreements/other/", {"action": "discard"})
+    assert r["Location"].endswith("/ops/agreements/")
+    assert c.get("/ops/agreements/other/").status_code == 404
