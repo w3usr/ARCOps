@@ -6114,3 +6114,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Analysis, edit. #34, #36, #35 and #33 merged as merge commits after each passed CI on its own; cryptography 51 checked against this code's use (Fernet only; 51.0.1 fixes 51.0.0's two Fernet regressions). The CI run on e226b3e and Dependabot's rebase job for #37 stayed queued over an hour, and GitHub refused to cancel, rerun or force-cancel either; at SK's go an empty commit (7093a66) started CI again. #37 conflicted with the Django line next to it; rebased by hand onto main, the only change kept being the allauth line, and force-pushed to Dependabot's branch with a lease; SK had it merged before its own checks ran. CI on the merged main (8c9bd00) passed: tests, and accessibility in Chromium, Firefox and WebKit. Deployed to production at SK's go (logged in the orchestration repository).
 - **Human Review Status**: Pending review
 - **Git Hash**: 7093a66 (empty), 6d83eba (rebased #37), merged as 8c9bd00
+
+## [2026-12-08 10:39 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: Confirm Access looked pinned to the left of the content area. Draw it as the centred sign-in card instead.
+- **Sections/Files Affected**: templates/allauth/layouts/base.html (the wrapper's class is an auth_class block; the default is unchanged); templates/account/reauthenticate.html (asks for the card); tools/a11y/test_confirm_access_layout.py (checks the card is centred in the content).
+- **Nature of Contribution**: Analysis, code generation. Signed in, the account pages used the bare left-aligned column; only Confirm Access moves to the card, while password change and two-step setup keep the column. Checked by eye in a Chromium screenshot; the layout test passes in Chromium and WebKit, and the reauthentication unit tests pass; tools/check.sh quick passes. Firefox not run locally; CI covers it.
+- **Human Review Status**: Reviewed and verified
+- **Git Hash**: 7356b13
