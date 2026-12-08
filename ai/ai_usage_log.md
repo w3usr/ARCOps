@@ -6178,3 +6178,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Code generation. tools/check.sh quick passes.
 - **Human Review Status**: Pending review
 - **Git Hash**: ba84fce
+
+## [2026-12-08 15:10 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: A club created from its own directory brings its images: `club_import` copies the files the directory's `branding` names to where Settings keeps uploads, so a development reset can rebuild a club whole (SK: "rebuild W3USR on reset").
+- **Sections/Files Affected**: apps/ops/management/commands/club_import.py (`_bring_images`; docstring); apps/ops/tests/test_health_and_import.py (a club's own images come with its directory); config/README.md; docs/TECHNICAL_REQUIREMENTS.md (A36, one sentence).
+- **Nature of Contribution**: Code generation, documentation. Rehearsed locally with production settings: a new database created from a club directory gets its settings, four agreements and six images, served with status 200 on sign-in and in the app manifest; a second run changes nothing.
+- **Human Review Status**: Pending review
+- **Git Hash**: 

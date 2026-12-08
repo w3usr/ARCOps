@@ -55,6 +55,25 @@ def test_a_failed_import_leaves_no_club_behind(tmp_path):
     assert not ClubSetting.objects.filter(key="club.name").exists()
 
 
+def test_a_clubs_own_images_come_with_its_directory(tmp_path, settings):
+    """A club created from its own directory gets its logo as if uploaded on Settings: the
+    file under MEDIA_ROOT/branding/, the setting pointing there."""
+    import yaml
+
+    from apps.ops.config import branding_url, setting
+
+    settings.MEDIA_ROOT = tmp_path / "media"
+    (tmp_path / "img").mkdir()
+    (tmp_path / "img" / "seal.PNG").write_bytes(b"png bytes")
+    data = {"branding": {"logo": "img/seal.PNG", "favicon": "img/missing.png"}}
+    (tmp_path / "club.yaml").write_text(yaml.safe_dump(data))
+    call_command("club_import", str(tmp_path), stdout=StringIO())
+    assert setting("branding.logo") == "media/branding/logo.png"
+    assert (settings.MEDIA_ROOT / "branding" / "logo.png").read_bytes() == b"png bytes"
+    assert branding_url(setting("branding.logo")).startswith("/branding/logo.png?v=")
+    assert setting("branding.favicon") == "img/missing.png"  # absent file: left as written
+
+
 def test_a_release_reaches_an_existing_club_after_migrate():
     """What a release adds arrives with `migrate`, not with an import: a capability's row, a
     message template, and a setting's shipped default for a key the club has no row for."""

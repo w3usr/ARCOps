@@ -1404,7 +1404,8 @@ two homes, the file and the database, and the deploy kept the file in play.
 - **The overlay is retired:** `CLUB_OVERLAY_DIR`, and with it the overlay's templates and
   `static/club/`. A club's logo and icons are uploaded on Settings and kept under the media
   directory, which the nightly backup already holds. A branding value that pointed into an
-  overlay shows no image until one is uploaded.
+  overlay shows no image until one is uploaded. A club created from its own directory brings
+  the images that directory names: the import copies them to where an upload goes.
 - **What a release adds still reaches every club, without a file:**
   - a **setting** a club has no row for takes the value in `config/club.example.yaml`;
   - a **capability's** permission row, and every shipped **message template** not yet in the

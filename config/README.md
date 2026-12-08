@@ -21,7 +21,8 @@ config/
 1. **Create the club, once:** `manage.py club_import` in an empty database, from these generic
    defaults. Or name a directory laid out the same way (`club.yaml`, `agreements/…`) to start
    from your own values: its `club.yaml` is laid over this one, so a key it leaves out takes the
-   value here. Run on a database that already holds a club, the import changes nothing.
+   value here; the images its `branding` names are copied to where Settings keeps uploads. Run
+   on a database that already holds a club, the import changes nothing.
 2. **Make it the club's own, in the browser.** Settings opens with a checklist of what still
    holds the example values here: identity, branding (upload the logo and icons there), the
    club's lists, the permission levels, the agreements (Agreement text), the privacy notice and
