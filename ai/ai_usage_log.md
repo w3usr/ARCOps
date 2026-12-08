@@ -6242,3 +6242,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Bug fixes, failing test first for each. tools/check.sh quick clear (872 application tests); sysadmin and officer sweeps pass in Chromium and WebKit.
 - **Human Review Status**: Pending review
 - **Git Hash**: 7e5a71a
+
+## [2026-12-08 18:19 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: Stale comments and requirements reconciled after #38 (a club set up in the app): one docstring still named the settings page as where credentials are saved; A54 described a settings-page list and refusal that are gone; A56 had no line for removed credentials being offered nowhere.
+- **Sections/Files Affected**: apps/credentials/services.py (sync_credential_types docstring); docs/REQUIREMENTS.md (A54 and A56 amended, by dated lines).
+- **Nature of Contribution**: Edit (comment and documentation; no behaviour changed). tools/check.sh quick clear.
+- **Human Review Status**: Pending review
+- **Git Hash**: 

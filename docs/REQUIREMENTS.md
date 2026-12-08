@@ -3578,6 +3578,12 @@ taken off the list keeps its credential, because agreements and signatures point
 *Amended* on 2026-12-08 by technical addendum A36: the import now runs only to create a club,
 so what it does after that no longer arises.
 
+*Amended* on 2026-12-08 by A56: the credentials are no longer a list on the settings page but a
+page of their own, and saving there makes or updates each credential at once, as this addendum
+asked. The refusal described above went with the settings page's text box: on the credentials
+page a key is made by the application, and how a credential is held and how long an approval
+lasts are chosen from what the application knows.
+
 ### A55. FR-89, FR-105: a first-run checklist, and no mail until the club is set up
 
 **Original.** A new installation starts with the shipped example values (a club called "Example
@@ -3655,6 +3661,11 @@ trusted address domains are typed one to a line: a domain is checked as one, and
 or an event holds is not dropped from the ladder, since a class off it would rank below every
 other. What an operating slot needs, and which permission levels must use two-step verification,
 are tick boxes. No setting on the page is edited as JSON any more.
+
+*Amended* on 2026-12-08: what may be asked for is the club's list of credentials. A removed
+credential keeps its record, because signatures point at it, but it is no longer offered on the
+settings page, a location's page, an event's sign-up rules, a slot's own rule, or a new
+agreement. Saving the settings page with its tick boxes left as they were is not a change.
 
 <sub>Addendum drafted by Claude (Anthropic), `claude-opus-5-5`, at SK's direction on 2026-10-19
 (A1 to A4), 2026-10-22 (A5 to A8), 2026-10-26 (A9, A10), 2026-10-27 (A11), 2026-10-30 (A12), 2026-10-31 (A13, A12's amendment), 2026-11-03 (A14), 2026-11-05 (A15), 2026-11-06 (A16) and 2026-11-10 (A17, A18), and with `claude-fable-5-2` on 2026-11-11 (A19 to A23), and with `claude-opus-5-5` on 2026-11-12 (A24 to A27), 2026-11-16 (A28 to A35) and 2026-11-17 (A36, A37), 2026-11-18 (A38), 2026-11-19 (A39), 2026-11-23 (A40 to A42) 2026-11-24 (A43 to A45), 2026-11-25 (A46), 2026-11-26 (A47, A48), 2026-11-27 (A49), 2026-11-30 (A50, A51) and 2026-12-08 (A52 to A56), from the dated decision records named
