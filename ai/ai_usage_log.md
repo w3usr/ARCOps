@@ -6177,4 +6177,4 @@ carries the actual running model ID.
 - **Sections/Files Affected**: apps/ops/management/commands/club_import.py (transaction.atomic; no ensure_permissions or seed_templates calls, no message-template line); apps/ops/capabilities.py (the note on adding a capability; ensure_permissions docstring); apps/ops/tests/test_health_and_import.py (a failed import leaves no club behind, shown to fail without the transaction).
 - **Nature of Contribution**: Code generation. tools/check.sh quick passes.
 - **Human Review Status**: Pending review
-- **Git Hash**: 
+- **Git Hash**: ba84fce
