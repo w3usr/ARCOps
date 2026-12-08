@@ -6153,4 +6153,4 @@ carries the actual running model ID.
 - **Sections/Files Affected**: apps/credentials/services.py (credential_type_problems, sync_credential_types); apps/ops/views_settings.py (the credentials list checked before anything saves, and synced on save); apps/ops/management/commands/club_import.py (syncs from the setting as it stands, not the file); templates/help/approving.html; docs/REQUIREMENTS.md (addendum A54); apps/credentials/tests/test_agreements_page.py (1 new test).
 - **Nature of Contribution**: Code generation, documentation. The new test fails against the previous import (a label renamed on the page was reset by the file) and passes now. tools/check.sh passes except Firefox, not installed locally; CI covers it. The list is still edited as JSON on the settings page.
 - **Human Review Status**: Pending review
-- **Git Hash**: 
+- **Git Hash**: a83ad7f
