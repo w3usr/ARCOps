@@ -6139,7 +6139,7 @@ carries the actual running model ID.
 - **Human Review Status**: Partially reviewed (SK reviewed the design and behavior as summarized, not the code line by line)
 - **Git Hash**: 9b1c5aa
 
-## [2026-12-08 13:22 EST]
+## [2026-12-08 12:58 EST]
 - **Tool**: Claude (Anthropic), claude-opus-5-5
 - **Session Purpose**: Drafts as an intermediate step before publishing an agreement (SK), refs #38; retiring an agreement deferred (SK).
 - **Sections/Files Affected**: apps/credentials/models.py and migration 0015 (AgreementDraft, one per agreement); apps/credentials/views_agreements.py (Save draft, Publish, Discard the draft; a new agreement can be drafted before its first version; a draft's name is taken like a version's); templates/credentials/manage.html (drafts on the list, unpublished ones as "not yet published"), manage_edit.html (the draft notice, the discard confirmation, the two buttons); templates/help/approving.html; docs/REQUIREMENTS.md (addendum A53); apps/credentials/tests/test_agreements_page.py (2 new tests); tools/a11y/test_agreement_draft.py (new: the flow in a browser, axe on the page and on the open dialog).
