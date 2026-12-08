@@ -6210,3 +6210,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Code generation, documentation. tools/check.sh quick clear; sysadmin sweep and list browser test pass in Chromium and WebKit; pages looked at in screenshots at 1280 and 390 px.
 - **Human Review Status**: Pending review
 - **Git Hash**: 2e2cb63
+
+## [2026-12-08 16:34 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: #38 part 4, fourth piece: the other kinds of slot on a page of their own, each with what a slot of that kind needs, ticked from the credentials; `operating` never made for a new kind.
+- **Sections/Files Affected**: apps/ops/views_lists.py (kinds entry; a chosen list an item carries; reserved keys); docs/REQUIREMENTS.md (A56 amended); apps/ops/tests/test_lists.py; tools/a11y/test_axe.py.
+- **Nature of Contribution**: Code generation, documentation. tools/check.sh quick clear; sysadmin sweep and list browser test pass in Chromium and WebKit; pages looked at in screenshots at 1280 and 390 px.
+- **Human Review Status**: Pending review
+- **Git Hash**: 

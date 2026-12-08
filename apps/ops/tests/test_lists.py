@@ -139,3 +139,16 @@ def test_a_role_carries_its_two_ticks_and_one_an_event_names_stays(sysadmin):
     assert "Logger saved." in r.content.decode()
     logger = {r["key"]: r for r in setting("slot_roles")}["logger"]
     assert (logger["on_air"], logger["requires_license"]) == (False, True)
+
+
+def test_a_kind_of_slot_carries_what_it_needs_and_never_takes_operating(sysadmin):
+    page = sysadmin.get("/ops/lists/kinds/").content.decode()
+    assert "Needs station access, not in use" in page  # setup, as shipped
+    assert "Covered by anybody, not in use" in page  # debrief
+    sysadmin.post("/ops/lists/kinds/new/", {"label": "Operating", "viability": ["it_access"]})
+    kinds = {k["key"]: k for k in setting("non_operating_slot_kinds")}
+    assert "operating" not in kinds, "the code's own kind is never made for an item"
+    assert kinds["operating_2"]["viability"] == ["it_access"]
+    r = sysadmin.post("/ops/lists/kinds/setup/", {"label": "Setup"}, follow=True)
+    assert "Setup saved." in r.content.decode()  # its station access unticked
+    assert {k["key"]: k for k in setting("non_operating_slot_kinds")}["setup"]["viability"] == []

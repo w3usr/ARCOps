@@ -78,9 +78,28 @@ def _role_uses(key: str) -> list[str]:
     return uses
 
 
+def _kind_uses(key: str) -> list[str]:
+    """The slots of a kind, and the events they are in. Empty means it can be removed."""
+    from apps.events.models import Slot
+
+    slots = Slot.objects.filter(kind=key)
+    events = set(slots.values_list("position__location__event", flat=True))
+    return (
+        [_count(len(events), "event", "events"), _count(slots.count(), "slot", "slots")]
+        if events
+        else []
+    )
+
+
+def _credentials() -> list[tuple[str, str]]:
+    return [(c["key"], c.get("label", c["key"])) for c in setting("credential_types", []) or []]
+
+
 # One entry per list. `setting` is the club setting holding it; `key_length` is the shortest
 # column any model stores the key in; `at_least_one` keeps the last item from being removed;
-# `flags` are tick boxes an item carries beside its name: (field, label, help, word on the list).
+# `flags` are tick boxes an item carries beside its name: (field, label, help, word on the list);
+# `pick` is a list it carries, chosen from (field, label, help, choices); `reserved` are keys the
+# code itself uses, never made for an item.
 LISTS = {
     "categories": {
         "setting": "member_categories",
@@ -126,6 +145,24 @@ LISTS = {
             ),
         ],
     },
+    "kinds": {
+        "setting": "non_operating_slot_kinds",
+        "title": "Other kinds of slot",
+        "noun": "kind",
+        "lede": "Setup, breakdown, training and anything else that is not operating time. An "
+        "event's slots are operating unless given one of these.",
+        "uses": _kind_uses,
+        "key_length": 20,
+        "at_least_one": False,
+        "reserved": {"operating"},
+        "pick": (
+            "viability",
+            "What a slot of this kind needs",
+            "Somebody in the slot holds each of these before it counts as covered. None ticked: "
+            "it is covered by anybody.",
+            _credentials,
+        ),
+    },
 }
 PAGE_OF = {spec["setting"]: name for name, spec in LISTS.items()}
 
@@ -133,12 +170,21 @@ PAGE_OF = {spec["setting"]: name for name, spec in LISTS.items()}
 class ItemForm(NoColon, forms.Form):
     label = forms.CharField(label="Name", max_length=80)
 
-    def __init__(self, *args, others=(), flags=(), **kwargs):
+    def __init__(self, *args, others=(), flags=(), pick=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.others = {o.casefold() for o in others}
         for field, label, help_text, _ in flags:
             self.fields[field] = forms.BooleanField(
                 required=False, label=label, help_text=help_text
+            )
+        if pick:
+            field, label, help_text, choices = pick
+            self.fields[field] = forms.MultipleChoiceField(
+                required=False,
+                label=label,
+                help_text=help_text,
+                choices=choices(),
+                widget=forms.CheckboxSelectMultiple,
             )
 
     def clean_label(self):
@@ -165,9 +211,20 @@ def _new_key(label: str, spec, taken: set[str]) -> str:
     """A key from the first name, made once: lower case, underscores, unique."""
     base = slugify(label).replace("-", "_")[: spec["key_length"] - 3] or spec["noun"]
     key, n = base, 2
+    taken = taken | spec.get("reserved", set())
     while key in taken:
         key, n = f"{base}_{n}", n + 1
     return key
+
+
+def _picked(spec, item) -> list[str]:
+    """What an item's chosen list reads as on the list page: "needs station access"."""
+    if "pick" not in spec:
+        return []
+    field, _, _, choices = spec["pick"]
+    names = dict(choices())
+    held = [names.get(k, k).lower() for k in item.get(field) or []]
+    return [f"needs {' and '.join(held)}" if held else "covered by anybody"]
 
 
 @login_required
@@ -177,6 +234,7 @@ def list_page(request, name):
         {
             **i,
             "sub": [word for f, _, _, word in spec.get("flags", []) if i.get(f)]
+            + _picked(spec, i)
             + (spec["uses"](i["key"]) or ["not in use"]),
         }
         for i in _items(spec)
@@ -204,25 +262,29 @@ def item_page(request, name, key=None):
             messages.success(request, f"{item['label']} removed.")
             return redirect("club_list", name)
         return redirect("club_list_item", name, key)
-    flags = spec.get("flags", [])
-    initial = (
-        {"label": item["label"], **{f: bool(item.get(f)) for f, *_ in flags}} if item else None
-    )
-    form = ItemForm(request.POST or None, others=others, flags=flags, initial=initial)
+    flags, pick = spec.get("flags", []), spec.get("pick")
+    # What an item carries beside its name, as it stands: a tick is off when absent.
+    held = {f: bool(item.get(f)) for f, *_ in flags} if item else {}
+    if item and pick:
+        held[pick[0]] = list(item.get(pick[0]) or [])
+    initial = {"label": item["label"], **held} if item else None
+    form = ItemForm(request.POST or None, others=others, flags=flags, pick=pick, initial=initial)
     if request.method == "POST" and form.is_valid():
         label = form.cleaned_data["label"]
-        ticks = {f: form.cleaned_data[f] for f, *_ in flags}
+        ticks = {
+            f: form.cleaned_data[f] for f in [f for f, *_ in flags] + ([pick[0]] if pick else [])
+        }
         if item is None:
             taken = {i.get("key") for i in items}
             items.append({"key": _new_key(label, spec, taken), "label": label, **ticks})
             set_setting(request.user, spec["setting"], items)
             messages.success(request, f"{label} added.")
-        elif label != item["label"] or any(bool(item.get(f)) != v for f, v in ticks.items()):
+        elif label != item["label"] or ticks != held:
             renamed = label != item["label"]
             item.update(label=label, **ticks)  # the key stays: members and records hold it
             set_setting(request.user, spec["setting"], items)
             messages.success(
-                request, f"Renamed to {label}." if renamed and not flags else f"{label} saved."
+                request, f"Renamed to {label}." if renamed and not ticks else f"{label} saved."
             )
         else:
             messages.success(request, "Nothing changed.")
