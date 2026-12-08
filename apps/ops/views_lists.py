@@ -91,6 +91,68 @@ def _kind_uses(key: str) -> list[str]:
     )
 
 
+ESTABLISHED = {
+    "agreement": "a signed agreement and an approval",
+    "assertion": "a sysadmin's say-so",
+    "fcc_uls": "the FCC license lookup",
+}
+EXPIRY = [
+    ("one_year", "A year from approval"),
+    (
+        "next_september_1_skip_august",
+        "Until the next 1 September; approved in August, the one after",
+    ),
+]
+
+
+def _credential_uses(key: str) -> list[str]:
+    """What holds a credential's key: agreements that give it, signatures made for it, and the
+    rules that ask for it (the club's default, a location's, an event's, a kind of slot's)."""
+    from apps.credentials.models import AgreementDraft, AgreementTemplate, SignedAgreement
+    from apps.events.models import EligibilityRule, Location
+
+    agreements = (
+        AgreementTemplate.objects.filter(credential__key=key, is_current=True).count()
+        + AgreementDraft.objects.filter(credential__key=key).count()
+    )
+    signatures = SignedAgreement.objects.filter(credential__key=key).count()
+
+    def asks(rule) -> bool:
+        rows = rule.get("require_all_of", rule) if isinstance(rule, dict) else rule or []
+        return any(isinstance(r, dict) and r.get("credential") == key for r in rows)
+
+    rules = int(asks(setting("viability_rule_default.require_all_of", [])))
+    rules += sum(
+        asks(r)
+        for r in Location.objects.exclude(viability_rule=None).values_list(
+            "viability_rule", flat=True
+        )
+    )
+    rules += sum(
+        key in (c or [])
+        for c in EligibilityRule.objects.values_list("required_credentials", flat=True)
+    )
+    rules += sum(
+        key in (k.get("viability") or []) for k in setting("non_operating_slot_kinds", []) or []
+    )
+    uses = []
+    if agreements:
+        uses.append(_count(agreements, "agreement", "agreements"))
+    if signatures:
+        uses.append(_count(signatures, "signature", "signatures"))
+    if rules:
+        uses.append(_count(rules, "rule asks for it", "rules ask for it"))
+    return uses
+
+
+def _credential_words(item) -> list[str]:
+    how = item.get("established_by", "agreement")
+    words = [f"by {ESTABLISHED.get(how, how)}"]
+    if how == "agreement":
+        words.append(dict(EXPIRY).get(item.get("default_expiry", "one_year"), "").lower())
+    return words
+
+
 def _credentials() -> list[tuple[str, str]]:
     return [(c["key"], c.get("label", c["key"])) for c in setting("credential_types", []) or []]
 
@@ -98,8 +160,11 @@ def _credentials() -> list[tuple[str, str]]:
 # One entry per list. `setting` is the club setting holding it; `key_length` is the shortest
 # column any model stores the key in; `at_least_one` keeps the last item from being removed;
 # `flags` are tick boxes an item carries beside its name: (field, label, help, word on the list);
-# `pick` is a list it carries, chosen from (field, label, help, choices); `reserved` are keys the
-# code itself uses, never made for an item.
+# `pick` is a list it carries, chosen from (field, label, help, choices); `choose` are one-of
+# choices it carries (field, label, help, choices, default), and `set_once` one chosen only when
+# it is added; `reserved` are keys the code itself uses, never made for an item, and `kept` keys
+# the code relies on, so never removed; `words` say what an item is on its list and page;
+# `after_save` runs with the new list.
 LISTS = {
     "categories": {
         "setting": "member_categories",
@@ -163,14 +228,56 @@ LISTS = {
             _credentials,
         ),
     },
+    "credentials": {
+        "setting": "credential_types",
+        "title": "Credentials",
+        "noun": "credential",
+        "lede": "What a member can hold: a license, station access, computer access, and any "
+        "others. Agreements give them, and slots and events can ask for them.",
+        "uses": _credential_uses,
+        "key_length": 40,
+        "at_least_one": True,
+        "kept": {"amateur_license", "station_access", "it_access"},
+        "words": _credential_words,
+        "set_once": (
+            "established_by",
+            "How a member comes to hold it",
+            "Chosen once, when it is added.",
+            [
+                ("agreement", "A signed agreement, then approval"),
+                ("assertion", "A sysadmin says so"),
+            ],
+            "agreement",
+        ),
+        "choose": [
+            (
+                "default_expiry",
+                "How long an approval lasts",
+                "For a credential given by an agreement; an approver can set another date.",
+                EXPIRY,
+                "one_year",
+            ),
+        ],
+        "after_save": lambda items: _sync_credentials(items),
+        # The expiry is an approval's: shown for a credential given by an agreement only.
+        "choose_if": lambda item: item.get("established_by", "agreement") == "agreement",
+    },
 }
+
+
+def _sync_credentials(items) -> None:
+    from apps.credentials.services import sync_credential_types
+
+    sync_credential_types(items)
+
+
 PAGE_OF = {spec["setting"]: name for name, spec in LISTS.items()}
 
 
 class ItemForm(NoColon, forms.Form):
     label = forms.CharField(label="Name", max_length=80)
 
-    def __init__(self, *args, others=(), flags=(), pick=None, **kwargs):
+    def __init__(self, *args, others=(), flags=(), pick=None, choose=(), **kwargs):
         super().__init__(*args, **kwargs)
         self.others = {o.casefold() for o in others}
         for field, label, help_text, _ in flags:
@@ -185,6 +292,10 @@ class ItemForm(NoColon, forms.Form):
                 help_text=help_text,
                 choices=choices(),
                 widget=forms.CheckboxSelectMultiple,
+            )
+        for field, label, help_text, choices, default in choose:
+            self.fields[field] = forms.ChoiceField(
+                label=label, help_text=help_text, choices=choices, initial=default
             )
 
     def clean_label(self):
@@ -235,6 +346,7 @@ def list_page(request, name):
             **i,
             "sub": [word for f, _, _, word in spec.get("flags", []) if i.get(f)]
             + _picked(spec, i)
+            + spec.get("words", lambda i: [])(i)
             + (spec["uses"](i["key"]) or ["not in use"]),
         }
         for i in _items(spec)
@@ -252,37 +364,52 @@ def item_page(request, name, key=None):
         raise Http404
     others = [i.get("label", "") for i in items if i is not item]
     uses = spec["uses"](key) if item else []
+    refusal = None  # why an item not in use still cannot be removed
+    if key in spec.get("kept", ()):
+        refusal = "the application itself relies on it"
+    elif len(items) == 1 and spec["at_least_one"]:
+        refusal = f"the club needs at least one {spec['noun']}"
     if request.method == "POST" and request.POST.get("action") == "remove" and item:
         if uses:
             messages.error(request, f"Not removed: it is in use ({', '.join(uses)}).")
-        elif len(items) == 1 and spec["at_least_one"]:
-            messages.error(request, f"Not removed: the club needs at least one {spec['noun']}.")
+        elif refusal:
+            messages.error(request, f"Not removed: {refusal}.")
         else:
             set_setting(request.user, spec["setting"], [i for i in items if i is not item])
             messages.success(request, f"{item['label']} removed.")
             return redirect("club_list", name)
         return redirect("club_list_item", name, key)
     flags, pick = spec.get("flags", []), spec.get("pick")
+    choose = list(spec.get("choose", []))
+    if item and not spec.get("choose_if", lambda i: True)(item):
+        choose = []
+    if item is None and spec.get("set_once"):
+        choose.insert(0, spec["set_once"])
     # What an item carries beside its name, as it stands: a tick is off when absent.
     held = {f: bool(item.get(f)) for f, *_ in flags} if item else {}
     if item and pick:
         held[pick[0]] = list(item.get(pick[0]) or [])
+    if item:
+        held.update({f: item.get(f, default) for f, *_, default in choose})
     initial = {"label": item["label"], **held} if item else None
-    form = ItemForm(request.POST or None, others=others, flags=flags, pick=pick, initial=initial)
+    form = ItemForm(
+        request.POST or None, others=others, flags=flags, pick=pick, choose=choose, initial=initial
+    )
     if request.method == "POST" and form.is_valid():
         label = form.cleaned_data["label"]
-        ticks = {
-            f: form.cleaned_data[f] for f in [f for f, *_ in flags] + ([pick[0]] if pick else [])
-        }
+        fields = [f for f, *_ in flags] + ([pick[0]] if pick else []) + [f for f, *_ in choose]
+        ticks = {f: form.cleaned_data[f] for f in fields}
         if item is None:
             taken = {i.get("key") for i in items}
             items.append({"key": _new_key(label, spec, taken), "label": label, **ticks})
             set_setting(request.user, spec["setting"], items)
+            spec.get("after_save", lambda items: None)(items)
             messages.success(request, f"{label} added.")
         elif label != item["label"] or ticks != held:
             renamed = label != item["label"]
             item.update(label=label, **ticks)  # the key stays: members and records hold it
             set_setting(request.user, spec["setting"], items)
+            spec.get("after_save", lambda items: None)(items)
             messages.success(
                 request, f"Renamed to {label}." if renamed and not ticks else f"{label} saved."
             )
@@ -298,6 +425,7 @@ def item_page(request, name, key=None):
             "item": item,
             "form": form,
             "uses": uses,
-            "last": len(items) == 1 and spec["at_least_one"],
+            "refusal": refusal,
+            "words": spec.get("words", lambda i: [])(item) if item else [],
         },
     )

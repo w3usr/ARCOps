@@ -24,7 +24,7 @@
     <li><strong>Edit</strong> one to change its title, who signs it, or its text. <strong>Save draft</strong> keeps your changes without members seeing them; the page opens on the draft until it is published or you press <strong>Discard the draft</strong>.</li>
     <li>Press <strong>Publish</strong> when it is ready. Changed text is a new version: what members already signed stays as they signed it.</li>
     <li>With changed text, a <strong>Re-sign by</strong> date asks everyone who signed an earlier version to sign this one by then. Left empty, their approvals stand until they expire.</li>
-    <li><strong>Add an agreement</strong> starts a new one: choose <strong>What signing it gives</strong>, write it, and save a draft or publish it. The choices are the <strong>Credentials</strong> on <a href="{% url 'settings_page' %}">Settings</a>; one added there can be chosen at once.</li>
+    <li><strong>Add an agreement</strong> starts a new one: choose <strong>What signing it gives</strong>, write it, and save a draft or publish it. The choices are the <a href="{% url 'club_list' 'credentials' %}">Credentials</a>, reached from Settings; one added there can be chosen at once.</li>
   </ol>
   <h2>Who holds access now</h2>
   <p><a href="{% url 'access_rosters' %}">Access rosters</a> lists who holds station and computer access, with <strong>Download CSV</strong>. <strong>Revoke</strong> takes someone's access away, with a reason they are told.</p>

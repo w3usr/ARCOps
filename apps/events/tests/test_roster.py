@@ -34,6 +34,17 @@ def world():
     ClubSetting.objects.update_or_create(
         key="club.timezone", defaults={"value": "America/New_York"}
     )
+    # A club rule asking for computer access too (FR-61), which the generic club leaves out.
+    ClubSetting.objects.update_or_create(
+        key="viability_rule_default.require_all_of",
+        defaults={
+            "value": [
+                {"credential": "amateur_license", "min_class_from_event": True},
+                {"credential": "station_access"},
+                {"credential": "it_access"},
+            ]
+        },
+    )
     ClubSetting.objects.update_or_create(
         key="slot_roles",
         defaults={

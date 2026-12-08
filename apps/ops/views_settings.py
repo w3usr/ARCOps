@@ -17,8 +17,6 @@ from django.utils.safestring import mark_safe
 from django.utils.text import slugify
 from django.views.decorators.http import require_http_methods
 
-from apps.credentials.services import credential_type_problems, sync_credential_types
-
 from .config import (
     BRANDING_IMAGES,
     DEFAULT_ACCENT,
@@ -449,9 +447,6 @@ def settings_page(request):
                     except ValueError as exc:
                         errors[key] = f"This is not valid JSON: {exc}."
                         continue
-                    if key == "credential_types" and (problems := credential_type_problems(new)):
-                        errors[key] = " ".join(problems)
-                        continue
                 elif isinstance(old, bool):
                     new = raw.lower() in ("on", "true", "yes", "1")
                 elif isinstance(old, int) and not isinstance(old, bool):
@@ -495,8 +490,6 @@ def settings_page(request):
                 pending[key] = None if value is None else _store_image(key, value)
             for key, value in pending.items():
                 set_setting(request.user, key, value)
-            if "credential_types" in pending:  # what agreements and slots choose from
-                sync_credential_types(pending["credential_types"])
             n = len(pending)
             messages.success(
                 request, f"{n} setting{'' if n == 1 else 's'} changed." if n else "Nothing changed."

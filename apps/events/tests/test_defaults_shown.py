@@ -195,6 +195,19 @@ def test_any_class_with_a_category_keeps_the_license(officer):
 # ------------------------------------------------------- a location's own rule ---
 
 
+def test_the_clubs_rule_is_its_own_setting():
+    """FR-61: the rule an operating slot follows is the club's setting. It was read under the
+    wrong key and never found, so every club got a fixed rule asking for computer access."""
+    from apps.events.services.viability import club_rule
+
+    assert [r["credential"] for r in club_rule()] == ["amateur_license", "station_access"]
+    ClubSetting.objects.update_or_create(
+        key="viability_rule_default.require_all_of",
+        defaults={"value": [{"credential": "station_access"}]},
+    )
+    assert club_rule() == [{"credential": "station_access"}]
+
+
 def test_a_locations_needs_start_from_the_clubs_rule_and_untouched_follow_it(officer):
     for key, label in (
         ("amateur_license", "Amateur license"),
@@ -203,6 +216,17 @@ def test_a_locations_needs_start_from_the_clubs_rule_and_untouched_follow_it(off
         ("site_lead", "Site lead"),
     ):
         CredentialType.objects.get_or_create(key=key, defaults={"label": label})
+    # A club rule asking for computer access too (FR-61); the generic club's leaves it out.
+    ClubSetting.objects.update_or_create(
+        key="viability_rule_default.require_all_of",
+        defaults={
+            "value": [
+                {"credential": "amateur_license", "min_class_from_event": True},
+                {"credential": "station_access"},
+                {"credential": "it_access"},
+            ]
+        },
+    )
     c = _as(officer)
     ev = _future(c)
     loc = ev.locations.get()

@@ -152,3 +152,48 @@ def test_a_kind_of_slot_carries_what_it_needs_and_never_takes_operating(sysadmin
     r = sysadmin.post("/ops/lists/kinds/setup/", {"label": "Setup"}, follow=True)
     assert "Setup saved." in r.content.decode()  # its station access unticked
     assert {k["key"]: k for k in setting("non_operating_slot_kinds")}["setup"]["viability"] == []
+
+
+def test_a_credential_is_established_once_and_the_three_the_code_uses_stay(sysadmin):
+    from apps.credentials.models import CredentialType
+
+    page = sysadmin.get("/ops/lists/credentials/").content.decode()
+    assert "By the FCC license lookup" in page  # the license, as shipped
+    sysadmin.post(
+        "/ops/lists/credentials/new/",
+        {"label": "Key fob", "established_by": "assertion", "default_expiry": "one_year"},
+    )
+    assert CredentialType.objects.get(key="key_fob").established_by == "assertion"
+    # Once added, how it is held is fixed, and an expiry is an approval's: neither is offered
+    # for a credential a sysadmin asserts, and posted ones are ignored.
+    page = sysadmin.get("/ops/lists/credentials/key_fob/").content.decode()
+    assert 'name="established_by"' not in page and 'name="default_expiry"' not in page
+    assert "By a sysadmin&#x27;s say-so" in page
+    sysadmin.post(
+        "/ops/lists/credentials/key_fob/",
+        {
+            "label": "Key fob",
+            "established_by": "agreement",
+            "default_expiry": "next_september_1_skip_august",
+        },
+    )
+    fob = CredentialType.objects.get(key="key_fob")
+    assert (fob.established_by, fob.default_expiry) == ("assertion", "one_year")
+    r = sysadmin.post("/ops/lists/credentials/key_fob/", {"action": "remove"}, follow=True)
+    assert "Key fob removed." in r.content.decode()
+    # The code relies on it_access by name, so it stays whatever uses it has.
+    page = sysadmin.get("/ops/lists/credentials/it_access/").content.decode()
+    assert 'value="remove"' not in page
+    r = sysadmin.post("/ops/lists/credentials/it_access/", {"action": "remove"}, follow=True)
+    assert "Not removed:" in r.content.decode()
+    assert "it_access" in {c["key"] for c in setting("credential_types")}
+
+
+def test_a_credential_a_rule_asks_for_is_in_use(sysadmin):
+    sysadmin.post(
+        "/ops/lists/credentials/new/",
+        {"label": "Tower climbing", "established_by": "assertion", "default_expiry": "one_year"},
+    )
+    sysadmin.post("/ops/lists/kinds/setup/", {"label": "Setup", "viability": ["tower_climbing"]})
+    page = sysadmin.get("/ops/lists/credentials/tower_climbing/").content.decode()
+    assert "In use: 1 rule asks for it." in page

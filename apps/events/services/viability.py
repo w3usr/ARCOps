@@ -84,9 +84,10 @@ def rule_for(slot) -> list[dict]:
 def club_rule() -> list[dict]:
     """The club's default rule for what an operating slot needs (FR-61): what a location
     follows until it is given its own, and what its form starts from."""
-    default = setting("viability_rule_default", {}) or {}
-    return default.get(
-        "require_all_of",
+    # Stored, as every nested setting is, under its dotted key: read as
+    # "viability_rule_default" it was never found, and the list below always applied.
+    return setting(
+        "viability_rule_default.require_all_of",
         [
             {"credential": "amateur_license", "min_class_from_event": True},
             {"credential": "station_access"},

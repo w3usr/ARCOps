@@ -4,7 +4,7 @@
   <p class="crumbs"><a href="{% url 'club_list' name %}">{{ spec.title }}</a></p>
   <h1>{% if item %}{{ item.label }}{% else %}New {{ spec.noun }}{% endif %}</h1>
   {% if item %}
-    <p class="lede">{% if uses %}In use: {{ uses|join:", " }}.{% else %}Not in use.{% endif %}</p>
+    <p class="lede">{% if words %}{{ words|join:"; "|capfirst }}. {% endif %}{% if uses %}In use: {{ uses|join:", " }}.{% else %}Not in use.{% endif %}</p>
   {% endif %}
   <form method="post" class="section stack">
     {% csrf_token %}
@@ -20,8 +20,8 @@
   {% if item %}
     {% if uses %}
       <p class="msg">It cannot be removed while it is in use; everything above can still be changed.</p>
-    {% elif last %}
-      <p class="msg">It cannot be removed: the club needs at least one {{ spec.noun }}.</p>
+    {% elif refusal %}
+      <p class="msg">It cannot be removed: {{ refusal }}.</p>
     {% else %}
       <p>
         <c-button variant="ghost-danger" icon="trash" commandfor="remove" command="show-modal">
