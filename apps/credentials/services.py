@@ -19,6 +19,7 @@ from apps.ops.config import setting
 from .models import (
     AgreementTemplate,
     CredentialDecision,
+    CredentialType,
     LicenseRecord,
     SharedSecret,
     SignedAgreement,
@@ -515,6 +516,46 @@ def agreement_expiry_run(now=None) -> dict:
         "notices_expiry": sent0,
         "summaries": summaries,
     }
+
+
+EXPIRY_RULES = ("one_year", "next_september_1_skip_august")  # default_expiry above
+ESTABLISHED_BY = ("agreement", "fcc_uls", "assertion")
+
+
+def credential_type_problems(rows) -> list[str]:
+    """What is wrong with a `credential_types` list, in words for the settings page (FR-18)."""
+    if not isinstance(rows, list):
+        return ["A list is needed, one entry per credential."]
+    problems, seen = [], set()
+    for n, row in enumerate(rows, 1):
+        key = row.get("key") if isinstance(row, dict) else None
+        if not isinstance(key, str) or not re.fullmatch(r"[a-z0-9_]{1,40}", key):
+            problems.append(f"Entry {n} needs a key of lowercase letters, digits and _.")
+            continue
+        if key in seen:
+            problems.append(f"{key} is listed twice.")
+        seen.add(key)
+        if row.get("established_by", "agreement") not in ESTABLISHED_BY:
+            problems.append(f"{key}: established_by is one of {', '.join(ESTABLISHED_BY)}.")
+        if row.get("default_expiry", "one_year") not in EXPIRY_RULES:
+            problems.append(f"{key}: default_expiry is one of {', '.join(EXPIRY_RULES)}.")
+    return problems
+
+
+def sync_credential_types(rows) -> None:
+    """Create or update a CredentialType for every entry of the `credential_types` setting
+    (FR-18), whether it came from the configuration or the settings page. An entry taken off
+    the list keeps its row: agreements and signatures point at it."""
+    for row in rows or []:
+        CredentialType.objects.update_or_create(
+            key=row["key"],
+            defaults={
+                "label": row.get("label", row["key"]),
+                "established_by": row.get("established_by", "agreement"),
+                "graded": bool(row.get("graded", False)),
+                "default_expiry": row.get("default_expiry", "one_year"),
+            },
+        )
 
 
 def publish_agreement(

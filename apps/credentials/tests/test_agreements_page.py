@@ -177,3 +177,31 @@ def test_discarding_a_draft(sysadmin):
     r = c.post("/ops/agreements/other/", {"action": "discard"})
     assert r["Location"].endswith("/ops/agreements/")
     assert c.get("/ops/agreements/other/").status_code == 404
+
+
+def test_a_credential_added_in_settings_can_be_signed_for_at_once(sysadmin):
+    """FR-18: the settings page's list of credentials is what agreements choose from, without
+    waiting for the next import; and the next import keeps the list as edited."""
+    import json
+
+    from apps.credentials.models import CredentialType
+    from apps.ops.config import setting
+
+    c = sysadmin
+    rows = setting("credential_types") + [{"key": "tower_climb", "label": "Tower climbing"}]
+    for row in rows:
+        if row["key"] == "station_access":
+            row["label"] = "Station key"  # renamed here; the file still says otherwise
+    bad = rows + [{"key": "Bad Key"}]
+    r = c.post("/ops/settings/", {"credential_types": json.dumps(bad)})
+    assert r.status_code == 200 and b"lowercase letters" in r.content
+    assert not CredentialType.objects.filter(key="tower_climb").exists()
+
+    r = c.post("/ops/settings/", {"credential_types": json.dumps(rows)})
+    assert r.status_code == 302
+    assert CredentialType.objects.get(key="tower_climb").established_by == "agreement"
+    assert b"Tower climbing" in c.get("/ops/agreements/new/").content
+
+    call_command("club_import", stdout=io.StringIO())
+    assert CredentialType.objects.get(key="tower_climb").label == "Tower climbing"
+    assert CredentialType.objects.get(key="station_access").label == "Station key"

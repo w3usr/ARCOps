@@ -21,8 +21,8 @@ from pathlib import Path
 from django.core.management.base import BaseCommand, CommandError
 
 from apps.credentials.models import AgreementTemplate, CredentialType
-from apps.credentials.services import publish_agreement
-from apps.ops.config import config_dir, flatten, load_yaml
+from apps.credentials.services import publish_agreement, sync_credential_types
+from apps.ops.config import config_dir, flatten, load_yaml, setting
 from apps.ops.models import ClubSetting
 from apps.ops.templatetags.richtext import sanitise
 
@@ -95,16 +95,9 @@ class Command(BaseCommand):
         for line in g["changes"]:
             self.stdout.write(f"  {line}")
 
-        for ct in data.get("credential_types", []):
-            CredentialType.objects.update_or_create(
-                key=ct["key"],
-                defaults={
-                    "label": ct.get("label", ct["key"]),
-                    "established_by": ct.get("established_by", "agreement"),
-                    "graded": bool(ct.get("graded", False)),
-                    "default_expiry": ct.get("default_expiry", "one_year"),
-                },
-            )
+        # From the setting as it now stands, so a list edited on the settings page is the one
+        # that holds, not the file's.
+        sync_credential_types(setting("credential_types", []))
 
         new_versions = kept_agreements = 0
         for ag in data.get("agreements", []):

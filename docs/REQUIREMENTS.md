@@ -3557,7 +3557,22 @@ version members are asked to sign.
 
 **Decided** by SK on 2026-12-08 ("drafts as an intermediate step"). *Record:* this addendum.
 
+### A54. FR-18, FR-89: a credential added on the settings page exists at once
+
+**Original.** The settings page edits the list of credentials, but the credentials themselves
+were made only by the configuration's import, from the file's list. One added on the page could
+not be chosen for an agreement until the next deploy, and a label changed there was put back by
+the file at that deploy.
+
+**Decision.** Saving the list on the settings page makes or updates each credential at once, and
+the import makes them from the list as it stands, the page's edits included. An entry whose key
+is not lowercase letters, digits and `_`, or whose `established_by` or `default_expiry` the
+application does not know, is refused with the reason, and nothing on the page is saved. An entry
+taken off the list keeps its credential, because agreements and signatures point at it.
+
+**Decided** by SK on 2026-12-08, as the next part of ARCOps #38. *Record:* this addendum.
+
 <sub>Addendum drafted by Claude (Anthropic), `claude-opus-5-5`, at SK's direction on 2026-10-19
-(A1 to A4), 2026-10-22 (A5 to A8), 2026-10-26 (A9, A10), 2026-10-27 (A11), 2026-10-30 (A12), 2026-10-31 (A13, A12's amendment), 2026-11-03 (A14), 2026-11-05 (A15), 2026-11-06 (A16) and 2026-11-10 (A17, A18), and with `claude-fable-5-2` on 2026-11-11 (A19 to A23), and with `claude-opus-5-5` on 2026-11-12 (A24 to A27), 2026-11-16 (A28 to A35) and 2026-11-17 (A36, A37), 2026-11-18 (A38), 2026-11-19 (A39), 2026-11-23 (A40 to A42) 2026-11-24 (A43 to A45), 2026-11-25 (A46), 2026-11-26 (A47, A48), 2026-11-27 (A49), 2026-11-30 (A50, A51) and 2026-12-08 (A52, A53), from the dated decision records named
+(A1 to A4), 2026-10-22 (A5 to A8), 2026-10-26 (A9, A10), 2026-10-27 (A11), 2026-10-30 (A12), 2026-10-31 (A13, A12's amendment), 2026-11-03 (A14), 2026-11-05 (A15), 2026-11-06 (A16) and 2026-11-10 (A17, A18), and with `claude-fable-5-2` on 2026-11-11 (A19 to A23), and with `claude-opus-5-5` on 2026-11-12 (A24 to A27), 2026-11-16 (A28 to A35) and 2026-11-17 (A36, A37), 2026-11-18 (A38), 2026-11-19 (A39), 2026-11-23 (A40 to A42) 2026-11-24 (A43 to A45), 2026-11-25 (A46), 2026-11-26 (A47, A48), 2026-11-27 (A49), 2026-11-30 (A50, A51) and 2026-12-08 (A52 to A54), from the dated decision records named
 in each entry; the requirements above are unchanged.
 <br>Co-Authored-By: Claude Opus 5.5 &lt;noreply@anthropic.com&gt;</sub>
