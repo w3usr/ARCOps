@@ -6234,3 +6234,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Code generation, review and fixes (failing test first for each fix), documentation. tools/check.sh quick clear (869 application tests); sysadmin and officer sweeps and the list browser test pass in Chromium and WebKit; the Settings section looked at in screenshots at 1280 and 390 px.
 - **Human Review Status**: Pending review
 - **Git Hash**: 36a78cc
+
+## [2026-12-08 17:52 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: A credential the club removed no longer offered by an event's sign-up rules, a slot's own rule, or a new agreement; each made test-first through its page.
+- **Sections/Files Affected**: apps/credentials/services.py (club_credential_types); apps/events/views_rules.py; apps/events/views_slots.py; apps/credentials/views_agreements.py (the choice set per form, so a change to the list is seen); apps/events/tests/test_defaults_shown.py; apps/credentials/tests/test_agreements_page.py.
+- **Nature of Contribution**: Bug fixes, failing test first for each. tools/check.sh quick clear (872 application tests); sysadmin and officer sweeps pass in Chromium and WebKit.
+- **Human Review Status**: Pending review
+- **Git Hash**: 

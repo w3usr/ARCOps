@@ -181,3 +181,14 @@ def test_a_credential_added_on_its_page_can_be_signed_for_at_once(sysadmin):
         {"label": "Station key", "default_expiry": "one_year"},
     )
     assert CredentialType.objects.get(key="station_access").label == "Station key"
+
+
+def test_a_new_agreement_offers_only_the_clubs_credentials(sysadmin):
+    from apps.credentials.models import CredentialType
+
+    CredentialType.objects.get_or_create(
+        key="key_fob", defaults={"label": "Key fob", "established_by": "agreement"}
+    )
+    page = sysadmin.get("/ops/agreements/new/").content.decode()
+    assert 'value="station_access"' in page
+    assert 'value="key_fob"' not in page

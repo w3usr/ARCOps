@@ -10,8 +10,7 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect
 from django.views.decorators.http import require_http_methods, require_POST
 
-from apps.credentials.models import CredentialType
-from apps.credentials.services import ladder
+from apps.credentials.services import club_credential_types, ladder
 from apps.ops import when
 from apps.ops.audit import record
 from apps.ops.config import setting
@@ -278,9 +277,7 @@ def rules_context(event) -> dict:
         ],
         "categories": setting("member_categories", []) or [],
         "ladder": ladder(),
-        "credential_types": list(
-            CredentialType.objects.exclude(key="amateur_license").order_by("label")
-        ),
+        "credential_types": list(club_credential_types().exclude(key="amateur_license")),
         "openings": event.openings.order_by("opens_at"),
         "limit_form": LimitForm(instance=getattr(event, "limit", None)),
     }

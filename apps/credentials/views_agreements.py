@@ -28,12 +28,12 @@ from apps.ops.forms import NoColon
 from apps.ops.templatetags.richtext import sanitise
 
 from .models import AgreementDraft, AgreementTemplate, CredentialType
-from .services import publish_agreement
+from .services import club_credential_types, publish_agreement
 
 
 class AgreementForm(NoColon, forms.Form):
     credential = forms.ModelChoiceField(
-        queryset=CredentialType.objects.filter(established_by="agreement").order_by("label"),
+        queryset=CredentialType.objects.none(),  # set per form: the club's list can change
         to_field_name="key",
         label="What signing it gives",
         help_text="Approved, it grants this access.",
@@ -65,6 +65,9 @@ class AgreementForm(NoColon, forms.Form):
         if current:
             del self.fields["credential"]  # a version's credential is the agreement's
         else:
+            self.fields["credential"].queryset = club_credential_types().filter(
+                established_by="agreement"
+            )
             del self.fields["resign_by"]  # a first version has nothing earlier to re-sign
 
     def clean_html(self):

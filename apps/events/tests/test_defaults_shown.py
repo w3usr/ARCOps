@@ -295,3 +295,28 @@ def test_a_location_is_not_offered_a_credential_the_club_removed(officer):
     page = c.get(f"/events/{ev.pk}/locations/{loc.pk}/edit/").content.decode()
     assert 'value="station_access"' in page
     assert 'value="key_fob"' not in page
+
+
+def _a_removed_credential():
+    """A credential row the club's list no longer holds, beside one it does."""
+    for key, label in (("station_access", "Station access"), ("key_fob", "Key fob")):
+        CredentialType.objects.get_or_create(key=key, defaults={"label": label})
+
+
+def test_the_sign_up_rules_offer_only_the_clubs_credentials(officer):
+    _a_removed_credential()
+    c = _as(officer)
+    ev = _future(c)
+    page = c.get(f"/events/{ev.pk}/manage/rules/").content.decode()
+    assert 'value="station_access"' in page
+    assert 'value="key_fob"' not in page
+
+
+def test_a_slots_override_offers_only_the_clubs_credentials(officer):
+    from .test_phase2 import _event
+
+    _a_removed_credential()
+    ev, (slot, *_) = _event(timezone.now() + timedelta(days=2), captain=officer)
+    page = _as(officer).get(f"/events/{ev.pk}/slot/{slot.pk}/").content.decode()
+    assert 'value="station_access"' in page
+    assert 'value="key_fob"' not in page

@@ -524,6 +524,13 @@ def credential_choices() -> list[tuple[str, str]]:
     return [(c["key"], c.get("label", c["key"])) for c in setting("credential_types", []) or []]
 
 
+def club_credential_types():
+    """The CredentialType rows still on the club's list, to offer as choices."""
+    return CredentialType.objects.filter(key__in=[k for k, _ in credential_choices()]).order_by(
+        "label"
+    )
+
+
 def sync_credential_types(rows) -> None:
     """Create or update a CredentialType for every entry of the `credential_types` setting
     (FR-18), whether it came from the configuration or the settings page. An entry taken off

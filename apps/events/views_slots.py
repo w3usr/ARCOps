@@ -27,8 +27,7 @@ from django.views.decorators.http import require_POST
 
 from apps.accounts.models import User
 from apps.accounts.pick import find_redirect, matches
-from apps.credentials.models import CredentialType
-from apps.credentials.services import ladder
+from apps.credentials.services import club_credential_types, ladder
 from apps.ops import when
 from apps.ops.audit import record
 from apps.ops.config import setting
@@ -128,9 +127,7 @@ def slot_detail(request, pk, slot_id):
         "my_wait": my_wait,
         "slot_rules": slot_rules,
         "override": override,
-        "override_credentials": list(
-            CredentialType.objects.exclude(key="amateur_license").order_by("label")
-        )
+        "override_credentials": list(club_credential_types().exclude(key="amateur_license"))
         if is_captain
         else [],
         # re-time, split, merge (FR-46): why not, or what follows on to merge with
