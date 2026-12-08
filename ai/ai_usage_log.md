@@ -6202,3 +6202,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Code generation, documentation. tools/check.sh quick clear; the sysadmin sweep and the list browser test pass in Chromium and WebKit; pages looked at in screenshots at 1280 and 390 px.
 - **Human Review Status**: Pending review
 - **Git Hash**: 07fa768
+
+## [2026-12-08 16:25 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: #38 part 4, third piece: slot roles on a page of their own, with their two ticks (Operates the station, Needs an amateur license); in use while an event names the role.
+- **Sections/Files Affected**: apps/ops/views_lists.py (roles entry; tick boxes an item carries, shown on the list); apps/ops/views_settings.py (help text); templates/ops/list.html, templates/ops/list_item.html; docs/REQUIREMENTS.md (A56 amended); apps/ops/tests/test_lists.py; apps/ops/tests/test_settings_and_privacy.py (the JSON example is the license ladder, slot roles having moved); tools/a11y/test_axe.py.
+- **Nature of Contribution**: Code generation, documentation. tools/check.sh quick clear; sysadmin sweep and list browser test pass in Chromium and WebKit; pages looked at in screenshots at 1280 and 390 px.
+- **Human Review Status**: Pending review
+- **Git Hash**: 

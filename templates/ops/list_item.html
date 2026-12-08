@@ -8,7 +8,9 @@
   {% endif %}
   <form method="post" class="section stack">
     {% csrf_token %}
-    <c-field :f="form.label" />
+    {% for f in form %}
+      <c-field :f="f" />
+    {% endfor %}
     <div class="actions form-actions">
       <c-button type="submit" name="action" value="save">
         {% if item %}Save{% else %}Add the {{ spec.noun }}{% endif %}
@@ -17,7 +19,7 @@
   </form>
   {% if item %}
     {% if uses %}
-      <p class="msg">It cannot be removed while it is in use. It can be renamed.</p>
+      <p class="msg">It cannot be removed while it is in use; everything above can still be changed.</p>
     {% elif last %}
       <p class="msg">It cannot be removed: the club needs at least one {{ spec.noun }}.</p>
     {% else %}

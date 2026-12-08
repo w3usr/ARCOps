@@ -305,7 +305,7 @@ SETTING_WORDS: dict[str, tuple[str, str]] = {
     ),
     "slot_roles": (
         "Slot roles",
-        "What somebody can be signed up as. on_air marks a role that counts as operating.",
+        "What somebody can be signed up as.",
     ),
     "trusted_email_domains": (
         "Trusted address domains",

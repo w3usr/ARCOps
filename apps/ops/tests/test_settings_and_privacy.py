@@ -42,7 +42,7 @@ def test_settings_page_edits_are_stored_and_audited():
         {
             "defaults.slot_length_minutes": "90",
             "club.short_name": "Test Club",
-            "slot_roles": "not json",
+            "license_ladder": "not json",
         },
     )
     assert r.status_code == 200
@@ -57,7 +57,6 @@ def test_settings_page_edits_are_stored_and_audited():
         {
             "defaults.slot_length_minutes": "90",
             "club.short_name": "Test Club",
-            "slot_roles": '["operator"]',
         },
     )
     assert r.status_code == 302

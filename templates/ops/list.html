@@ -14,7 +14,7 @@
       {% for r in rows %}
         <li>
           <span class="grow"><a href="{% url 'club_list_item' name r.key %}"><strong>{{ r.label }}</strong></a>
-            <span class="sub">{% if r.uses %}{{ r.uses|join:", " }}{% else %}Not in use{% endif %}</span></span>
+            <span class="sub">{{ r.sub|join:", "|capfirst }}</span></span>
           <c-button href="{% url 'club_list_item' name r.key %}" variant="secondary" size="small" icon="edit">Edit<span class="sr-only"> {{ r.label }}</span></c-button>
         </li>
       {% endfor %}

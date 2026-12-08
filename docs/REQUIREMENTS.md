@@ -3629,6 +3629,11 @@ ARCOps #38, after the settings page's JSON boxes became the only place the lists
 *Amended* on 2026-12-08: club positions follow, on the same terms, except that the last one can
 be removed, since a club may have none; a position is in use while a member holds it.
 
+*Amended* on 2026-12-08: slot roles follow, with their two ticks on the same page, **Operates
+the station** (`on_air`) and **Needs an amateur license** (`requires_license`). A role is in use
+while an event names it (seats, who may take it, when it opens, sign-ups, the waitlist), and
+the club keeps at least one.
+
 <sub>Addendum drafted by Claude (Anthropic), `claude-opus-5-5`, at SK's direction on 2026-10-19
 (A1 to A4), 2026-10-22 (A5 to A8), 2026-10-26 (A9, A10), 2026-10-27 (A11), 2026-10-30 (A12), 2026-10-31 (A13, A12's amendment), 2026-11-03 (A14), 2026-11-05 (A15), 2026-11-06 (A16) and 2026-11-10 (A17, A18), and with `claude-fable-5-2` on 2026-11-11 (A19 to A23), and with `claude-opus-5-5` on 2026-11-12 (A24 to A27), 2026-11-16 (A28 to A35) and 2026-11-17 (A36, A37), 2026-11-18 (A38), 2026-11-19 (A39), 2026-11-23 (A40 to A42) 2026-11-24 (A43 to A45), 2026-11-25 (A46), 2026-11-26 (A47, A48), 2026-11-27 (A49), 2026-11-30 (A50, A51) and 2026-12-08 (A52 to A56), from the dated decision records named
 in each entry; the requirements above are unchanged.

@@ -199,6 +199,8 @@ def pages_for(role: str) -> list[str]:
         "/ops/lists/categories/new/",
         "/ops/lists/positions/",
         "/ops/lists/positions/president/",
+        "/ops/lists/roles/",
+        "/ops/lists/roles/operator/",
         "/credentials/computer-password/manage/",
     ]
     return common + officer + advisor + sysadmin

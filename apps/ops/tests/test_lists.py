@@ -110,3 +110,32 @@ def test_a_position_held_is_not_removed_and_the_last_one_can_be(sysadmin):
     User.objects.filter(pk=holder.pk).update(club_positions=[])
     sysadmin.post("/ops/lists/positions/president/", {"action": "remove"})
     assert setting("club_positions") == []
+
+
+def test_a_role_carries_its_two_ticks_and_one_an_event_names_stays(sysadmin):
+    from django.utils import timezone
+
+    from apps.events.models import Event, Opening
+
+    ev = Event.objects.create(title="Field Day", state=Event.State.DRAFT)
+    Opening.objects.create(event=ev, role="observer", opens_at=timezone.now(), categories=[])
+    page = sysadmin.get("/ops/lists/roles/").content.decode()
+    assert "On the air, needs a license, not in use" in page  # mentor, as shipped
+    assert "1 event" in page  # observer
+    r = sysadmin.post("/ops/lists/roles/observer/", {"action": "remove"}, follow=True)
+    assert "Not removed: it is in use (1 event)." in r.content.decode()
+
+    sysadmin.post("/ops/lists/roles/new/", {"label": "Logger", "on_air": "on"})
+    roles = {r["key"]: r for r in setting("slot_roles")}
+    assert roles["logger"] == {
+        "key": "logger",
+        "label": "Logger",
+        "on_air": True,
+        "requires_license": False,
+    }
+    r = sysadmin.post(
+        "/ops/lists/roles/logger/", {"label": "Logger", "requires_license": "on"}, follow=True
+    )
+    assert "Logger saved." in r.content.decode()
+    logger = {r["key"]: r for r in setting("slot_roles")}["logger"]
+    assert (logger["on_air"], logger["requires_license"]) == (False, True)

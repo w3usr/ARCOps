@@ -60,8 +60,27 @@ def _position_uses(key: str) -> list[str]:
     return [_count(held, "member holds it", "members hold it")] if held else []
 
 
+def _role_uses(key: str) -> list[str]:
+    """The events that name a slot role (seats, who may take it, when it opens, sign-ups, the
+    waitlist) and its sign-ups. Empty means it can be removed."""
+    from apps.events.models import EligibilityRule, Opening, RoleCapacity, SignUp, Waitlist
+
+    events = set(EligibilityRule.objects.filter(role=key).values_list("event", flat=True))
+    events |= set(Opening.objects.filter(role=key).values_list("event", flat=True))
+    for model in (RoleCapacity, SignUp, Waitlist):
+        events |= set(
+            model.objects.filter(role=key).values_list("slot__position__location__event", flat=True)
+        )
+    signups = SignUp.objects.filter(role=key).count()
+    uses = [_count(len(events), "event", "events")] if events else []
+    if signups:
+        uses.append(_count(signups, "sign-up", "sign-ups"))
+    return uses
+
+
 # One entry per list. `setting` is the club setting holding it; `key_length` is the shortest
-# column any model stores the key in; `at_least_one` keeps the last item from being removed.
+# column any model stores the key in; `at_least_one` keeps the last item from being removed;
+# `flags` are tick boxes an item carries beside its name: (field, label, help, word on the list).
 LISTS = {
     "categories": {
         "setting": "member_categories",
@@ -83,6 +102,30 @@ LISTS = {
         "key_length": 40,
         "at_least_one": False,
     },
+    "roles": {
+        "setting": "slot_roles",
+        "title": "Slot roles",
+        "noun": "role",
+        "lede": "What somebody can be signed up as in a slot.",
+        "uses": _role_uses,
+        "key_length": 20,
+        "at_least_one": True,
+        "flags": [
+            (
+                "on_air",
+                "Operates the station",
+                "Counts as somebody on the air when a slot's coverage is worked out.",
+                "on the air",
+            ),
+            (
+                "requires_license",
+                "Needs an amateur license",
+                "Signing up as it needs a valid license of any class, unless an event sets its "
+                "own rule. The first role ticked is the one mentors are asked for.",
+                "needs a license",
+            ),
+        ],
+    },
 }
 PAGE_OF = {spec["setting"]: name for name, spec in LISTS.items()}
 
@@ -90,9 +133,13 @@ PAGE_OF = {spec["setting"]: name for name, spec in LISTS.items()}
 class ItemForm(NoColon, forms.Form):
     label = forms.CharField(label="Name", max_length=80)
 
-    def __init__(self, *args, others=(), **kwargs):
+    def __init__(self, *args, others=(), flags=(), **kwargs):
         super().__init__(*args, **kwargs)
         self.others = {o.casefold() for o in others}
+        for field, label, help_text, _ in flags:
+            self.fields[field] = forms.BooleanField(
+                required=False, label=label, help_text=help_text
+            )
 
     def clean_label(self):
         label = self.cleaned_data["label"]
@@ -126,7 +173,14 @@ def _new_key(label: str, spec, taken: set[str]) -> str:
 @login_required
 def list_page(request, name):
     spec = _spec(request, name)
-    rows = [{**i, "uses": spec["uses"](i["key"])} for i in _items(spec)]
+    rows = [
+        {
+            **i,
+            "sub": [word for f, _, _, word in spec.get("flags", []) if i.get(f)]
+            + (spec["uses"](i["key"]) or ["not in use"]),
+        }
+        for i in _items(spec)
+    ]
     return render(request, "ops/list.html", {"spec": spec, "name": name, "rows": rows})
 
 
@@ -150,20 +204,26 @@ def item_page(request, name, key=None):
             messages.success(request, f"{item['label']} removed.")
             return redirect("club_list", name)
         return redirect("club_list_item", name, key)
-    form = ItemForm(
-        request.POST or None, others=others, initial={"label": item["label"]} if item else None
+    flags = spec.get("flags", [])
+    initial = (
+        {"label": item["label"], **{f: bool(item.get(f)) for f, *_ in flags}} if item else None
     )
+    form = ItemForm(request.POST or None, others=others, flags=flags, initial=initial)
     if request.method == "POST" and form.is_valid():
         label = form.cleaned_data["label"]
+        ticks = {f: form.cleaned_data[f] for f, *_ in flags}
         if item is None:
             taken = {i.get("key") for i in items}
-            items.append({"key": _new_key(label, spec, taken), "label": label})
+            items.append({"key": _new_key(label, spec, taken), "label": label, **ticks})
             set_setting(request.user, spec["setting"], items)
             messages.success(request, f"{label} added.")
-        elif label != item["label"]:
-            item["label"] = label  # the key stays: members and records hold it
+        elif label != item["label"] or any(bool(item.get(f)) != v for f, v in ticks.items()):
+            renamed = label != item["label"]
+            item.update(label=label, **ticks)  # the key stays: members and records hold it
             set_setting(request.user, spec["setting"], items)
-            messages.success(request, f"Renamed to {label}.")
+            messages.success(
+                request, f"Renamed to {label}." if renamed and not flags else f"{label} saved."
+            )
         else:
             messages.success(request, "Nothing changed.")
         return redirect("club_list", name)
