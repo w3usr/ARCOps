@@ -39,39 +39,51 @@
         {% for r in rows %}
           {% comment %}Label, then the box, then the help with the setting's key, then the error
           (docs/INTERFACE.md, "Forms"); a zone the list does not know is an error of its own.{% endcomment %}
-          <c-field label="{{ r.label }}" for="s-{{ forloop.parentloop.counter }}-{{ forloop.counter }}" tag="{% if r.interface %}edited here{% endif %}">
-            {% if r.kind == "json" %}
-              <textarea id="s-{{ forloop.parentloop.counter }}-{{ forloop.counter }}" name="{{ r.key }}" rows="6" spellcheck="false">{{ r.value }}</textarea>
-            {% elif r.kind == "tz" %}
-              <select id="s-{{ forloop.parentloop.counter }}-{{ forloop.counter }}" name="{{ r.key }}">{% for z in zones %}<option value="{{ z }}"{% if z == r.value %} selected{% endif %}>{{ z }}</option>{% endfor %}</select>
-            {% elif r.kind == "color" %}
-              <span class="row">
-                <input id="s-{{ forloop.parentloop.counter }}-{{ forloop.counter }}" name="{{ r.key }}" type="color" value="{{ r.value|default:default_accent }}">
-                <code>{{ r.value }}</code></span>
-            {% elif r.kind == "image" %}
-              <span class="row">{% if r.url %}<img src="{{ r.url }}" alt="Current {{ r.key }}" class="brand-preview">{% else %}<span class="muted">none</span>{% endif %}
-                <input id="s-{{ forloop.parentloop.counter }}-{{ forloop.counter }}" name="{{ r.key }}" type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp,image/x-icon">
-              {% if r.url %}<label class="check inline"><input type="checkbox" name="{{ r.key }}__clear"> remove</label>{% endif %}</span>
-            {% elif r.kind == "rich" %}
-              <textarea id="s-{{ forloop.parentloop.counter }}-{{ forloop.counter }}" name="{{ r.key }}" class="tinymce" data-mce-conf="{{ rich_conf }}">{{ r.value }}</textarea>
-            {% elif r.kind == "int" %}
-              <input id="s-{{ forloop.parentloop.counter }}-{{ forloop.counter }}" name="{{ r.key }}" inputmode="numeric" pattern="[0-9]*" class="num" size="5" value="{{ r.value }}">
-            {% else %}
-              <input id="s-{{ forloop.parentloop.counter }}-{{ forloop.counter }}" name="{{ r.key }}" value="{{ r.value }}">
-            {% endif %}
-            <c-slot name="help">
-              {% if r.help %}{{ r.help }} {% endif %}{% if r.kind == "image" %}PNG, JPEG, SVG, WebP, or ICO, 2 MB at most. Today: <code>{{ r.value|default:"none" }}</code>. {% endif %}<code class="settingkey">{{ r.key }}</code>
-            </c-slot>
-            {% if r.error %}
-              <c-slot name="error">
-                {{ r.error }}
+          {% if r.kind == "page" %}
+            {% comment %}A list with a page of its own (requirements addendum A56): its names here, and the way there.{% endcomment %}
+            <c-field set label="{{ r.label }}" help="{{ r.help }}">
+              <div class="actions">
+                <span>{{ r.names|join:", "|default:"None yet." }}</span>
+                <c-button href="{{ r.url }}" variant="secondary" size="small" icon="edit">
+                  Edit<span class="sr-only"> the {{ r.label|lower }}</span>
+                </c-button>
+              </div>
+            </c-field>
+          {% else %}
+            <c-field label="{{ r.label }}" for="s-{{ forloop.parentloop.counter }}-{{ forloop.counter }}" tag="{% if r.interface %}edited here{% endif %}">
+              {% if r.kind == "json" %}
+                <textarea id="s-{{ forloop.parentloop.counter }}-{{ forloop.counter }}" name="{{ r.key }}" rows="6" spellcheck="false">{{ r.value }}</textarea>
+              {% elif r.kind == "tz" %}
+                <select id="s-{{ forloop.parentloop.counter }}-{{ forloop.counter }}" name="{{ r.key }}">{% for z in zones %}<option value="{{ z }}"{% if z == r.value %} selected{% endif %}>{{ z }}</option>{% endfor %}</select>
+              {% elif r.kind == "color" %}
+                <span class="row">
+                  <input id="s-{{ forloop.parentloop.counter }}-{{ forloop.counter }}" name="{{ r.key }}" type="color" value="{{ r.value|default:default_accent }}">
+                  <code>{{ r.value }}</code></span>
+              {% elif r.kind == "image" %}
+                <span class="row">{% if r.url %}<img src="{{ r.url }}" alt="Current {{ r.key }}" class="brand-preview">{% else %}<span class="muted">none</span>{% endif %}
+                  <input id="s-{{ forloop.parentloop.counter }}-{{ forloop.counter }}" name="{{ r.key }}" type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp,image/x-icon">
+                {% if r.url %}<label class="check inline"><input type="checkbox" name="{{ r.key }}__clear"> remove</label>{% endif %}</span>
+              {% elif r.kind == "rich" %}
+                <textarea id="s-{{ forloop.parentloop.counter }}-{{ forloop.counter }}" name="{{ r.key }}" class="tinymce" data-mce-conf="{{ rich_conf }}">{{ r.value }}</textarea>
+              {% elif r.kind == "int" %}
+                <input id="s-{{ forloop.parentloop.counter }}-{{ forloop.counter }}" name="{{ r.key }}" inputmode="numeric" pattern="[0-9]*" class="num" size="5" value="{{ r.value }}">
+              {% else %}
+                <input id="s-{{ forloop.parentloop.counter }}-{{ forloop.counter }}" name="{{ r.key }}" value="{{ r.value }}">
+              {% endif %}
+              <c-slot name="help">
+                {% if r.help %}{{ r.help }} {% endif %}{% if r.kind == "image" %}PNG, JPEG, SVG, WebP, or ICO, 2 MB at most. Today: <code>{{ r.value|default:"none" }}</code>. {% endif %}<code class="settingkey">{{ r.key }}</code>
               </c-slot>
-            {% elif r.kind == "tz" and r.value and r.value not in zones %}
-              <c-slot name="error">
-                The saved value <code>{{ r.value }}</code> is not a known zone. UTC is used until you pick one from the list.
-              </c-slot>
-            {% endif %}
-          </c-field>
+              {% if r.error %}
+                <c-slot name="error">
+                  {{ r.error }}
+                </c-slot>
+              {% elif r.kind == "tz" and r.value and r.value not in zones %}
+                <c-slot name="error">
+                  The saved value <code>{{ r.value }}</code> is not a known zone. UTC is used until you pick one from the list.
+                </c-slot>
+              {% endif %}
+            </c-field>
+          {% endif %}
         {% endfor %}
       </section>
     {% endfor %}

@@ -4,7 +4,7 @@ from apps.comms import views as comms_views
 from apps.comms import views_announce
 from apps.credentials import views_agreements
 
-from . import views, views_groups, views_settings
+from . import views, views_groups, views_lists, views_settings
 
 urlpatterns = [
     path("", views.dashboard, name="dashboard"),
@@ -20,6 +20,9 @@ urlpatterns = [
     path(
         "ops/templates/<str:key>/", comms_views.message_template_edit, name="message_template_edit"
     ),
+    path("ops/lists/<slug:name>/", views_lists.list_page, name="club_list"),
+    path("ops/lists/<slug:name>/new/", views_lists.item_page, name="club_list_new"),
+    path("ops/lists/<slug:name>/<str:key>/", views_lists.item_page, name="club_list_item"),
     path("ops/agreements/", views_agreements.agreements_manage, name="agreements_manage"),
     path("ops/agreements/new/", views_agreements.agreement_edit, name="agreement_new"),
     path("ops/agreements/<str:key>/", views_agreements.agreement_edit, name="agreement_edit"),

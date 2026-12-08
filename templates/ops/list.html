@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{{ spec.title }} · {{ club.short_name }} · {{ product.name }}{% endblock %}
+{% block content %}
+  <p class="crumbs"><a href="{% url 'settings_page' %}#g-the-clubs-own-lists">Settings</a></p>
+  <c-page-head heading="{{ spec.title }}">
+    <c-slot name="actions">
+      <c-button href="{% url 'club_list_new' name %}" icon="plus">Add a {{ spec.noun }}</c-button>
+    </c-slot>
+  </c-page-head>
+  <p class="lede">{{ spec.lede }}</p>
+  <p>A name can be changed at any time, and whatever is in it stays in it. One still in use cannot be removed.</p>
+  <c-panel label="{{ spec.title }}">
+    <ul class="rows">
+      {% for r in rows %}
+        <li>
+          <span class="grow"><a href="{% url 'club_list_item' name r.key %}"><strong>{{ r.label }}</strong></a>
+            <span class="sub">{% if r.uses %}{{ r.uses|join:", " }}{% else %}Not in use{% endif %}</span></span>
+          <c-button href="{% url 'club_list_item' name r.key %}" variant="secondary" size="small" icon="edit">Edit<span class="sr-only"> {{ r.label }}</span></c-button>
+        </li>
+      {% endfor %}
+    </ul>
+  </c-panel>
+{% endblock %}

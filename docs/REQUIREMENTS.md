@@ -3603,7 +3603,30 @@ marked set up by its migration, on the day it runs.
 
 **Decided** by SK on 2026-12-08, as part 2 of ARCOps #38. *Record:* this addendum.
 
+### A56. FR-89: the club's own lists, each on a page of its own
+
+**Original.** FR-89 has a sysadmin edit the club's configuration in the interface. The lists
+in it (member categories, club positions, slot roles, credentials and the rest) were shown on
+the settings page as JSON in a text box: one missing comma refused the save, and the keys the
+rest of the application stores were open to being renamed by accident.
+
+**Decision.** Each list moves to a page of its own, reached from its line on the settings
+page, which shows its names. One list at a time; member categories first.
+- An item has a **name**, which can be changed at any time, and a **key**, made from its first
+  name when it is added and never shown or changed: members and records hold the key, so a
+  renamed category keeps its members.
+- An item **in use cannot be removed**, and its page says where it is used (for a category:
+  members in it, agreements shown to it, event rules and openings limited to it). One not in
+  use is removed through a confirmation, and can be added again. The last item cannot be
+  removed.
+- Fields of an item the page does not edit (a category's legacy `email_domain`) are kept as
+  they are.
+
+**Decided** by SK on 2026-12-08 ("start building part 4 one piece at a time"), as part 4 of
+ARCOps #38, after the settings page's JSON boxes became the only place the lists are edited
+(technical addendum A36). *Record:* this addendum.
+
 <sub>Addendum drafted by Claude (Anthropic), `claude-opus-5-5`, at SK's direction on 2026-10-19
-(A1 to A4), 2026-10-22 (A5 to A8), 2026-10-26 (A9, A10), 2026-10-27 (A11), 2026-10-30 (A12), 2026-10-31 (A13, A12's amendment), 2026-11-03 (A14), 2026-11-05 (A15), 2026-11-06 (A16) and 2026-11-10 (A17, A18), and with `claude-fable-5-2` on 2026-11-11 (A19 to A23), and with `claude-opus-5-5` on 2026-11-12 (A24 to A27), 2026-11-16 (A28 to A35) and 2026-11-17 (A36, A37), 2026-11-18 (A38), 2026-11-19 (A39), 2026-11-23 (A40 to A42) 2026-11-24 (A43 to A45), 2026-11-25 (A46), 2026-11-26 (A47, A48), 2026-11-27 (A49), 2026-11-30 (A50, A51) and 2026-12-08 (A52 to A55), from the dated decision records named
+(A1 to A4), 2026-10-22 (A5 to A8), 2026-10-26 (A9, A10), 2026-10-27 (A11), 2026-10-30 (A12), 2026-10-31 (A13, A12's amendment), 2026-11-03 (A14), 2026-11-05 (A15), 2026-11-06 (A16) and 2026-11-10 (A17, A18), and with `claude-fable-5-2` on 2026-11-11 (A19 to A23), and with `claude-opus-5-5` on 2026-11-12 (A24 to A27), 2026-11-16 (A28 to A35) and 2026-11-17 (A36, A37), 2026-11-18 (A38), 2026-11-19 (A39), 2026-11-23 (A40 to A42) 2026-11-24 (A43 to A45), 2026-11-25 (A46), 2026-11-26 (A47, A48), 2026-11-27 (A49), 2026-11-30 (A50, A51) and 2026-12-08 (A52 to A56), from the dated decision records named
 in each entry; the requirements above are unchanged.
 <br>Co-Authored-By: Claude Opus 5.5 &lt;noreply@anthropic.com&gt;</sub>

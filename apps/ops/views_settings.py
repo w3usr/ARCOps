@@ -11,6 +11,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.http import Http404
 from django.shortcuts import redirect, render
+from django.urls import reverse
 from django.utils.html import strip_tags
 from django.utils.safestring import mark_safe
 from django.utils.text import slugify
@@ -30,6 +31,7 @@ from .config import (
 from .models import ClubSetting
 from .setup import SET_UP_KEY, checklist, is_set_up, mark_set_up
 from .templatetags.richtext import richtext, sanitise
+from .views_lists import PAGE_OF
 
 GROUPS = [
     (
@@ -290,7 +292,7 @@ SETTING_WORDS: dict[str, tuple[str, str]] = {
     ),
     "member_categories": (
         "Member categories",
-        "The kinds of member the club has. Each needs a key and a label.",
+        "The kinds of member the club has.",
     ),
     "club_positions": (
         "Club positions",
@@ -335,6 +337,7 @@ KIND_OF = {
     "security.two_factor_required_groups": "json",
     "branding.accent": "color",
     **{f"branding.{k}": "image" for k in BRANDING_IMAGES},
+    **{key: "page" for key in PAGE_OF},  # edited on a page of their own (views_lists.py)
 }
 IMAGE_TYPES = {
     "image/png": ".png",
@@ -520,7 +523,14 @@ def settings_page(request):
                     "value": typed.get(key, shown),
                     "error": errors.get(key),
                     "kind": kind,
-                    "url": branding_url(v) if kind == "image" else None,
+                    "url": branding_url(v)
+                    if kind == "image"
+                    else reverse("club_list", args=[PAGE_OF[key]])
+                    if kind == "page"
+                    else None,
+                    "names": [i.get("label", i.get("key")) for i in v or [] if isinstance(i, dict)]
+                    if kind == "page"
+                    else None,
                     "interface": ClubSetting.objects.filter(key=key, source="interface").exists(),
                 }
             )

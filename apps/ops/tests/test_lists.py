@@ -1,0 +1,89 @@
+"""FR-89, requirements addendum A56: the club's own lists, each on a page of its own."""
+
+import io
+
+import pytest
+from django.core.management import call_command
+from django.test import Client
+
+from apps.accounts.models import User
+from apps.ops.config import setting
+from apps.ops.models import AuditLog
+
+pytestmark = pytest.mark.django_db
+
+
+@pytest.fixture
+def sysadmin():
+    call_command("club_import", stdout=io.StringIO())
+    u = User.objects.create_user(
+        "sa@example.org", "pw-Testing-123", is_superuser=True, first_name="A", last_name="B"
+    )
+    c = Client()
+    c.force_login(u)
+    s = c.session
+    s["acting_view"] = "sysadmin"
+    s.save()
+    return c
+
+
+def _labels():
+    return {c["key"]: c["label"] for c in setting("member_categories")}
+
+
+def test_a_category_is_added_with_a_key_made_once_from_its_name(sysadmin):
+    r = sysadmin.post("/ops/lists/categories/new/", {"label": "Alumni & Friends"}, follow=True)
+    assert "Alumni &amp; Friends added." in r.content.decode()
+    assert _labels()["alumni_friends"] == "Alumni & Friends"
+    assert AuditLog.objects.filter(action="setting.changed").exists()
+    # Renamed: the key stays, so whoever is in it stays in it.
+    User.objects.create_user("al@example.org", "pw-Testing-123", category="alumni_friends")
+    sysadmin.post("/ops/lists/categories/alumni_friends/", {"label": "Alumni"})
+    assert _labels()["alumni_friends"] == "Alumni"
+    # A second "Alumni & Friends" would be refused by name; a new one gets a key of its own.
+    sysadmin.post("/ops/lists/categories/new/", {"label": "Alumni friends"})
+    assert "alumni_friends_2" in _labels()
+
+
+def test_a_name_already_taken_is_refused(sysadmin):
+    r = sysadmin.post("/ops/lists/categories/new/", {"label": "student"})
+    assert "There is already one called student." in r.content.decode()
+    assert len(_labels()) == 4
+
+
+def test_a_category_in_use_is_not_removed_and_says_where(sysadmin):
+    User.objects.create_user("st@example.org", "pw-Testing-123", category="student")
+    page = sysadmin.get("/ops/lists/categories/student/").content.decode()
+    assert "In use: 1 member, 2 agreements." in page and 'value="remove"' not in page
+    r = sysadmin.post("/ops/lists/categories/student/", {"action": "remove"}, follow=True)
+    assert "Not removed: it is in use (1 member, 2 agreements)." in r.content.decode()
+    assert "student" in _labels()
+
+
+def test_an_unused_category_is_removed(sysadmin):
+    sysadmin.post("/ops/lists/categories/new/", {"label": "Alumni"})
+    assert 'value="remove"' in sysadmin.get("/ops/lists/categories/alumni/").content.decode()
+    r = sysadmin.post("/ops/lists/categories/alumni/", {"action": "remove"}, follow=True)
+    assert "Alumni removed." in r.content.decode() and "alumni" not in _labels()
+
+
+def test_settings_shows_the_names_and_the_way_there_not_json(sysadmin):
+    page = sysadmin.get("/ops/settings/").content.decode()
+    assert "Student, Faculty, Staff, Community Member" in page
+    assert (
+        'href="/ops/lists/categories/"' in page
+        and 'Edit<span class="sr-only"> the member categories' in page
+    )
+    assert 'name="member_categories"' not in page
+
+
+def test_only_who_edits_settings_sees_the_pages():
+    call_command("club_import", stdout=io.StringIO())
+    c = Client()
+    c.force_login(
+        User.objects.create_user(
+            "m@example.org", "pw-Testing-123", groups=["member"], first_name="M", last_name="M"
+        )
+    )
+    assert c.get("/ops/lists/categories/").status_code == 404
+    assert c.post("/ops/lists/categories/new/", {"label": "X"}).status_code == 404

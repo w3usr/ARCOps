@@ -194,6 +194,9 @@ def pages_for(role: str) -> list[str]:
         f"/ops/templates/{tpl.key}/" if tpl else "/ops/templates/",
         "/ops/agreements/",
         f"/ops/agreements/{agreement.key}/" if agreement else "/ops/agreements/new/",
+        "/ops/lists/categories/",
+        "/ops/lists/categories/student/",  # in use: the refusal, not the button
+        "/ops/lists/categories/new/",
         "/credentials/computer-password/manage/",
     ]
     return common + officer + advisor + sysadmin

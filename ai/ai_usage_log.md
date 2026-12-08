@@ -6186,3 +6186,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Code generation, documentation. Rehearsed locally with production settings: a new database created from a club directory gets its settings, four agreements and six images, served with status 200 on sign-in and in the app manifest; a second run changes nothing.
 - **Human Review Status**: Pending review
 - **Git Hash**: a7d2d60
+
+## [2026-12-08 16:01 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: #38 part 4, first piece: member categories move from a JSON box on Settings to a page of their own: add, rename (the key made once and kept), remove only when unused, with where each is used.
+- **Sections/Files Affected**: apps/ops/views_lists.py (new: the list pages, one entry per list); templates/ops/list.html, templates/ops/list_item.html (new); apps/ops/urls.py; apps/ops/views_settings.py and templates/ops/settings.html (a list with its own page shows its names and an Edit link); templates/credentials/manage_edit.html (its buttons at the right, as INTERFACE.md says; the class that lays them out was missing); docs/REQUIREMENTS.md (addendum A56); apps/ops/tests/test_lists.py, tools/a11y/test_club_lists.py (new); tools/a11y/test_axe.py (the pages in the sweep).
+- **Nature of Contribution**: Code generation, documentation. tools/check.sh passes except Firefox, not installed locally (CI covers it); pages looked at in screenshots at 1280 and 390 px.
+- **Human Review Status**: Pending review
+- **Git Hash**: 
