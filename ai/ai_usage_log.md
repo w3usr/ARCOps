@@ -6233,4 +6233,4 @@ carries the actual running model ID.
 - **Sections/Files Affected**: apps/ops/views_settings.py (line and tick kinds, the JSON branch removed); templates/ops/settings.html; apps/credentials/services.py (credential_choices, the club's list); apps/ops/views_lists.py and apps/events/forms.py (use it); docs/REQUIREMENTS.md (A56 amended); apps/ops/tests/test_lists.py, apps/ops/tests/test_settings_and_privacy.py, apps/events/tests/test_defaults_shown.py, apps/events/tests/test_location_details.py.
 - **Nature of Contribution**: Code generation, review and fixes (failing test first for each fix), documentation. tools/check.sh quick clear (869 application tests); sysadmin and officer sweeps and the list browser test pass in Chromium and WebKit; the Settings section looked at in screenshots at 1280 and 390 px.
 - **Human Review Status**: Pending review
-- **Git Hash**: 
+- **Git Hash**: 36a78cc
