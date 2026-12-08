@@ -6129,4 +6129,4 @@ carries the actual running model ID.
 - **Sections/Files Affected**: tools/a11y/test_unsaved_changes.py (new test: Done with a changed name, and a notification box ticked then the details' Save, each ask before leaving).
 - **Nature of Contribution**: Code generation (test). The new test fails with the page's data-unsaved-guard removed and passes with it; the file's three tests pass in Chromium; tools/check.sh quick all clear. The guard itself (e7c15ad) is unchanged.
 - **Human Review Status**: Pending review
-- **Git Hash**: (filled in after commit)
+- **Git Hash**: b9a41eb
