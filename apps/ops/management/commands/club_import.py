@@ -19,6 +19,7 @@ from pathlib import Path
 
 from django.conf import settings as dj
 from django.core.management.base import BaseCommand, CommandError
+from django.db import transaction
 
 from apps.credentials.models import CredentialType
 from apps.credentials.services import publish_agreement, sync_credential_types
@@ -33,6 +34,7 @@ class Command(BaseCommand):
     def add_arguments(self, parser):
         parser.add_argument("directory", nargs="?", help="configuration directory")
 
+    @transaction.atomic  # all or nothing: a half-made club would read as "already set up"
     def handle(self, *args, **opts):
         if ClubSetting.objects.filter(key="club.name").exists():
             self.stdout.write(
@@ -51,11 +53,10 @@ class Command(BaseCommand):
             created += ClubSetting.objects.get_or_create(key=key, defaults={"value": value})[1]
         self.stdout.write(f"settings: {created} created")
 
-        # The access groups, which is what a person may do (apps/ops/capabilities.py).
-        from apps.ops.capabilities import ensure_permissions
+        # The access groups, which is what a person may do (apps/ops/capabilities.py). Their
+        # permission rows and the message templates were written by `migrate` (apps/ops/apps.py).
         from apps.ops.groups import sync as sync_groups
 
-        ensure_permissions()
         g = sync_groups(data.get("access_groups"))
         self.stdout.write(f"access groups: {g['created']} created, {g['updated']} updated")
         for line in g["changes"]:
@@ -83,8 +84,3 @@ class Command(BaseCommand):
                 html=sanitise(path.read_text(encoding="utf-8")),
             )[1]
         self.stdout.write(f"agreements: {published} published from {directory}")
-
-        from apps.comms.services import seed_templates
-
-        c, _, _ = seed_templates()
-        self.stdout.write(f"message templates: {c} created")

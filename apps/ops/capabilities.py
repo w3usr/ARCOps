@@ -22,7 +22,8 @@ Adding a capability (technical addendum A36): put it in `CAPABILITIES`, add it t
 in `config/club.example.yaml` (what a new club starts with), and grant it to those groups in an
 existing club with a data migration, as accounts/0022 does. The migration adds it to the shipped
 groups by name and never takes anything away, so a level a club has changed keeps what it chose.
-`ensure_permissions` writes the permission row after every `migrate` (apps/ops/apps.py).
+The migration creates the permission row itself, as 0022's `_permissions` does: it runs before
+`ensure_permissions`, which writes the rows after every `migrate` (apps/ops/apps.py).
 """
 
 from __future__ import annotations
@@ -81,7 +82,7 @@ def ensure_permissions(permission_model=None, content_type_model=None) -> int:
 
     Django creates permissions from a model's frozen Meta, so a capability added after a
     migration was written would never appear. This reads the list above instead, which is the
-    one place capabilities are declared. It runs after every `migrate`, and `club_import` calls it.
+    one place capabilities are declared. It runs after every `migrate`.
     """
     from django.contrib.auth.models import Permission as LivePermission
     from django.contrib.contenttypes.models import ContentType as LiveContentType

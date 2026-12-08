@@ -41,6 +41,20 @@ def test_the_import_creates_a_club_once_and_never_again():
     assert AgreementTemplate.objects.filter(key="station_access.example").count() == 1
 
 
+def test_a_failed_import_leaves_no_club_behind(tmp_path):
+    """An import that stops part way writes nothing, so the next run can make the club; a
+    half-made one would read as "already set up" for good."""
+    import yaml
+    from django.core.management.base import CommandError
+
+    agreement = {"key": "a", "credential": "no_such", "file": "a.html", "title": "A"}
+    (tmp_path / "club.yaml").write_text(yaml.safe_dump({"agreements": [agreement]}))
+    (tmp_path / "a.html").write_text("<p>Text</p>")
+    with pytest.raises(CommandError, match="unknown credential no_such"):
+        call_command("club_import", str(tmp_path), stdout=StringIO())
+    assert not ClubSetting.objects.filter(key="club.name").exists()
+
+
 def test_a_release_reaches_an_existing_club_after_migrate():
     """What a release adds arrives with `migrate`, not with an import: a capability's row, a
     message template, and a setting's shipped default for a key the club has no row for."""

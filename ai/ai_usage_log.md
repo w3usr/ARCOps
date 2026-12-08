@@ -6170,3 +6170,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Code generation, documentation. 849 application tests pass; tools/check.sh passes except Firefox, not installed locally (CI covers it). Not pushed: an installation's branding that pointed into the overlay shows no image until uploaded on Settings, so the push waits until dev's six images are uploaded (SK).
 - **Human Review Status**: Pending review
 - **Git Hash**: cf439da
+
+## [2026-12-08 14:55 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: Fixes from a review of #38 part 3: the club import runs as one transaction, so a failed one leaves no half-made club; the rule for adding a capability says the migration creates the permission row itself; the import no longer repeats what `migrate` does.
+- **Sections/Files Affected**: apps/ops/management/commands/club_import.py (transaction.atomic; no ensure_permissions or seed_templates calls, no message-template line); apps/ops/capabilities.py (the note on adding a capability; ensure_permissions docstring); apps/ops/tests/test_health_and_import.py (a failed import leaves no club behind, shown to fail without the transaction).
+- **Nature of Contribution**: Code generation. tools/check.sh quick passes.
+- **Human Review Status**: Pending review
+- **Git Hash**: 
