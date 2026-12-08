@@ -6154,3 +6154,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Code generation, documentation. The new test fails against the previous import (a label renamed on the page was reset by the file) and passes now. tools/check.sh passes except Firefox, not installed locally; CI covers it. The list is still edited as JSON on the settings page.
 - **Human Review Status**: Pending review
 - **Git Hash**: a83ad7f
+
+## [2026-12-08 13:58 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: #38 part 2: a first-run checklist on Settings naming what still holds the shipped example values, until a sysadmin marks the club set up; the club's mail cannot be switched on before then.
+- **Sections/Files Affected**: apps/ops/setup.py (new: is_set_up, mark_set_up, checklist); apps/ops/views_settings.py (the checklist, the set-up action, the mail refusal, stable section anchors, the mail setting's help); templates/ops/settings.html (the "Setting up the club" panel); apps/ops/migrations/0014_existing_clubs_are_set_up.py (an installation already sending mail is marked set up); apps/ops/tests/test_setup_checklist.py (new, 3 tests); docs/REQUIREMENTS.md (addendum A55).
+- **Nature of Contribution**: Code generation, documentation. The refusal is on the settings page only, not in the sending path, so a club left unmarked by mistake cannot have its mail stopped. Read on dev: its mail is on, so its migration will mark it set up. tools/check.sh quick all clear; the full check passed except Firefox (not installed locally; CI covers it) before the last two edits, a help string and the addendum. The panel checked by eye at 1280 and 390 px. One local run stalled in the agreement-PDF rendering tests while the machine was heavily loaded; they pass on their own and in the next run.
+- **Human Review Status**: Pending review
+- **Git Hash**: 

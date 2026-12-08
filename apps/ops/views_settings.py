@@ -13,6 +13,7 @@ from django.http import Http404
 from django.shortcuts import redirect, render
 from django.utils.html import strip_tags
 from django.utils.safestring import mark_safe
+from django.utils.text import slugify
 from django.views.decorators.http import require_http_methods
 
 from apps.credentials.services import credential_type_problems, sync_credential_types
@@ -27,6 +28,7 @@ from .config import (
     setting,
 )
 from .models import ClubSetting
+from .setup import SET_UP_KEY, checklist, is_set_up, mark_set_up
 from .templatetags.richtext import richtext, sanitise
 
 GROUPS = [
@@ -185,7 +187,7 @@ SETTING_WORDS: dict[str, tuple[str, str]] = {
     ),
     "defaults.email_delivery": (
         "Send mail",
-        '"on" once your mail path works. With it off, messages are written to the outbox and nothing leaves the server.',
+        '"on" once your mail path works and the club is marked set up. With it off, messages are written to the outbox and nothing leaves the server.',
     ),
     "defaults.slot_length_minutes": (
         "Slot length",
@@ -395,6 +397,11 @@ def settings_page(request):
     current = _current()
     errors: dict[str, str] = {}
     typed: dict[str, str] = {}
+    if request.method == "POST" and request.POST.get("action") == "set_up":
+        if not is_set_up():
+            mark_set_up(request.user)
+            messages.success(request, "The club is marked set up. Its mail can be switched on.")
+        return redirect("settings_page")
     if request.method == "POST":
         # Two passes. The first only reads and checks, so a single bad value no longer saves
         # half the form, throws away everything typed, and redirects to a blank page. Nothing
@@ -452,6 +459,17 @@ def settings_page(request):
                         continue
                 else:
                     new = raw.strip() or None
+                if (
+                    key == "defaults.email_delivery"
+                    and str(new).lower() == "on"
+                    and new != old
+                    and not is_set_up()
+                ):
+                    errors[key] = (
+                        "Mail can be switched on once the club is marked set up, at the top of "
+                        "this page."
+                    )
+                    continue
                 if new != old:
                     pending[key] = new
         for key in RICH:
@@ -506,7 +524,7 @@ def settings_page(request):
                     "interface": ClubSetting.objects.filter(key=key, source="interface").exists(),
                 }
             )
-        groups.append((label, rows))
+        groups.append((label, rows, "g-" + slugify(label)))
     mce_conf = json.dumps({**settings.TINYMCE_DEFAULT_CONFIG, "selector": "#privacy_notice_html"})
     return render(
         request,
@@ -522,6 +540,8 @@ def settings_page(request):
                 {k: v for k, v in settings.TINYMCE_DEFAULT_CONFIG.items() if k != "selector"}
             ),
             "zones": zone_names(),
+            "setup": None if is_set_up() else checklist(),
+            "set_up_on": setting(SET_UP_KEY),
             "default_accent": DEFAULT_ACCENT,
         },
     )

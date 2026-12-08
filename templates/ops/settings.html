@@ -7,11 +7,35 @@
   <h1>Settings</h1>
   <p class="lede">Every fact about the club that the application reads.</p>
   <p>A value changed here stays changed when the configuration file is imported again, unless that import is told to reset. Every change is recorded with your name against it.</p>
+  {% if setup %}
+    {% comment %}A club's first run (A55): what still holds the shipped example, until a sysadmin
+    says the club is set up. Its mail stays off until then.{% endcomment %}
+    <c-panel heading="Setting up the club" id="setup" help="Each part names what still holds the example values shipped with the software. The club's mail can be switched on once it is marked set up.">
+      <ul class="rows">
+        {% for line in setup %}
+          <li>
+            <span class="grow"><a href="{{ line.url }}"><strong>{{ line.part }}</strong></a>
+              <span class="sub">{% if not line.still %}The club's own.{% elif line.review %}As shipped: {{ line.still|join:", " }}. Often kept; worth a look.{% else %}Still the example: {{ line.still|join:", " }}.{% endif %}</span></span>
+            {% if not line.still %}<span class="tag ok">done</span>{% elif line.review %}<span class="tag">review</span>{% else %}<span class="tag warn">example</span>{% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+      <c-slot name="foot">
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="set_up">
+          <c-button type="submit" variant="secondary" icon="check">
+            Mark the club as set up
+          </c-button>
+        </form>
+      </c-slot>
+    </c-panel>
+  {% endif %}
   <form method="post" class="stack" enctype="multipart/form-data">
     {% csrf_token %}
-    {% for label, rows in groups %}
-      <section class="section stack" aria-labelledby="g{{ forloop.counter }}">
-        <h2 id="g{{ forloop.counter }}">{{ label }}</h2>
+    {% for label, rows, anchor in groups %}
+      <section class="section stack" aria-labelledby="{{ anchor }}">
+        <h2 id="{{ anchor }}">{{ label }}</h2>
         {% for r in rows %}
           {% comment %}Label, then the box, then the help with the setting's key, then the error
           (docs/INTERFACE.md, "Forms"); a zone the list does not know is an error of its own.{% endcomment %}
