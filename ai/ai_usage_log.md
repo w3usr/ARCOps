@@ -6217,4 +6217,4 @@ carries the actual running model ID.
 - **Sections/Files Affected**: apps/ops/views_lists.py (kinds entry; a chosen list an item carries; reserved keys); docs/REQUIREMENTS.md (A56 amended); apps/ops/tests/test_lists.py; tools/a11y/test_axe.py.
 - **Nature of Contribution**: Code generation, documentation. tools/check.sh quick clear; sysadmin sweep and list browser test pass in Chromium and WebKit; pages looked at in screenshots at 1280 and 390 px.
 - **Human Review Status**: Pending review
-- **Git Hash**: 
+- **Git Hash**: a61f407
