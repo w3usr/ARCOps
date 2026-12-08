@@ -6194,3 +6194,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Code generation, documentation. tools/check.sh passes except Firefox, not installed locally (CI covers it); pages looked at in screenshots at 1280 and 390 px.
 - **Human Review Status**: Pending review
 - **Git Hash**: d9c409b
+
+## [2026-12-08 16:12 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: #38 part 4, second piece: club positions on a page of their own, on the categories' terms, except that the last position can be removed (a club may have none).
+- **Sections/Files Affected**: apps/ops/views_lists.py (positions entry; at_least_one per list); apps/ops/views_settings.py (help text); templates/ops/list.html, templates/ops/list_item.html (wording that reads for any list); docs/REQUIREMENTS.md (A56 amended); apps/ops/tests/test_lists.py; tools/a11y/test_axe.py (positions pages in the sweep).
+- **Nature of Contribution**: Code generation, documentation. tools/check.sh quick clear; the sysadmin sweep and the list browser test pass in Chromium and WebKit; pages looked at in screenshots at 1280 and 390 px.
+- **Human Review Status**: Pending review
+- **Git Hash**: 

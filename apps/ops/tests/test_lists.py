@@ -87,3 +87,26 @@ def test_only_who_edits_settings_sees_the_pages():
     )
     assert c.get("/ops/lists/categories/").status_code == 404
     assert c.post("/ops/lists/categories/new/", {"label": "X"}).status_code == 404
+
+
+def test_a_position_held_is_not_removed_and_the_last_one_can_be(sysadmin):
+    from apps.accounts.models import User
+
+    holder = User.objects.create_user(
+        "p@example.org", "pw-Testing-123", club_positions=["president"]
+    )
+    page = sysadmin.get("/ops/lists/positions/").content.decode()
+    assert "1 member holds it" in page
+    r = sysadmin.post("/ops/lists/positions/president/", {"action": "remove"}, follow=True)
+    assert "Not removed: it is in use (1 member holds it)." in r.content.decode()
+    sysadmin.post("/ops/lists/positions/president/", {"label": "Club President"})
+    assert {p["key"]: p["label"] for p in setting("club_positions")}[
+        "president"
+    ] == "Club President"
+    # A club may have no positions at all: every unheld one goes, the last included.
+    for p in [p for p in setting("club_positions") if p["key"] != "president"]:
+        sysadmin.post(f"/ops/lists/positions/{p['key']}/", {"action": "remove"})
+    assert [p["key"] for p in setting("club_positions")] == ["president"]
+    User.objects.filter(pk=holder.pk).update(club_positions=[])
+    sysadmin.post("/ops/lists/positions/president/", {"action": "remove"})
+    assert setting("club_positions") == []

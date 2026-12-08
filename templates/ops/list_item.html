@@ -27,7 +27,7 @@
         </c-button>
       </p>
       <c-confirm id="remove" heading="Remove {{ item.label }}?">
-        <p>Nothing is in it or refers to it, so nothing else changes. It can be added again later.</p>
+        <p>Nothing uses it, so nothing else changes. It can be added again later.</p>
         <form method="post" class="stack">
           {% csrf_token %}
           <c-confirm.actions dialog="remove" keep="Keep it">

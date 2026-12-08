@@ -197,6 +197,8 @@ def pages_for(role: str) -> list[str]:
         "/ops/lists/categories/",
         "/ops/lists/categories/student/",  # in use: the refusal, not the button
         "/ops/lists/categories/new/",
+        "/ops/lists/positions/",
+        "/ops/lists/positions/president/",
         "/credentials/computer-password/manage/",
     ]
     return common + officer + advisor + sysadmin

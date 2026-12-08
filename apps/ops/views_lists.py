@@ -52,8 +52,16 @@ def _category_uses(key: str) -> list[str]:
     return uses
 
 
+def _position_uses(key: str) -> list[str]:
+    """The members holding a club position. Empty means it can be removed."""
+    from apps.accounts.models import User
+
+    held = sum(key in (p or []) for p in User.objects.values_list("club_positions", flat=True))
+    return [_count(held, "member holds it", "members hold it")] if held else []
+
+
 # One entry per list. `setting` is the club setting holding it; `key_length` is the shortest
-# column any model stores the key in.
+# column any model stores the key in; `at_least_one` keeps the last item from being removed.
 LISTS = {
     "categories": {
         "setting": "member_categories",
@@ -63,6 +71,17 @@ LISTS = {
         "can be limited to some.",
         "uses": _category_uses,
         "key_length": 30,
+        "at_least_one": True,
+    },
+    "positions": {
+        "setting": "club_positions",
+        "title": "Club positions",
+        "noun": "position",
+        "lede": "Officer posts and other roles, for the directory. A member may hold any number "
+        "of them, and any number of members may hold the same one.",
+        "uses": _position_uses,
+        "key_length": 40,
+        "at_least_one": False,
     },
 }
 PAGE_OF = {spec["setting"]: name for name, spec in LISTS.items()}
@@ -124,7 +143,7 @@ def item_page(request, name, key=None):
     if request.method == "POST" and request.POST.get("action") == "remove" and item:
         if uses:
             messages.error(request, f"Not removed: it is in use ({', '.join(uses)}).")
-        elif len(items) == 1:
+        elif len(items) == 1 and spec["at_least_one"]:
             messages.error(request, f"Not removed: the club needs at least one {spec['noun']}.")
         else:
             set_setting(request.user, spec["setting"], [i for i in items if i is not item])
@@ -157,6 +176,6 @@ def item_page(request, name, key=None):
             "item": item,
             "form": form,
             "uses": uses,
-            "last": len(items) == 1,
+            "last": len(items) == 1 and spec["at_least_one"],
         },
     )

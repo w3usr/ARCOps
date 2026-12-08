@@ -297,7 +297,7 @@ SETTING_WORDS: dict[str, tuple[str, str]] = {
     "club_positions": (
         "Club positions",
         "Officer posts and other roles, for the directory. A member may hold any number of them, "
-        "and any number of members may hold the same one. Each needs a key and a label.",
+        "and any number of members may hold the same one.",
     ),
     "license_ladder": (
         "License classes",
