@@ -42,13 +42,13 @@ def test_settings_page_edits_are_stored_and_audited():
         {
             "defaults.slot_length_minutes": "90",
             "club.short_name": "Test Club",
-            "license_ladder": "not json",
+            "trusted_email_domains": "not a domain",
         },
     )
     assert r.status_code == 200
     body = r.content.decode()
-    assert "Nothing was saved" in body and "not valid JSON" in body
-    assert "not json" in body and "Test Club" in body  # what was typed is still on the page
+    assert "Nothing was saved" in body and "Not a domain" in body
+    assert "not a domain" in body and "Test Club" in body  # what was typed is still on the page
     assert setting("defaults.slot_length_minutes") == 60
     assert not ClubSetting.objects.filter(key="club.short_name").exists()
 

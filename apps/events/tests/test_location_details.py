@@ -11,6 +11,8 @@ from apps.credentials.models import CredentialType
 from apps.events.models import SignUp, Slot
 from apps.events.services import notify
 from apps.events.services.viability import rule_for
+from apps.ops.config import setting
+from apps.ops.models import ClubSetting
 
 from .test_manage import _as
 from .test_manage_gaps import GEN, _future, _live
@@ -21,6 +23,16 @@ pytestmark = pytest.mark.django_db
 def test_a_location_is_edited_on_a_page_with_its_directions_notes_and_rule(officer):
     for key, label in (("station_access", "Station access"), ("site_lead", "Site lead")):
         CredentialType.objects.get_or_create(key=key, defaults={"label": label})
+    # On the club's list too, as the credentials page puts one (A56).
+    ClubSetting.objects.update_or_create(
+        key="credential_types",
+        defaults={
+            "value": [
+                *setting("credential_types"),
+                {"key": "site_lead", "label": "Site lead", "established_by": "assertion"},
+            ]
+        },
+    )
     c = _as(officer)
     ev = _future(c)
     loc = ev.locations.get()

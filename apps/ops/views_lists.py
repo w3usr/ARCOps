@@ -16,6 +16,8 @@ from django.shortcuts import redirect, render
 from django.utils.text import slugify
 from django.views.decorators.http import require_http_methods
 
+from apps.credentials.services import credential_choices
+
 from .config import set_setting, setting
 from .forms import NoColon
 
@@ -153,10 +155,6 @@ def _credential_words(item) -> list[str]:
     return words
 
 
-def _credentials() -> list[tuple[str, str]]:
-    return [(c["key"], c.get("label", c["key"])) for c in setting("credential_types", []) or []]
-
-
 # One entry per list. `setting` is the club setting holding it; `key_length` is the shortest
 # column any model stores the key in; `at_least_one` keeps the last item from being removed;
 # `flags` are tick boxes an item carries beside its name: (field, label, help, word on the list);
@@ -225,7 +223,7 @@ LISTS = {
             "What a slot of this kind needs",
             "Somebody in the slot holds each of these before it counts as covered. None ticked: "
             "it is covered by anybody.",
-            _credentials,
+            credential_choices,
         ),
     },
     "credentials": {

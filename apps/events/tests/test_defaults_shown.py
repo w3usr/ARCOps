@@ -14,6 +14,7 @@ from apps.events.models import EligibilityRule, Event, SignUp, Slot
 from apps.events.services.eligibility import can_sign_up
 from apps.events.services.viability import checkin_opens
 from apps.ops import when
+from apps.ops.config import setting
 from apps.ops.models import ClubSetting
 
 from .test_manage import _as
@@ -216,6 +217,16 @@ def test_a_locations_needs_start_from_the_clubs_rule_and_untouched_follow_it(off
         ("site_lead", "Site lead"),
     ):
         CredentialType.objects.get_or_create(key=key, defaults={"label": label})
+    # On the club's list too, as the credentials page puts one (A56).
+    ClubSetting.objects.update_or_create(
+        key="credential_types",
+        defaults={
+            "value": [
+                *setting("credential_types"),
+                {"key": "site_lead", "label": "Site lead", "established_by": "assertion"},
+            ]
+        },
+    )
     # A club rule asking for computer access too (FR-61); the generic club's leaves it out.
     ClubSetting.objects.update_or_create(
         key="viability_rule_default.require_all_of",
@@ -272,3 +283,15 @@ def test_no_help_text_says_blank_means_the_default():
         text = path.read_text()
         for phrase in ("Left blank", "Blank uses", "Nothing set means"):
             assert phrase not in text, f"{path}: {phrase}"
+
+
+def test_a_location_is_not_offered_a_credential_the_club_removed(officer):
+    """A removed credential keeps its row, since signatures point at it, but not its place."""
+    for key, label in (("station_access", "Station access"), ("key_fob", "Key fob")):
+        CredentialType.objects.get_or_create(key=key, defaults={"label": label})
+    c = _as(officer)
+    ev = _future(c)
+    loc = ev.locations.get()
+    page = c.get(f"/events/{ev.pk}/locations/{loc.pk}/edit/").content.decode()
+    assert 'value="station_access"' in page
+    assert 'value="key_fob"' not in page

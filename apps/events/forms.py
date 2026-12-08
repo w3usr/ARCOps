@@ -8,7 +8,7 @@ from django import forms
 from tinymce.widgets import TinyMCE
 
 from apps.accounts.models import User
-from apps.credentials.services import ladder
+from apps.credentials.services import credential_choices, ladder
 from apps.ops.config import setting
 from apps.ops.forms import NoColon, utc_field
 from apps.ops.templatetags.richtext import sanitise
@@ -399,7 +399,6 @@ class LocationForm(NoColon, FieldGroups, forms.Form):
         del self.fields["position"]  # positions are added and renamed on their own
         # FR-51: a location's own directions, know-before-you-go text and viability rule. Asked
         # once the location exists, on a page: the editor's menus need one (docs/INTERFACE.md).
-        from apps.credentials.models import CredentialType
 
         self.fields["directions_html"] = forms.CharField(
             label="Directions",
@@ -417,7 +416,7 @@ class LocationForm(NoColon, FieldGroups, forms.Form):
         # What a slot here needs starts from the club's rule, ticked as it is, and saved as it
         # is the location keeps following the club's. It replaces
         # a box for "its own rule": a change to the ticks is its own rule.
-        choices = [(t.key, t.label) for t in CredentialType.objects.order_by("label")]
+        choices = credential_choices()
         self._club_needs = {k for k in rule_keys(club_rule()) if k in dict(choices)}
         self.fields["needs"] = forms.MultipleChoiceField(
             label="A slot here needs someone with",

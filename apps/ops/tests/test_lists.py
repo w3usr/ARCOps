@@ -197,3 +197,87 @@ def test_a_credential_a_rule_asks_for_is_in_use(sysadmin):
     sysadmin.post("/ops/lists/kinds/setup/", {"label": "Setup", "viability": ["tower_climbing"]})
     page = sysadmin.get("/ops/lists/credentials/tower_climbing/").content.decode()
     assert "In use: 1 rule asks for it." in page
+
+
+def test_the_plain_lists_are_typed_one_to_a_line_and_checked(sysadmin):
+    from apps.credentials.models import LicenseRecord
+
+    page = sysadmin.get("/ops/settings/").content.decode()
+    assert "Novice\nTechnician\nGeneral" in page  # the ladder, one to a line
+    r = sysadmin.post(
+        "/ops/settings/", {"trusted_email_domains": "@Example.EDU\n\nstudents.example.edu\n"}
+    )
+    assert r.status_code == 302
+    assert setting("trusted_email_domains") == ["example.edu", "students.example.edu"]
+    r = sysadmin.post("/ops/settings/", {"trusted_email_domains": "not a domain"})
+    assert "Not a domain: not a domain." in r.content.decode()
+    # A class a member holds stays on the ladder; one nobody holds can go.
+    member = User.objects.create_user("lic@example.org", "pw-Testing-123")
+    LicenseRecord.objects.create(user=member, callsign="N0CALL", operator_class="Advanced")
+    r = sysadmin.post("/ops/settings/", {"license_ladder": "Technician\nGeneral\nExtra"})
+    assert "Still held by a member or an event: Advanced." in r.content.decode()
+    sysadmin.post("/ops/settings/", {"license_ladder": "Technician\nGeneral\nAdvanced\nExtra"})
+    assert setting("license_ladder") == ["Technician", "General", "Advanced", "Extra"]
+
+
+def test_the_clubs_slot_rule_is_ticked_on_settings(sysadmin):
+    from apps.events.services.viability import club_rule
+
+    page = sysadmin.get("/ops/settings/").content.decode()
+    assert 'value="station_access" checked' in page and 'value="it_access" checked' not in page
+    key = "viability_rule_default.require_all_of"
+    sysadmin.post("/ops/settings/", {key: ["", "amateur_license", "it_access"]})
+    assert club_rule() == [
+        {"credential": "amateur_license", "min_class_from_event": True},
+        {"credential": "it_access"},
+    ]
+    sysadmin.post("/ops/settings/", {key: [""]})  # none ticked: a slot needs nothing
+    assert club_rule() == []
+
+
+def test_two_step_verification_is_ticked_by_level(sysadmin):
+    from apps.accounts.mfa import required_groups
+
+    key = "security.two_factor_required_groups"
+    page = sysadmin.get("/ops/settings/").content.decode()
+    assert f'name="{key}" value="sysadmin"' in page
+    sysadmin.post("/ops/settings/", {key: ["", "advisor", "sysadmin"]})
+    assert required_groups() == {"advisor", "sysadmin"}
+    sysadmin.post("/ops/settings/", {key: [""]})
+    assert required_groups() == set()
+
+
+def test_a_save_that_leaves_the_ticks_alone_changes_only_what_was_typed(sysadmin):
+    """The boxes come back in the page's order; a rule stored in another order is not a change."""
+    from apps.ops.models import ClubSetting
+
+    key = "viability_rule_default.require_all_of"
+    rule = [
+        {"credential": "amateur_license", "min_class_from_event": True},
+        {"credential": "station_access"},
+        {"credential": "it_access"},
+    ]
+    ClubSetting.objects.update_or_create(key=key, defaults={"value": rule})
+    # What the browser posts: every box ticked as shown, and the one field typed.
+    r = sysadmin.post(
+        "/ops/settings/",
+        {
+            "club.short_name": "Test Club",
+            key: ["", "amateur_license", "it_access", "station_access"],
+        },
+        follow=True,
+    )
+    assert "1 setting changed." in r.content.decode()
+    assert setting(key) == rule
+
+
+def test_a_removed_credential_is_not_offered_for_the_slot_rule(sysadmin):
+    sysadmin.post(
+        "/ops/lists/credentials/new/",
+        {"label": "Key fob", "established_by": "assertion", "default_expiry": "one_year"},
+    )
+    page = sysadmin.get("/ops/settings/").content.decode()
+    assert 'value="key_fob"' in page
+    sysadmin.post("/ops/lists/credentials/key_fob/", {"action": "remove"})
+    page = sysadmin.get("/ops/settings/").content.decode()
+    assert 'value="key_fob"' not in page

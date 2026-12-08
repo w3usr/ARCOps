@@ -518,6 +518,12 @@ def agreement_expiry_run(now=None) -> dict:
     }
 
 
+def credential_choices() -> list[tuple[str, str]]:
+    """The club's credentials, to choose from. A removed one keeps its CredentialType row, since
+    signatures point at it, so the rows are not the list."""
+    return [(c["key"], c.get("label", c["key"])) for c in setting("credential_types", []) or []]
+
+
 def sync_credential_types(rows) -> None:
     """Create or update a CredentialType for every entry of the `credential_types` setting
     (FR-18), whether it came from the configuration or the settings page. An entry taken off

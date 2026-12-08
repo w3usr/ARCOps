@@ -6226,3 +6226,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Code generation, bug fix, documentation. tools/check.sh quick clear (863 application tests); sysadmin sweep and list browser test pass in Chromium and WebKit; pages looked at in screenshots at 1280 and 390 px.
 - **Human Review Status**: Pending review
 - **Git Hash**: b68bb96
+
+## [2026-12-08 17:39 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: #38 part 4, last piece: the plain lists on Settings without JSON (license classes and trusted domains one to a line, checked; what an operating slot needs and the two-step levels as tick boxes), then two review fixes made test-first (an untouched set of ticks is not rewritten for its order; a removed credential is not offered), the second carried to a location's rule.
+- **Sections/Files Affected**: apps/ops/views_settings.py (line and tick kinds, the JSON branch removed); templates/ops/settings.html; apps/credentials/services.py (credential_choices, the club's list); apps/ops/views_lists.py and apps/events/forms.py (use it); docs/REQUIREMENTS.md (A56 amended); apps/ops/tests/test_lists.py, apps/ops/tests/test_settings_and_privacy.py, apps/events/tests/test_defaults_shown.py, apps/events/tests/test_location_details.py.
+- **Nature of Contribution**: Code generation, review and fixes (failing test first for each fix), documentation. tools/check.sh quick clear (869 application tests); sysadmin and officer sweeps and the list browser test pass in Chromium and WebKit; the Settings section looked at in screenshots at 1280 and 390 px.
+- **Human Review Status**: Pending review
+- **Git Hash**: 

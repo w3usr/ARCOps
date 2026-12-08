@@ -9,6 +9,7 @@ import re
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.models import Group
 from django.http import Http404
 from django.shortcuts import redirect, render
 from django.urls import reverse
@@ -16,6 +17,8 @@ from django.utils.html import strip_tags
 from django.utils.safestring import mark_safe
 from django.utils.text import slugify
 from django.views.decorators.http import require_http_methods
+
+from apps.credentials.services import credential_choices
 
 from .config import (
     BRANDING_IMAGES,
@@ -26,6 +29,7 @@ from .config import (
     set_setting,
     setting,
 )
+from .groups import label_of
 from .models import ClubSetting
 from .setup import SET_UP_KEY, checklist, is_set_up, mark_set_up
 from .templatetags.richtext import richtext, sanitise
@@ -251,9 +255,8 @@ SETTING_WORDS: dict[str, tuple[str, str]] = {
     ),
     "security.two_factor_required_groups": (
         "Two-step verification is required of",
-        "The permission levels whose holders must use a second factor to sign in, as a list of their "
-        'keys: ["advisor", "sysadmin"]. Empty means nobody has to, and any member may still turn '
-        'it on for themselves. "sysadmin" covers the accounts holding that flag.',
+        "The permission levels whose holders must use a second factor to sign in. None ticked, "
+        "nobody has to, and any member may still turn it on for themselves.",
     ),
     "security.two_factor_grace_days": (
         "Days to enroll before sign-in stops",
@@ -299,7 +302,8 @@ SETTING_WORDS: dict[str, tuple[str, str]] = {
     ),
     "license_ladder": (
         "License classes",
-        "The ladder from lowest to highest, used when an event prefers a class.",
+        "One to a line, lowest first, named as the license data names them. An event can "
+        "prefer a class; a member's ranks by this order.",
     ),
     "slot_roles": (
         "Slot roles",
@@ -307,7 +311,8 @@ SETTING_WORDS: dict[str, tuple[str, str]] = {
     ),
     "trusted_email_domains": (
         "Trusted address domains",
-        "An account arriving through a class link at one of these domains is admitted at once. Empty means class links cannot be made.",
+        "One to a line, such as example.edu. An account arriving through a class link at one of "
+        "these domains is admitted at once. Empty means class links cannot be made.",
     ),
     "non_operating_slot_kinds": (
         "Other kinds of slot",
@@ -319,7 +324,8 @@ SETTING_WORDS: dict[str, tuple[str, str]] = {
     ),
     "viability_rule_default.require_all_of": (
         "What a slot needs to run",
-        "The credentials somebody in the slot must hold before it counts as covered.",
+        "An operating slot counts as covered once, for each one ticked, somebody in it holds it; "
+        "the license at the class the event prefers. A location can have its own.",
     ),
 }
 
@@ -332,11 +338,69 @@ KIND_OF = {
     "club.timezone": "tz",
     "club.station_directions_html": "rich",
     "club.station_kbyg_html": "rich",
-    "security.two_factor_required_groups": "json",
+    "security.two_factor_required_groups": "ticks",
     "branding.accent": "color",
     **{f"branding.{k}": "image" for k in BRANDING_IMAGES},
     **{key: "page" for key in PAGE_OF},  # edited on a page of their own (views_lists.py)
+    "license_ladder": "lines",
+    "trusted_email_domains": "lines",
+    "viability_rule_default.require_all_of": "ticks",
 }
+
+
+def _tick_choices(key: str) -> list[tuple[str, str]]:
+    """What a ticked setting is ticked from: the credentials, or the permission levels."""
+    if key == "security.two_factor_required_groups":
+        configured = setting("access_groups", []) or []
+        return [(g.name, label_of(g, configured)) for g in Group.objects.order_by("name")] + [
+            ("sysadmin", "Sysadmins")
+        ]
+    return credential_choices()
+
+
+def _ticked(key: str, value) -> list[str]:
+    if key == "viability_rule_default.require_all_of":
+        return [r.get("credential") for r in value or [] if isinstance(r, dict)]
+    return [str(k) for k in value or []]
+
+
+DOMAIN = re.compile(r"[a-z0-9-]+(\.[a-z0-9-]+)+")
+
+
+def _lines(key: str, raw: str, old) -> list[str]:
+    """A list typed one to a line (A56), checked; ValueError says what is wrong."""
+    lines = [line.strip() for line in raw.splitlines() if line.strip()]
+    if key == "trusted_email_domains":
+        lines = [line.lower().lstrip("@") for line in lines]
+        if bad := [d for d in lines if not DOMAIN.fullmatch(d)]:
+            raise ValueError(f"Not a domain: {', '.join(bad)}. Type one like example.edu.")
+    if len(set(lines)) < len(lines):
+        raise ValueError("Each is listed once.")
+    if key == "license_ladder":
+        # A class is a name from the license data, which members and events hold: one dropped
+        # from the ladder would rank below everything and quietly stop counting.
+        from apps.credentials.models import LicenseRecord
+        from apps.events.models import EligibilityRule, Event
+
+        held = {
+            *Event.objects.values_list("min_license_class", flat=True),
+            *EligibilityRule.objects.values_list("min_license_class", flat=True),
+            *LicenseRecord.objects.values_list("operator_class", flat=True),
+            *LicenseRecord.objects.values_list("override_class", flat=True),
+        }
+        if gone := sorted(c for c in old or [] if c in held and c not in lines):
+            raise ValueError(f"Still held by a member or an event: {', '.join(gone)}.")
+    return lines
+
+
+def _needs(keys: list[str]) -> list[dict]:
+    """The club's rule as it is stored (FR-61): the license at the event's class."""
+    return [
+        {"credential": k, **({"min_class_from_event": True} if k == "amateur_license" else {})}
+        for k in keys
+    ]
+
+
 IMAGE_TYPES = {
     "image/png": ".png",
     "image/jpeg": ".jpg",
@@ -409,7 +473,7 @@ def settings_page(request):
         # is written unless every field is good.
         pending: dict[str, object] = {}
         images: dict[str, object] = {}
-        for group, keys in GROUPS:
+        for _, keys in GROUPS:
             for key in keys:
                 kind = KIND_OF.get(key)
                 if kind == "image":
@@ -441,12 +505,17 @@ def settings_page(request):
                         continue
                     if old is None and new == DEFAULT_ACCENT:
                         continue  # an unset color is shown as the default; posted back, it stays unset
-                elif kind == "json" or group == "The club's own lists":
+                elif kind == "lines":
                     try:
-                        new = json.loads(raw) if raw.strip() else []
+                        new = _lines(key, raw, old)
                     except ValueError as exc:
-                        errors[key] = f"This is not valid JSON: {exc}."
+                        errors[key] = str(exc)
                         continue
+                elif kind == "ticks":
+                    ticked = [k for k in request.POST.getlist(key) if k]
+                    if sorted(ticked) == sorted(_ticked(key, old)):
+                        continue  # the boxes come back in the page's order, not the stored one
+                    new = _needs(ticked) if key.startswith("viability_rule") else ticked
                 elif isinstance(old, bool):
                     new = raw.lower() in ("on", "true", "yes", "1")
                 elif isinstance(old, int) and not isinstance(old, bool):
@@ -501,13 +570,15 @@ def settings_page(request):
         for key in keys:
             v = current.get(key)
             kind = KIND_OF.get(key) or (
-                "json"
-                if label == "The club's own lists"
-                else "int"
-                if isinstance(v, int) and not isinstance(v, bool)
-                else "text"
+                "int" if isinstance(v, int) and not isinstance(v, bool) else "text"
             )
-            shown = json.dumps(v, indent=1) if kind == "json" else ("" if v is None else str(v))
+            shown = (
+                "\n".join(map(str, v or []))
+                if kind == "lines"
+                else _ticked(key, v)
+                if kind == "ticks"
+                else ("" if v is None else str(v))
+            )
             rows.append(
                 {
                     "key": key,
@@ -525,6 +596,7 @@ def settings_page(request):
                     if kind == "page"
                     else None,
                     "interface": ClubSetting.objects.filter(key=key, source="interface").exists(),
+                    "choices": _tick_choices(key) if kind == "ticks" else None,
                 }
             )
         groups.append((label, rows, "g-" + slugify(label)))
