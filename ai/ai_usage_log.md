@@ -6201,4 +6201,4 @@ carries the actual running model ID.
 - **Sections/Files Affected**: apps/ops/views_lists.py (positions entry; at_least_one per list); apps/ops/views_settings.py (help text); templates/ops/list.html, templates/ops/list_item.html (wording that reads for any list); docs/REQUIREMENTS.md (A56 amended); apps/ops/tests/test_lists.py; tools/a11y/test_axe.py (positions pages in the sweep).
 - **Nature of Contribution**: Code generation, documentation. tools/check.sh quick clear; the sysadmin sweep and the list browser test pass in Chromium and WebKit; pages looked at in screenshots at 1280 and 390 px.
 - **Human Review Status**: Pending review
-- **Git Hash**: 
+- **Git Hash**: 07fa768
