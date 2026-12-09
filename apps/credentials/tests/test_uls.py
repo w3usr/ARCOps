@@ -703,3 +703,27 @@ def test_a_download_cut_off_midway_is_not_kept_as_the_archive(tmp_path, monkeypa
     with pytest.raises(TimeoutError):
         uls.download(uls.WEEKLY_URL, dest)
     assert not dest.exists()  # so the next try downloads again rather than reusing it
+
+
+def test_a_member_without_a_license_is_checked_without_another_query(django_assert_num_queries):
+    """Fetched with the member, "no license" is an answer; asking the database again was a query
+    per check, on every slot a page weighs."""
+    from apps.credentials.services import has_valid_license
+
+    u = User.objects.create_user("nolic@example.org", "pw-Testing-123")
+    u = User.objects.select_related("license").get(pk=u.pk)
+    with django_assert_num_queries(0):
+        assert not has_valid_license(u, timezone.now().date())
+
+
+def test_a_license_made_after_the_member_was_read_still_counts():
+    """A refresh creates the license on the same member object a check then reads."""
+    from apps.credentials.services import has_valid_license
+
+    u = User.objects.create_user("later@example.org", "pw-Testing-123")
+    u = User.objects.select_related("license").get(pk=u.pk)
+    assert not has_valid_license(u, timezone.now().date())
+    LicenseRecord.objects.create(
+        user=u, callsign="K1ABC", operator_class="General", status="active"
+    )
+    assert has_valid_license(u, timezone.now().date())

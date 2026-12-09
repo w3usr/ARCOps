@@ -18,6 +18,13 @@ from django.urls import Resolver404, resolve
 STAYS_IN_PLACE = {"slot_detail", "event_step"}  # event_step: a step's own forms
 
 
+def settings_once(get_response):
+    """Each request reads the club's settings once, all in one query (config.read_once)."""
+    from .config import read_once
+
+    return read_once(get_response)
+
+
 class HtmxRedirectMiddleware:
     def __init__(self, get_response):
         self.get_response = get_response

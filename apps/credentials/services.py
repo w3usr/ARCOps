@@ -52,7 +52,9 @@ def class_rank(cls: str | None) -> int:
 
 
 def has_valid_license(user, on: dt.date, min_class: str | None = None) -> bool:
-    lic = getattr(user, "license", None) or LicenseRecord.objects.filter(user=user).first()
+    # The relation asks the database itself when it was not fetched with the member; fetched
+    # and empty, it is the answer, and asking again cost a query on every check.
+    lic = getattr(user, "license", None)
     if not lic or lic.effective_status != "active":
         return False
     if lic.effective_expiry and lic.effective_expiry < on:

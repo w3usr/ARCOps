@@ -6267,3 +6267,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Code generation, test-first (four tests failed before the fixes). tools/check.sh: all clear but three accessibility tests in Firefox, which is not installed on this machine; the same tests pass in Chromium and WebKit, and CI runs Firefox.
 - **Human Review Status**: Pending review
 - **Git Hash**: 1fecd2f
+
+## [2026-12-09 12:40 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: Cut database queries per page, for a networked database: the club's settings are read once a request, all in one query, and a member without a license no longer costs a query on each license check.
+- **Sections/Files Affected**: apps/ops/config.py (read_once's first read takes every stored setting in one query; set_setting writes into the request's reads, so a page that saves and then renders shows the saved value, which the per-call cache got wrong before); apps/ops/middleware.py (settings_once) and config/settings/base.py (every request is one read_once call, before the viewer-zone middleware); apps/credentials/services.py (has_valid_license takes a fetched empty license as the answer); tests in apps/ops/tests/test_settings_once.py (new) and apps/credentials/tests/test_uls.py.
+- **Nature of Contribution**: Code generation, test-first (three tests failed before: four settings queries in one call, a stale value after a save, 32 settings queries on the members list; and one query for a member without a license). A guard test that a license created after the member was read still counts passed before and after. Measured on the demo club, queries per page: home 50 to 23, members 52 to 13, events 40 to 18, an event 59 to 37, its participation 116 to 38, a member's schedule 35 to 13. tools/check.sh quick clear.
+- **Human Review Status**: Pending review
+- **Git Hash**: [pending]

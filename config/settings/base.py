@@ -71,6 +71,8 @@ MIDDLEWARE = [
     "whitenoise.middleware.WhiteNoiseMiddleware",
     # Outermost of the app's own, so it sees every redirect, the sign-in gate's included.
     "apps.ops.middleware.HtmxRedirectMiddleware",
+    # Before anything that reads a setting: the zone below is the first.
+    "apps.ops.middleware.settings_once",
     "apps.ops.middleware.ViewerZoneMiddleware",  # pages in the viewer's own zone (A38)
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",

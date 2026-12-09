@@ -90,12 +90,15 @@ def normalise_static_path(value: str | None) -> str | None:
 
 
 _MISSING = object()
+_ROWS = object()  # the key under which a call's reads keep every stored row, read in one query
 _reads: ContextVar[dict | None] = ContextVar("setting_reads", default=None)
 
 
 def read_once(fn):
     """Within the call, each setting is read once, however many slots or people ask for it: a page
-    that checks every slot of an event asked for the same few settings thousands of times."""
+    that checks every slot of an event asked for the same few settings thousands of times. The
+    first read takes every stored setting in one query. Every request is such a call
+    (`middleware.settings_once`)."""
 
     @functools.wraps(fn)
     def wrapper(*args, **kwargs):
@@ -116,19 +119,36 @@ def setting(key: str, default: Any = None) -> Any:
     if reads is None:
         return _lookup(key, default)
     if key not in reads:
-        reads[key] = _lookup(key, _MISSING)
+        if _ROWS not in reads:
+            reads[_ROWS] = _rows()
+        reads[key] = _lookup(key, _MISSING, reads[_ROWS])
     return default if reads[key] is _MISSING else reads[key]
 
 
-def _lookup(key: str, default: Any) -> Any:
+def _rows() -> dict[str, Any] | None:
+    """Every stored setting, in one query; None where the table cannot be read yet."""
     from .models import ClubSetting
 
     try:
-        return ClubSetting.objects.get(key=key).value
-    except ClubSetting.DoesNotExist:
-        pass
+        return dict(ClubSetting.objects.values_list("key", "value"))
     except Exception:  # noqa: BLE001 - before migrations, during checks
-        return default
+        return None
+
+
+def _lookup(key: str, default: Any, rows: dict[str, Any] | None = None) -> Any:
+    """The stored value (from `rows` when they were read already), else the files', else `default`."""
+    from .models import ClubSetting
+
+    if rows is not None:
+        if key in rows:
+            return rows[key]
+    else:
+        try:
+            return ClubSetting.objects.get(key=key).value
+        except ClubSetting.DoesNotExist:
+            pass
+        except Exception:  # noqa: BLE001 - before migrations, during checks
+            return default
     try:
         return flatten(load_yaml()).get(key, default)
     except FileNotFoundError:
@@ -145,6 +165,8 @@ def set_setting(actor, key: str, value: Any):
     before = row.value
     row.value, row.source = value, "interface"
     row.save(update_fields=["value", "source", "updated"])
+    if (reads := _reads.get()) is not None:  # a page that saves and then renders sees it saved
+        reads[key] = value
     record(actor, "setting.changed", row, before={"value": before}, after={"value": value})
     return row
 
