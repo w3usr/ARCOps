@@ -6257,4 +6257,4 @@ carries the actual running model ID.
 - **Sections/Files Affected**: apps/credentials/services.py (_seal_data_uri); apps/credentials/tests/test_phase4.py (one test: an uploaded logo is found with the working directory elsewhere).
 - **Nature of Contribution**: Code generation, test-first (the test failed before the fix). tools/check.sh quick clear; the agreement tests pass, the PDF ones with WeasyPrint's libraries on the path.
 - **Human Review Status**: Pending review
-- **Git Hash**: [pending]
+- **Git Hash**: e244964
