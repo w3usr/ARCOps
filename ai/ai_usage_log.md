@@ -6346,4 +6346,4 @@ carries the actual running model ID.
 - **Sections/Files Affected**: docs/INTERFACE.md (Icons: the phone-only exception for Announce, with the word kept for a screen reader).
 - **Nature of Contribution**: Edit, from SK's decision of 2026-12-09 and the rule already in `static/css/components.css` (40rem).
 - **Human Review Status**: Pending review
-- **Git Hash**: [pending]
+- **Git Hash**: b3c96ed
