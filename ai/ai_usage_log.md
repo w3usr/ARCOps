@@ -6266,4 +6266,4 @@ carries the actual running model ID.
 - **Sections/Files Affected**: apps/ops/views_lists.py (_credential_words); apps/credentials/views_agreements.py (AgreementForm.html's required message); templates/credentials/agreements.html (re-sign date through plain_day); apps/ops/templatetags/labels.py (new full_stop filter), used in templates/credentials/manage_edit.html (the draft notice), templates/base.html (the viewing-as banner) and apps/accounts/impersonate.py (its message); tests in apps/ops/tests/test_lists.py and apps/credentials/tests/test_agreements_page.py.
 - **Nature of Contribution**: Code generation, test-first (four tests failed before the fixes). tools/check.sh: all clear but three accessibility tests in Firefox, which is not installed on this machine; the same tests pass in Chromium and WebKit, and CI runs Firefox.
 - **Human Review Status**: Pending review
-- **Git Hash**: [pending]
+- **Git Hash**: 1fecd2f
