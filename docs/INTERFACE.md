@@ -409,6 +409,17 @@ open a second one.
   a post that leaves the page; a form sent by htmx or a script, and a GET (a download), may be
   sent again. The server's own guards stay where a duplicate would record something twice
   (signing an agreement, FR-22): the page's rule spares a click, not the record.
+- **A form shows what is saved, not what the browser remembers** (2026-12-09). Firefox put a
+  field's last value back after a reload, and saving then stored a value, or a ticked box,
+  nobody had chosen: on Settings, and in reach of the box that confirms deleting an event. Every
+  `<form method="post">` carries `autocomplete="off"`; a test over the templates refuses one
+  without it.
+- **A person's own details say what they are** (WCAG 1.3.5, Identify Input Purpose;
+  2026-12-09), so the browser can fill them in despite the form's `off`: a field's own
+  `autocomplete` outranks its form's. Where people type their own name, mobile number or new
+  password (joining, accepting an invitation, their own account), each field names its purpose
+  (`given-name`, `tel`, `new-password`, `apps.accounts.forms.OWN_DETAILS`). Never on someone
+  else's details: an officer's view of a member, or the member's half of a guardian's form.
 
 ## A page that edits many things
 

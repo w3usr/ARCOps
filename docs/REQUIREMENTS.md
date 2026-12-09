@@ -3667,7 +3667,27 @@ credential keeps its record, because signatures point at it, but it is no longer
 settings page, a location's page, an event's sign-up rules, a slot's own rule, or a new
 agreement. Saving the settings page with its tick boxes left as they were is not a change.
 
+### A57. FR-78: a message template reads only what a message shows
+
+**Original.** FR-78 has a sysadmin edit every message's text in the interface, with the values each
+template may use listed beside it. The template was given whole records: a member, an event, a
+slot. A template could therefore print anything reachable from them, a member's password hash,
+every address on file, whether they are a sysadmin, though no message ever shows those.
+
+**Decision.** A template is given **only the fields a message shows**:
+- of a member: first name, last name, the name a message uses (`display_first`), the short and
+  full names, and the callsign;
+- of an event: its title, start and end;
+- of a slot: its start and end.
+
+Anything else a template asks for reads as empty, in the preview and in what is sent. A record
+printed whole, `{{ person }}`, still reads as its name does. The values listed beside each
+template are unchanged.
+
+**Decided** by SK on 2026-12-09, choosing to apply the rule where every message is rendered
+rather than at each place a message is sent. *Record:* this addendum.
+
 <sub>Addendum drafted by Claude (Anthropic), `claude-opus-5-5`, at SK's direction on 2026-10-19
-(A1 to A4), 2026-10-22 (A5 to A8), 2026-10-26 (A9, A10), 2026-10-27 (A11), 2026-10-30 (A12), 2026-10-31 (A13, A12's amendment), 2026-11-03 (A14), 2026-11-05 (A15), 2026-11-06 (A16) and 2026-11-10 (A17, A18), and with `claude-fable-5-2` on 2026-11-11 (A19 to A23), and with `claude-opus-5-5` on 2026-11-12 (A24 to A27), 2026-11-16 (A28 to A35) and 2026-11-17 (A36, A37), 2026-11-18 (A38), 2026-11-19 (A39), 2026-11-23 (A40 to A42) 2026-11-24 (A43 to A45), 2026-11-25 (A46), 2026-11-26 (A47, A48), 2026-11-27 (A49), 2026-11-30 (A50, A51) and 2026-12-08 (A52 to A56), from the dated decision records named
+(A1 to A4), 2026-10-22 (A5 to A8), 2026-10-26 (A9, A10), 2026-10-27 (A11), 2026-10-30 (A12), 2026-10-31 (A13, A12's amendment), 2026-11-03 (A14), 2026-11-05 (A15), 2026-11-06 (A16) and 2026-11-10 (A17, A18), and with `claude-fable-5-2` on 2026-11-11 (A19 to A23), and with `claude-opus-5-5` on 2026-11-12 (A24 to A27), 2026-11-16 (A28 to A35) and 2026-11-17 (A36, A37), 2026-11-18 (A38), 2026-11-19 (A39), 2026-11-23 (A40 to A42) 2026-11-24 (A43 to A45), 2026-11-25 (A46), 2026-11-26 (A47, A48), 2026-11-27 (A49), 2026-11-30 (A50, A51), 2026-12-08 (A52 to A56) and 2026-12-09 (A57), from the dated decision records named
 in each entry; the requirements above are unchanged.
 <br>Co-Authored-By: Claude Opus 5.5 &lt;noreply@anthropic.com&gt;</sub>
