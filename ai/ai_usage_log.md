@@ -6250,3 +6250,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Edit (comment and documentation; no behaviour changed). tools/check.sh quick clear.
 - **Human Review Status**: Pending review
 - **Git Hash**: 1ddab39, 921361d (the docstring)
+
+## [2026-12-09 11:31 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: The agreement watermark's seal found an uploaded logo only by a path relative to the directory the server starts in; it now looks under MEDIA_ROOT, so it holds wherever the application runs (a container, another working directory).
+- **Sections/Files Affected**: apps/credentials/services.py (_seal_data_uri); apps/credentials/tests/test_phase4.py (one test: an uploaded logo is found with the working directory elsewhere).
+- **Nature of Contribution**: Code generation, test-first (the test failed before the fix). tools/check.sh quick clear; the agreement tests pass, the PDF ones with WeasyPrint's libraries on the path.
+- **Human Review Status**: Pending review
+- **Git Hash**: [pending]

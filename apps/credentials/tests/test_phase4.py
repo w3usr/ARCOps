@@ -1421,3 +1421,19 @@ def test_the_computer_password_page_says_so_when_the_key_has_changed(settings):
     assert r.status_code == 200
     assert b"c0rrect-horse" not in r.content
     assert b"saved under an earlier encryption key" in r.content
+
+
+def test_the_seal_is_an_uploaded_logo_wherever_the_server_runs(settings, tmp_path, monkeypatch):
+    """An uploaded logo lives under MEDIA_ROOT; the watermark finds it there, not by a path
+    relative to the directory the server happens to start in."""
+    from apps.credentials.services import _seal_data_uri
+
+    settings.MEDIA_ROOT = tmp_path / "media"
+    (tmp_path / "media" / "branding").mkdir(parents=True)
+    (tmp_path / "media" / "branding" / "logo.png").write_bytes(b"png bytes")
+    ClubSetting.objects.update_or_create(
+        key="branding.logo", defaults={"value": "media/branding/logo.png"}
+    )
+    (tmp_path / "elsewhere").mkdir()
+    monkeypatch.chdir(tmp_path / "elsewhere")
+    assert _seal_data_uri() == "data:image/png;base64,cG5nIGJ5dGVz"

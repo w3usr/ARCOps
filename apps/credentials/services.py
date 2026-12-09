@@ -829,9 +829,12 @@ def _seal_data_uri() -> str:
         name = setting(key, "") or ""
         if not name:
             continue
-        found = finders.find(str(name).removeprefix("static/")) or (
-            str(name) if Path(str(name)).exists() else None
-        )
+        name = str(name)
+        if name.startswith("media/"):  # uploaded on Settings, kept under MEDIA_ROOT
+            path = Path(settings.MEDIA_ROOT) / name.removeprefix("media/")
+            found = str(path) if path.is_file() else None
+        else:
+            found = finders.find(name.removeprefix("static/"))
         if not found:
             continue
         kind = mimetypes.guess_type(found)[0] or "image/png"
