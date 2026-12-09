@@ -6362,4 +6362,4 @@ carries the actual running model ID.
 - **Sections/Files Affected**: apps/events/views.py (confirm_by_token, confirm_all_by_token: GET shows a Confirm page, POST confirms); templates/events/token_confirmed.html, token_confirmed_all.html (the asking page); apps/events/views_member.py (ical_feed: the signed-address fallback and FEED_SALT removed); apps/events/services/waitlist.py (take_seat locks the slot row); apps/accounts/entry.py (join_through_link locks the link row); apps/ops/views_settings.py (a refused save keeps every ticked box); docs/REQUIREMENTS.md (functional addendum A58, A59); apps/events/tests/test_notify.py, test_roster.py, apps/ops/tests/test_settings_and_privacy.py.
 - **Nature of Contribution**: Code generation, test first: each test failed before its fix. The row locks have no test, since SQLite ignores `select_for_update`; Postgres was not available to check them against. Addendum entries drafted at SK's direction.
 - **Human Review Status**: Pending review
-- **Git Hash**: [filled in after committing]
+- **Git Hash**: 8568c70
