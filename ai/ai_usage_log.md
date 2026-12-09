@@ -6282,4 +6282,4 @@ carries the actual running model ID.
 - **Sections/Files Affected**: apps/ops/views_settings.py (the interface-edited keys read once); apps/events/views.py (event_detail's read_once and its import removed); apps/ops/tests/test_settings_once.py (one test).
 - **Nature of Contribution**: Code generation, test-first (the settings page made 51 settings queries; now at most 4). tools/check.sh: all clear but three accessibility tests in Firefox, not installed on this machine; Chromium and WebKit pass, and CI runs Firefox. The review's other findings were judged and left, with reasons given to SK: a license created on another instance of the member is not reachable from any caller today; no setting is saved inside a transaction; loading every setting row is the intended trade.
 - **Human Review Status**: Pending review
-- **Git Hash**: [pending]
+- **Git Hash**: 6af5137
