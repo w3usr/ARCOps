@@ -15,6 +15,7 @@ from django.utils.deprecation import MiddlewareMixin
 from django.views.decorators.http import require_POST
 
 from apps.ops.audit import record
+from apps.ops.templatetags.labels import full_stop
 
 from .models import User
 
@@ -61,7 +62,8 @@ def start(request, pk):
     record(request.user, "impersonation.started", target)
     messages.info(
         request,
-        f"You are now viewing the application as {target.short_name}. Nothing can be changed until you stop.",
+        f"You are now viewing the application as {full_stop(target.short_name)} Nothing can be changed "
+        "until you stop.",
     )
     return redirect("dashboard")
 

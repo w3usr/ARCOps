@@ -281,3 +281,17 @@ def test_a_removed_credential_is_not_offered_for_the_slot_rule(sysadmin):
     sysadmin.post("/ops/lists/credentials/key_fob/", {"action": "remove"})
     page = sysadmin.get("/ops/settings/").content.decode()
     assert 'value="key_fob"' not in page
+
+
+def test_an_expiry_keeps_its_month_names(sysadmin):
+    """Lower-casing the expiry for the middle of a sentence once took the months with it."""
+    sysadmin.post(
+        "/ops/lists/credentials/new/",
+        {
+            "label": "Key fob",
+            "established_by": "agreement",
+            "default_expiry": "next_september_1_skip_august",
+        },
+    )
+    page = sysadmin.get("/ops/lists/credentials/").content.decode()
+    assert "until the next 1 September; approved in August, the one after" in page

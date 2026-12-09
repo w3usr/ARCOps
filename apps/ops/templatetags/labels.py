@@ -29,6 +29,13 @@ def _label(kind: str, key) -> str:
 
 
 @register.filter
+def full_stop(text) -> str:
+    """`text` ending a sentence: a name ending in an initial ("Ada L.") keeps its one stop."""
+    text = str(text)
+    return text if text.endswith(".") else f"{text}."
+
+
+@register.filter
 def role_label(key) -> str:
     return _label("slot_roles", key)
 

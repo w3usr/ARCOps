@@ -151,7 +151,8 @@ def _credential_words(item) -> list[str]:
     how = item.get("established_by", "agreement")
     words = [f"by {ESTABLISHED.get(how, how)}"]
     if how == "agreement":
-        words.append(dict(EXPIRY).get(item.get("default_expiry", "one_year"), "").lower())
+        expiry = dict(EXPIRY).get(item.get("default_expiry", "one_year"), "")
+        words.append(expiry[:1].lower() + expiry[1:])  # mid-sentence; the months keep capitals
     return words
 
 

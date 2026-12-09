@@ -192,3 +192,35 @@ def test_a_new_agreement_offers_only_the_clubs_credentials(sysadmin):
     page = sysadmin.get("/ops/agreements/new/").content.decode()
     assert 'value="station_access"' in page
     assert 'value="key_fob"' not in page
+
+
+def test_an_agreement_without_text_says_so(sysadmin):
+    r = _post(sysadmin, "/ops/agreements/new/", credential="station_access", html="")
+    assert r.status_code == 200 and b"The agreement needs its text." in r.content
+
+
+def test_a_draft_saved_by_an_initial_ends_its_sentence_once(sysadmin):
+    """A short name with a last initial ends in a full stop ("A B."): the notice adds none."""
+    _post(sysadmin, "/ops/agreements/new/", credential="station_access", action="draft")
+    page = " ".join(sysadmin.get("/ops/agreements/field_day_waiver/").content.decode().split())
+    assert "by A B. Members see nothing" in page and "B.." not in page
+
+
+def test_a_member_reads_the_re_sign_date_as_the_app_writes_dates(sysadmin):
+    from apps.credentials.models import SignedAgreement
+    from apps.ops import when
+
+    later = timezone.now().date() + dt.timedelta(days=30)
+    _post(sysadmin, "/ops/agreements/new/", credential="station_access")
+    v1 = AgreementTemplate.objects.get(key="field_day_waiver")
+    _post(sysadmin, "/ops/agreements/field_day_waiver/", html="<p>Two.</p>", resign_by=later)
+    m = User.objects.create_user("m@example.org", "pw-Testing-123", groups=["member"])
+    m.category = "student"
+    m.save()
+    SignedAgreement.objects.create(
+        user=m, template=v1, credential=v1.credential, signer_name="M", state="approved"
+    )
+    c = Client()
+    c.force_login(m)
+    page = c.get("/credentials/agreements/").content.decode()
+    assert f"must be re-signed by {when.day(later)}." in page

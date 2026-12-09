@@ -44,7 +44,12 @@ class AgreementForm(NoColon, forms.Form):
         label="Who signs it",
         help_text="Members of the categories ticked are asked to sign it.",
     )
-    html = forms.CharField(widget=TinyMCE(attrs={"rows": 20}), label="Text")
+    html = forms.CharField(
+        widget=TinyMCE(attrs={"rows": 20}),
+        label="Text",
+        # An empty box fails the required check before clean_html runs: say it the same way.
+        error_messages={"required": "The agreement needs its text."},
+    )
     resign_by = forms.DateField(
         required=False,
         widget=forms.DateInput(attrs={"type": "date"}),
