@@ -12,7 +12,6 @@ from django.views.decorators.http import require_POST
 
 from apps.ops import when
 from apps.ops.audit import record
-from apps.ops.config import read_once
 from apps.ops.templatetags.labels import role_label
 
 from . import contest_fields
@@ -96,7 +95,6 @@ def _places(user, event, is_captain) -> list[dict]:
 
 
 @login_required
-@read_once
 def event_detail(request, pk):
     event = get_object_or_404(Event, pk=pk)
     if not _visible(request.user, event):

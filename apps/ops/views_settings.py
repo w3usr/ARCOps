@@ -564,6 +564,7 @@ def settings_page(request):
                 request, f"{n} setting{'' if n == 1 else 's'} changed." if n else "Nothing changed."
             )
             return redirect("settings_page")
+    edited_here = set(ClubSetting.objects.filter(source="interface").values_list("key", flat=True))
     groups = []
     for label, keys in GROUPS:
         rows = []
@@ -595,7 +596,7 @@ def settings_page(request):
                     "names": [i.get("label", i.get("key")) for i in v or [] if isinstance(i, dict)]
                     if kind == "page"
                     else None,
-                    "interface": ClubSetting.objects.filter(key=key, source="interface").exists(),
+                    "interface": key in edited_here,
                     "choices": _tick_choices(key) if kind == "ticks" else None,
                 }
             )

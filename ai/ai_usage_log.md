@@ -6275,3 +6275,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Code generation, test-first (three tests failed before: four settings queries in one call, a stale value after a save, 32 settings queries on the members list; and one query for a member without a license). A guard test that a license created after the member was read still counts passed before and after. Measured on the demo club, queries per page: home 50 to 23, members 52 to 13, events 40 to 18, an event 59 to 37, its participation 116 to 38, a member's schedule 35 to 13. tools/check.sh quick clear.
 - **Human Review Status**: Pending review
 - **Git Hash**: 7dd50b8
+
+## [2026-12-09 12:59 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: Two follow-ups from a code review of the settings-once change: the settings page asked once per setting whether it was edited there, and the event page's own read_once is redundant now that every request is one.
+- **Sections/Files Affected**: apps/ops/views_settings.py (the interface-edited keys read once); apps/events/views.py (event_detail's read_once and its import removed); apps/ops/tests/test_settings_once.py (one test).
+- **Nature of Contribution**: Code generation, test-first (the settings page made 51 settings queries; now at most 4). tools/check.sh: all clear but three accessibility tests in Firefox, not installed on this machine; Chromium and WebKit pass, and CI runs Firefox. The review's other findings were judged and left, with reasons given to SK: a license created on another instance of the member is not reachable from any caller today; no setting is saved inside a transaction; loading every setting row is the intended trade.
+- **Human Review Status**: Pending review
+- **Git Hash**: [pending]

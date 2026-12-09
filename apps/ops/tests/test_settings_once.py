@@ -60,3 +60,17 @@ def test_a_page_reads_the_club_settings_once():
     with CaptureQueriesContext(connection) as q:
         assert c.get("/members/").status_code == 200
     assert len(_settings_reads(q)) == 1, _settings_reads(q)
+
+
+def test_the_settings_page_does_not_ask_once_per_setting():
+    """Whether each setting was edited here was one query a setting, about fifty a page."""
+    sa = User.objects.create_user("sa@example.org", "pw-Testing-123", is_superuser=True)
+    c = Client()
+    c.force_login(sa)
+    s = c.session
+    s["acting_view"] = "sysadmin"
+    s.save()
+    c.get("/ops/settings/")
+    with CaptureQueriesContext(connection) as q:
+        assert c.get("/ops/settings/").status_code == 200
+    assert len(_settings_reads(q)) <= 4, len(_settings_reads(q))
