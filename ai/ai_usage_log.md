@@ -6291,3 +6291,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Code generation, test-first, one page at a time; each page test failed first (schedule 16 vs 31 queries at 5 and 20 sign-ups, member's events list 16 vs 31, participation 45 vs 120, officer's events list 26 vs 71). On the demo club, participation went from 38 to 21 queries and a member's schedule from 13 to 11. tools/check.sh: all clear but three accessibility tests in Firefox, not installed on this machine; CI runs Firefox.
 - **Human Review Status**: Pending review
 - **Git Hash**: 3cfba36
+
+## [2026-12-09 13:59 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: Message templates, which a sysadmin edits in the interface, could print anything reachable from a record in their context: a member's password hash, every address on file, the superuser flag. They now read only the fields a message shows.
+- **Sections/Files Affected**: apps/comms/services.py (SHOWN, the fields a template may read of a member, an event and a slot; render_message turns every record in its context, nested in lists, dicts and querysets too, into those fields; printed whole, a record still reads as it did); apps/comms/tests/test_messages.py (two tests).
+- **Nature of Contribution**: Code generation, test-first. The first test failed by printing a password hash, an email address, the member's addresses and the superuser flag from an edited template; the second by printing a dict where a template printed a member whole. The members, events and slots that reach templates were found by recording render_message's context across the test suite; the shipped templates read only fields now in SHOWN. tools/check.sh quick clear.
+- **Human Review Status**: Pending review
+- **Git Hash**: [pending]

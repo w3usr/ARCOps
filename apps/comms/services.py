@@ -270,6 +270,47 @@ def base_context() -> dict:
     }
 
 
+# What a template may read of a record: the fields a message shows. A sysadmin edits the
+# templates, so anything else (a password hash, an address, a flag) reads as empty.
+SHOWN = {
+    "accounts.user": (
+        "first_name",
+        "last_name",
+        "display_first",
+        "short_name",
+        "full_name",
+        "callsign",
+    ),
+    "events.event": ("title", "start", "end"),
+    "events.slot": ("start", "end"),
+}
+
+
+class _Shown(dict):
+    """A record's shown fields; printed whole, it reads as the record does."""
+
+    def __init__(self, fields: dict, text: str):
+        super().__init__(fields)
+        self.text = text
+
+    def __str__(self) -> str:
+        return self.text
+
+
+def _plain(value):
+    """`value` with every record in it replaced by the fields SHOWN of it."""
+    from django.db.models import Model, QuerySet
+
+    if isinstance(value, Model):
+        fields = SHOWN.get(value._meta.label_lower)
+        return _Shown({f: getattr(value, f) for f in fields}, str(value)) if fields else str(value)
+    if isinstance(value, dict):
+        return {k: _plain(v) for k, v in value.items()}
+    if isinstance(value, list | tuple | QuerySet):
+        return [_plain(v) for v in value]
+    return value
+
+
 def get_template(key: str) -> MessageTemplate:
     """The row if it exists, else an unsaved instance carrying the shipped default."""
     row = MessageTemplate.objects.filter(key=key).first()
@@ -285,7 +326,7 @@ def render_message(key: str, context: dict | None = None) -> tuple[str, str]:
     """(subject, body_html) for a template key. Bodies are sanitised on save; the render here
     trusts them, so the output is safe to mark as HTML."""
     tpl = get_template(key)
-    data = {**base_context(), **(context or {})}
+    data = _plain({**base_context(), **(context or {})})
     # The subject is plain text (a mail header, a push title); every page escapes it on display.
     subject = (
         Template(tpl.subject).render(Context(data, autoescape=False)).strip().replace("\n", " ")

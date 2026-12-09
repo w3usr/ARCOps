@@ -486,3 +486,37 @@ def test_a_comma_in_the_sending_name_is_quoted_in_the_from_header():
     )
     compose(_user(), "cancellation", "Cancelled", "<p>Sorry</p>")
     assert mail.outbox[0].from_email == '"Test Radio Club, N0CLB" <ops@example.org>'
+
+
+def test_a_template_reads_only_what_a_message_shows_about_a_member():
+    """A sysadmin edits the templates in the interface; a template that asks for a member's
+    password hash, address or anything else not shown in a message gets nothing."""
+    u = _user()
+    u.callsign = "K1MO"
+    u.save()
+    MessageTemplate.objects.update_or_create(
+        key="account.admitted",
+        defaults={
+            "subject": "{{ user.display_first }}",
+            "body_html": (
+                "<p>[{{ user.password }}][{{ user.email }}][{{ user.addresses.all }}]"
+                "[{{ user.is_superuser }}][{{ user.full_name }}][{{ user.callsign }}]</p>"
+            ),
+        },
+    )
+    subject, body = render_message("account.admitted", {"user": u})
+    assert subject == "Mo"
+    assert body == "<p>[][][][][Mo Member][K1MO]</p>"
+
+
+def test_a_member_printed_whole_in_a_template_reads_as_their_name():
+    u = _user()
+    u.callsign = "K1MO"
+    u.save()
+    MessageTemplate.objects.update_or_create(
+        key="account.admitted", defaults={"subject": "{{ user }}", "body_html": "<p>{{ user }}</p>"}
+    )
+    assert render_message("account.admitted", {"user": u}) == (
+        "Mo Member (K1MO)",
+        "<p>Mo Member (K1MO)</p>",
+    )
