@@ -52,9 +52,11 @@ def seats_open(slot: Slot, role: str, user=None) -> bool:
 
 def take_seat[T](slot: Slot, role: str, make: Callable[[], T], user=None) -> T | None:
     """`make()` if a seat in `role` is open, else None, the check and the write in one transaction.
-    Every path that fills a seat goes through here: under the IMMEDIATE transaction mode the write
-    lock is taken before the count, so two requests for the last seat cannot both pass it."""
+    Every path that fills a seat goes through here, so two requests for the last seat cannot both
+    pass the count: SQLite's IMMEDIATE mode takes the write lock first, and on Postgres the slot's
+    row lock does (SQLite ignores `select_for_update`)."""
     with transaction.atomic():
+        Slot.objects.select_for_update().get(pk=slot.pk)
         return make() if seats_open(slot, role, user) else None
 
 

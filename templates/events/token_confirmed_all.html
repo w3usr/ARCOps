@@ -1,13 +1,17 @@
 {% extends "base.html" %}
 {% load times labels %}
-{% block title %}Confirmed · {{ club.short_name }} · {{ product.name }}{% endblock %}
+{% block title %}{% if ask %}Confirm{% else %}Confirmed{% endif %} · {{ club.short_name }} · {{ product.name }}{% endblock %}
 {% block content %}
   {% with first=signups.0 %}
-    <h1>{% if already %}Already confirmed{% else %}Confirmed, thank you{% endif %}</h1>
+    <h1>{% if ask %}Confirm you will be there{% elif already %}Already confirmed{% else %}Confirmed, thank you{% endif %}</h1>
     <p>{{ first.user.display_first }}, you are down for {{ signups|length }} slot{{ signups|length|pluralize }} in {{ first.slot.event.title }}:</p>
     <ul class="list">{% for su in signups %}<li><span class="when">{% when su.slot.start su.slot.end su.slot.event %}</span><br><strong>{{ su.role|role_label }}</strong>, {{ su.slot.position }}</li>{% endfor %}</ul>
-    {% if left_out %}<p class="msg warning"><span class="lvl">Careful:</span> {{ left_out }} slot{{ left_out|pluralize }} from the reminder changed or ended since it was sent, so {{ left_out|pluralize:"it was,they were" }} not confirmed. Open My {{ product.sked }} to see {{ left_out|pluralize:"it,them" }}.</p>{% endif %}
+    {% if left_out %}<p class="msg warning"><span class="lvl">Careful:</span> {{ left_out }} slot{{ left_out|pluralize }} from the reminder changed or ended since it was sent, so {% if ask %}{{ left_out|pluralize:"it is,they are" }} left out{% else %}{{ left_out|pluralize:"it was,they were" }} not confirmed{% endif %}. Open My {{ product.sked }} to see {{ left_out|pluralize:"it,them" }}.</p>{% endif %}
     {% if already %}<p class="muted">This link was already used; nothing changed.</p>{% endif %}
-    <div class="actions"><a class="button" href="{% url 'my_schedule' %}">Open My {{ product.sked }}</a></div>
+    {% if ask %}
+      <form method="post" autocomplete="off">{% csrf_token %}<c-button type="submit">Confirm</c-button></form>
+    {% else %}
+      <div class="actions"><a class="button" href="{% url 'my_schedule' %}">Open My {{ product.sked }}</a></div>
+    {% endif %}
   {% endwith %}
 {% endblock %}

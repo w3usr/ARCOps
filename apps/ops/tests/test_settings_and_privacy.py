@@ -67,6 +67,22 @@ def test_settings_page_edits_are_stored_and_audited():
     assert c2.get("/ops/settings/").status_code == 404
 
 
+def test_a_refused_save_shows_every_box_that_was_ticked():
+    """A refused save showed only the last ticked box as ticked, so correcting the error and saving
+    again dropped the others: an untouched rule lost its amateur license (FR-89)."""
+    from django.contrib.auth.models import Group
+
+    Group.objects.get_or_create(name="member")
+    c, _ = _as("sysadmin")
+    key = "security.two_factor_required_groups"
+    body = c.post(
+        "/ops/settings/", {key: ["", "member", "sysadmin"], "trusted_email_domains": "not a domain"}
+    ).content.decode()
+    assert "Nothing was saved" in body
+    ticked = set(re.findall(rf'name="{key}" value="([^"]+)" checked', body))
+    assert ticked == {"member", "sysadmin"}
+
+
 def test_a_refused_time_zone_is_not_called_the_saved_value():
     """A typed zone that is refused was also described as "the saved value", though nothing was
     saved."""

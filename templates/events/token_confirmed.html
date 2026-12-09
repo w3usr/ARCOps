@@ -1,10 +1,14 @@
 {% extends "base.html" %}
 {% load times labels %}
-{% block title %}Confirmed · {{ club.short_name }} · {{ product.name }}{% endblock %}
+{% block title %}{% if ask %}Confirm{% else %}Confirmed{% endif %} · {{ club.short_name }} · {{ product.name }}{% endblock %}
 {% block content %}
-  <h1>{% if kept %}Nothing changed{% elif already %}Already confirmed{% else %}Confirmed, thank you{% endif %}</h1>
+  <h1>{% if ask %}Confirm you will be there{% elif kept %}Nothing changed{% elif already %}Already confirmed{% else %}Confirmed, thank you{% endif %}</h1>
   <p>{{ signup.user.display_first }}, you are {% if kept %}still {% endif %}down as <strong>{{ signup.role|role_label }}</strong> for {{ signup.slot.event.title }}, {{ signup.slot.position }}.</p>
   <p class="when">{% when signup.slot.start signup.slot.end signup.slot.event %}</p>
   {% if already %}<p class="muted">This link was already used; nothing changed.</p>{% endif %}
-  <div class="actions"><a class="button" href="{% url 'my_schedule' %}">Open My {{ product.sked }}</a></div>
+  {% if ask %}
+    <form method="post" autocomplete="off">{% csrf_token %}<c-button type="submit">Confirm</c-button></form>
+  {% else %}
+    <div class="actions"><a class="button" href="{% url 'my_schedule' %}">Open My {{ product.sked }}</a></div>
+  {% endif %}
 {% endblock %}

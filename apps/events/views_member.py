@@ -8,7 +8,6 @@ from datetime import timedelta
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.core import signing
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -26,9 +25,6 @@ from .services.roster import UTC, display_zone
 from .services.slots import health
 from .services.viability import evaluate
 from .views_rules import captained_event
-
-FEED_SALT = "ical-feed"
-
 
 # --------------------------------------------------------------- role change (FR-111) ---
 
@@ -265,16 +261,8 @@ def _ics_fold(line: str) -> str:
 
 
 def ical_feed(request, token):
-    """A per-member signed URL; works without signing in so a phone calendar can subscribe."""
-    user = User.objects.filter(calendar_key=token, is_active=True).first()
-    if user is None:
-        # The addresses handed out before the key existed were signed strings; they keep working,
-        # so a calendar somebody subscribed last week does not quietly stop.
-        try:
-            data = signing.loads(token, salt=FEED_SALT)
-        except signing.BadSignature as exc:
-            raise Http404 from exc
-        user = get_object_or_404(User, pk=data.get("u"), is_active=True)
+    """A per-member secret URL; works without signing in so a phone calendar can subscribe."""
+    user = get_object_or_404(User, calendar_key=token, is_active=True)
     club = setting("club.short_name", "Club")
     lines = [
         "BEGIN:VCALENDAR",

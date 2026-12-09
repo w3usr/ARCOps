@@ -6355,3 +6355,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Code generation, test first (the test failed before the command existed). SK chose a command that works on any server over a page shown on the development server only.
 - **Human Review Status**: Pending review
 - **Git Hash**: 5cdfbbb
+
+## [2026-12-09 17:43 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: Three audit findings: the reminder's confirm link no longer confirms just by being opened (addendum A59); September calendar addresses stop working (A58); seat and join-link caps lock their row so they hold on Postgres. Plus a Settings bug: a refused save re-ticked only the last tick box.
+- **Sections/Files Affected**: apps/events/views.py (confirm_by_token, confirm_all_by_token: GET shows a Confirm page, POST confirms); templates/events/token_confirmed.html, token_confirmed_all.html (the asking page); apps/events/views_member.py (ical_feed: the signed-address fallback and FEED_SALT removed); apps/events/services/waitlist.py (take_seat locks the slot row); apps/accounts/entry.py (join_through_link locks the link row); apps/ops/views_settings.py (a refused save keeps every ticked box); docs/REQUIREMENTS.md (functional addendum A58, A59); apps/events/tests/test_notify.py, test_roster.py, apps/ops/tests/test_settings_and_privacy.py.
+- **Nature of Contribution**: Code generation, test first: each test failed before its fix. The row locks have no test, since SQLite ignores `select_for_update`; Postgres was not available to check them against. Addendum entries drafted at SK's direction.
+- **Human Review Status**: Pending review
+- **Git Hash**: [filled in after committing]

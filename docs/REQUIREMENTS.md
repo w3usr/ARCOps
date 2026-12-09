@@ -3687,7 +3687,33 @@ template are unchanged.
 **Decided** by SK on 2026-12-09, choosing to apply the rule where every message is rendered
 rather than at each place a message is sent. *Record:* this addendum.
 
+### A58. FR-59: a calendar address from before the key stops working
+
+**Original (FR-59).** "Addresses handed out before the key existed are still accepted, so no
+subscription made earlier quietly stops." Those addresses were signed strings with no expiry, and
+replacing the key did not touch them: a member who pressed **Replace** after sharing one by
+accident was told the old address stops, and it went on serving their slots.
+
+**Decision.** Only the key on the account opens a calendar feed. An address from before the key
+existed (September 2026) no longer works; anyone still subscribed to one subscribes again once,
+from My schedule.
+
+**Decided** by SK on 2026-12-09. *Record:* this addendum.
+
+### A59. FR-72: the confirm link opens a page; the button on it confirms
+
+**Original (FR-72).** "… a one-click **confirm** link that works without signing in …". Opening
+the link was the confirmation. A mail filter that opens the links in a message to check them
+confirmed the slot before the member had read it, and captains saw a confirmation nobody made.
+
+**Decision.** The confirm link, and the day's confirm-all link (A49), open a page naming the slots
+with one **Confirm** button; pressing it confirms. Opening the link changes nothing. It still works
+without signing in, and is still two steps at most, as **cannot make it** and unsubscribing
+already are.
+
+**Decided** by SK on 2026-12-09. *Record:* this addendum.
+
 <sub>Addendum drafted by Claude (Anthropic), `claude-opus-5-5`, at SK's direction on 2026-10-19
-(A1 to A4), 2026-10-22 (A5 to A8), 2026-10-26 (A9, A10), 2026-10-27 (A11), 2026-10-30 (A12), 2026-10-31 (A13, A12's amendment), 2026-11-03 (A14), 2026-11-05 (A15), 2026-11-06 (A16) and 2026-11-10 (A17, A18), and with `claude-fable-5-2` on 2026-11-11 (A19 to A23), and with `claude-opus-5-5` on 2026-11-12 (A24 to A27), 2026-11-16 (A28 to A35) and 2026-11-17 (A36, A37), 2026-11-18 (A38), 2026-11-19 (A39), 2026-11-23 (A40 to A42) 2026-11-24 (A43 to A45), 2026-11-25 (A46), 2026-11-26 (A47, A48), 2026-11-27 (A49), 2026-11-30 (A50, A51), 2026-12-08 (A52 to A56) and 2026-12-09 (A57), from the dated decision records named
+(A1 to A4), 2026-10-22 (A5 to A8), 2026-10-26 (A9, A10), 2026-10-27 (A11), 2026-10-30 (A12), 2026-10-31 (A13, A12's amendment), 2026-11-03 (A14), 2026-11-05 (A15), 2026-11-06 (A16) and 2026-11-10 (A17, A18), and with `claude-fable-5-2` on 2026-11-11 (A19 to A23), and with `claude-opus-5-5` on 2026-11-12 (A24 to A27), 2026-11-16 (A28 to A35) and 2026-11-17 (A36, A37), 2026-11-18 (A38), 2026-11-19 (A39), 2026-11-23 (A40 to A42) 2026-11-24 (A43 to A45), 2026-11-25 (A46), 2026-11-26 (A47, A48), 2026-11-27 (A49), 2026-11-30 (A50, A51), 2026-12-08 (A52 to A56) and 2026-12-09 (A57 to A59), from the dated decision records named
 in each entry; the requirements above are unchanged.
 <br>Co-Authored-By: Claude Opus 5.5 &lt;noreply@anthropic.com&gt;</sub>

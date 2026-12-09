@@ -491,7 +491,8 @@ def settings_page(request):
                 if key not in request.POST or kind == "rich":  # rich text: the RICH pass below
                     continue
                 raw = request.POST.get(key, "")
-                typed[key] = raw
+                # Every box ticked, for a page shown again after a refusal; .get() is the last one only.
+                typed[key] = [k for k in request.POST.getlist(key) if k] if kind == "ticks" else raw
                 old = current.get(key)
                 if kind == "tz":
                     if raw not in zone_names():

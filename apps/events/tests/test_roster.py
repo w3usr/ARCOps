@@ -484,7 +484,7 @@ def test_the_calendar_address_is_the_same_every_time_you_look():
     from django.test import Client
 
     from apps.accounts.models import User
-    from apps.events.views_member import FEED_SALT, feed_token
+    from apps.events.views_member import feed_token
 
     member = User.objects.create_user(
         "sked@example.org", "pw-Testing-123", groups=["member"], first_name="Sam", last_name="Key"
@@ -500,9 +500,10 @@ def test_the_calendar_address_is_the_same_every_time_you_look():
     assert Client().get(f"/events/feed/{key}.ics").status_code == 200
     assert Client().get("/events/feed/not-a-key.ics").status_code == 404
 
-    # an address handed out before the key existed keeps working
-    old = signing.dumps({"u": member.pk}, salt=FEED_SALT)
-    assert Client().get(f"/events/feed/{old}.ics").status_code == 200
+    # A signed address from before the key existed has no expiry and no way to be replaced, so
+    # it stops working: Replace calendar address promises the old one stops.
+    old = signing.dumps({"u": member.pk}, salt="ical-feed")
+    assert Client().get(f"/events/feed/{old}.ics").status_code == 404
 
 
 @pytest.mark.django_db

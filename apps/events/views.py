@@ -233,14 +233,17 @@ def cancel_signup(request, signup_id):
 
 
 def confirm_by_token(request, token):
-    """FR-72, FR-100: the one-click confirm link in a reminder works without signing in. A used
-    or expired token shows a clear message and a route to sign in."""
+    """FR-72, FR-100: the confirm link in a reminder works without signing in. A used or expired
+    token shows a clear message and a route to sign in. Addendum A59: the link opens a page whose
+    button confirms, so a mail filter that opens links to check them confirms nothing."""
     from .services.notify import signup_from_token
 
     su = signup_from_token(token)
     if su is None:
         return render(request, "events/token_invalid.html", status=410)
     already = su.confirmed_at is not None
+    if not already and request.method != "POST":
+        return render(request, "events/token_confirmed.html", {"signup": su, "ask": True})
     if not already:
         su.confirmed_at = timezone.now()
         su.save(update_fields=["confirmed_at"])
@@ -249,8 +252,9 @@ def confirm_by_token(request, token):
 
 
 def confirm_all_by_token(request, token):
-    """Functional addendum A49: a day's reminder confirms all its slots with one link. A slot
-    moved since the reminder was sent is left out, and the page says so."""
+    """Functional addendum A49: a day's reminder confirms all its slots with one link, by the
+    button on the page it opens (A59). A slot moved since the reminder was sent is left out, and
+    the page says so."""
     from .services.notify import signups_from_all_token
 
     found = signups_from_all_token(token)
@@ -258,16 +262,15 @@ def confirm_all_by_token(request, token):
         return render(request, "events/token_invalid.html", status=410)
     signups, left_out = found
     already = all(su.confirmed_at for su in signups)
+    context = {"signups": signups, "left_out": left_out, "already": already}
+    if not already and request.method != "POST":  # A59, as the single confirm link
+        return render(request, "events/token_confirmed_all.html", {**context, "ask": True})
     for su in signups:
         if su.confirmed_at is None:
             su.confirmed_at = timezone.now()
             su.save(update_fields=["confirmed_at"])
             record(su.user, "signup.confirmed", su, after={"via": "token"})
-    return render(
-        request,
-        "events/token_confirmed_all.html",
-        {"signups": signups, "left_out": left_out, "already": already},
-    )
+    return render(request, "events/token_confirmed_all.html", context)
 
 
 def cannot_by_token(request, token):

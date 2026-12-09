@@ -123,6 +123,9 @@ def join_through_link(
     now = timezone.now()
     is_class = link.kind == EntryLink.Kind.CLASS
     with transaction.atomic():
+        # The link's row lock makes a second join at the same moment wait and then count this one,
+        # so a cap holds on Postgres too (SQLite's IMMEDIATE mode does it there).
+        link = EntryLink.objects.select_for_update().get(pk=link.pk)
         if link.why_closed() or User.objects.by_address(email).exists():
             return None
         user = User.objects.create_user(

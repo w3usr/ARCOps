@@ -97,7 +97,14 @@ def test_reminder_goes_once_inside_the_window_with_the_right_content_and_a_worki
     link = re.search(r'href="([^"]*?/events/confirm/[^"]+)"', body).group(1)
     path = link[link.index("/events/") :]
     c = Client()  # signed out
+    # Addendum A59: opening the link, as a mail filter checking it does, confirms nothing.
     r = c.get(path)
+    assert (
+        r.status_code == 200 and b'<form method="post"' in r.content and b">Confirm<" in r.content
+    )
+    su.refresh_from_db()
+    assert su.confirmed_at is None
+    r = c.post(path)
     assert r.status_code == 200 and b"Confirmed, thank you" in r.content
     su.refresh_from_db()
     assert su.confirmed_at is not None
@@ -467,7 +474,12 @@ def test_a_days_slots_come_in_one_reminder_and_the_next_day_in_another():
     slots[2].end += timedelta(minutes=30)
     slots[2].save()
     link = re.search(r'href="[^"]*(/events/confirm-all/[^"]+)"', m.body_html).group(1)
-    r = Client().get(link)
+    r = Client().get(link)  # opening it confirms nothing (A59)
+    assert (
+        r.status_code == 200 and b'<form method="post"' in r.content and b">Confirm<" in r.content
+    )
+    assert not SignUp.objects.filter(confirmed_at__isnull=False).exists()
+    r = Client().post(link)
     assert r.status_code == 200 and b"Confirmed, thank you" in r.content
     assert b"1 slot from the reminder changed" in r.content
     confirmed = SignUp.objects.filter(confirmed_at__isnull=False).values_list("slot", flat=True)
@@ -508,7 +520,7 @@ def test_cannot_make_one_then_confirm_the_rest():
     assert c.post(cannot[1]).status_code in (200, 302)
     assert not SignUp.objects.filter(slot=slots[1]).exists()
     link = re.search(r'href="[^"]*(/events/confirm-all/[^"]+)"', body).group(1)
-    r = c.get(link)
+    r = c.post(link)
     assert b"down for 2 slots" in r.content and b"changed or ended" not in r.content
     assert SignUp.objects.filter(confirmed_at__isnull=False).count() == 2
 
@@ -542,7 +554,7 @@ def test_a_minors_day_reminder_reaches_every_guardian_and_names_the_minor():
     sent_to = {a for msg in mail.outbox for a in msg.to}
     assert {"mum@example.org", "dad@example.org"} <= sent_to
     link = re.search(r'href="[^"]*(/events/confirm-all/[^"]+)"', m.body_html).group(1)
-    assert b"down for 2 slots" in Client().get(link).content
+    assert b"down for 2 slots" in Client().post(link).content
     assert SignUp.objects.filter(user=kid, confirmed_at__isnull=False).count() == 2
 
 
