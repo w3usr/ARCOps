@@ -6322,4 +6322,4 @@ carries the actual running model ID.
 - **Sections/Files Affected**: apps/events/views_member.py (_ics_escape turns a Windows or lone carriage return into a line break before escaping); templates: 26 forms that post a checkbox, radio or select now carry autocomplete="off" (acting view, member edit, announcements, agreements, approvals, the slot's forms, responsible adults, bulk seats, event detail, my schedule, publish, rules, permission levels), among them the "I understand this cannot be undone" boxes on deleting and cancelling an event; tests in apps/events/tests/test_roster.py and apps/ops/tests/test_forms_keep_no_stale_state.py (new, a guard over every template, so a new form of the kind must carry it too).
 - **Nature of Contribution**: Code generation, test-first; both tests failed first (a raw CR in the feed; the guard listed the 26 forms). The attribute was added by a script to exactly the forms the guard listed, right after method="post". tools/check.sh: all clear but three accessibility tests in Firefox, not installed on this machine; CI runs Firefox.
 - **Human Review Status**: Pending review
-- **Git Hash**: [pending]
+- **Git Hash**: 53fb561
