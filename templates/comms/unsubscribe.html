@@ -6,5 +6,5 @@
     whoever opens it should not be told whose account it belongs to.{% endcomment %}
   {% elif state == "done" %}<h1>Unsubscribed</h1><p>These no longer reach this address by email: <em>{{ what }}</em>. Notices about your own slots and your account still do, other kinds of club mail are unaffected, and every message stays under Messages when you sign in. Turn them back on any time under Notifications on your profile.</p>
   {% else %}<h1>Stop these emails?</h1><p>This turns off one kind of email for the account this message was sent to: <em>{{ what }}</em>. Notices about your own slots and your account are unaffected, and so is every other kind of club mail.</p>
-    <form method="post" action="{% url 'unsubscribe' token %}"><button type="submit">Unsubscribe</button> <a class="button secondary" href="/">Keep them</a></form>{% endif %}
+    <form method="post" autocomplete="off" action="{% url 'unsubscribe' token %}"><button type="submit">Unsubscribe</button> <a class="button secondary" href="/">Keep them</a></form>{% endif %}
 {% endblock %}

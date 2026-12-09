@@ -18,7 +18,7 @@ from apps.ops.forms import NoColon
 from .addresses import AddressInUse
 from .callsign_first import CallsignFirst, names_block
 from .consent import PrivacyConsentMixin, consent_field
-from .forms import check_passwords, password_field
+from .forms import OwnDetails, check_passwords, password_field
 from .models import Address, Invitation, User, validate_callsign
 from .services import (
     InvitationUsed,
@@ -229,7 +229,7 @@ def _invitations_page(request, form, created):
     )
 
 
-class AcceptForm(CallsignFirst, PrivacyConsentMixin, forms.Form):
+class AcceptForm(OwnDetails, CallsignFirst, PrivacyConsentMixin, forms.Form):
     callsign = forms.CharField(
         max_length=12,
         required=False,
@@ -251,9 +251,18 @@ class AcceptForm(CallsignFirst, PrivacyConsentMixin, forms.Form):
         return data
 
 
-class GuardianAcceptForm(CallsignFirst, PrivacyConsentMixin, forms.Form):
+class GuardianAcceptForm(OwnDetails, CallsignFirst, PrivacyConsentMixin, forms.Form):
     """§2.4: the guardian completes a minor's application. The guardian's own details are asked
     only when no account holds their address."""
+
+    # Only the guardian's own: the member's name and first password are someone else's.
+    own_details = {
+        "guardian_first_name": "given-name",
+        "guardian_last_name": "family-name",
+        "guardian_phone": "tel",
+        "guardian_password1": "new-password",
+        "guardian_password2": "new-password",
+    }
 
     guardian_first_name = forms.CharField(max_length=80, label="Your first name")
     guardian_last_name = forms.CharField(max_length=80, label="Your last name")

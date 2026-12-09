@@ -40,7 +40,7 @@ def test_each_form_is_a_page_and_a_dialog(officer):
         url = f"{base}/{path}/"
         page = c.get(url).content.decode()
         assert f'<h1 id="dialog-title">{heading}</h1>' in page and 'class="crumbs"' in page, url
-        assert f'<form method="post" action="{url}" class="stack">' in page, (
+        assert f'<form method="post" autocomplete="off" action="{url}" class="stack">' in page, (
             url
         )  # no htmx on the page
         assert f'href="{base}/manage/{tab}/">Manage</a>' in page, url

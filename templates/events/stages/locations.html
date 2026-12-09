@@ -38,7 +38,7 @@ its header, each location a group with Add position, each position a row with it
     {% elif keeps_a_position %}A published event keeps at least one position. Add another first.
 {% else %}{% if pos.live_slots %}Its {{ pos.live_slots }} slot{{ pos.live_slots|pluralize }} go{{ pos.live_slots|pluralize:"es," }} with it.{% else %}It has no slots, so nothing else changes.{% endif %}{% if l.positions.all|length == 1 %} It is the only position at {{ l.name }}, so the location goes with it.{% endif %}{% endif %}</p>
   {% if pos.people or keeps_a_position %}<div class="confirm-actions"><button type="button" class="secondary" commandfor="pos-rm-{{ pos.pk }}" command="close">Keep the position</button></div>
-{% else %}<form method="post" action="{% url 'position_delete' event.pk pos.pk %}" {% include "events/stages/_in_place.html" %} class="confirm-actions">{% csrf_token %}<button type="button" class="secondary" commandfor="pos-rm-{{ pos.pk }}" command="close">Keep the position</button> <button type="submit" class="danger">Remove the position</button></form>{% endif %}
+{% else %}<form method="post" autocomplete="off" action="{% url 'position_delete' event.pk pos.pk %}" {% include "events/stages/_in_place.html" %} class="confirm-actions">{% csrf_token %}<button type="button" class="secondary" commandfor="pos-rm-{{ pos.pk }}" command="close">Keep the position</button> <button type="submit" class="danger">Remove the position</button></form>{% endif %}
 </dialog>
 </li>
 {% endfor %}

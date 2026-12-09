@@ -104,6 +104,10 @@ class AccountForm(NoColon, forms.ModelForm):
             if name not in allowed:
                 self.fields.pop(name)
         self.actor = actor
+        if actor == self.instance:  # an officer typing a member's details is not offered their own
+            from .forms import name_own_details
+
+            name_own_details(self)
         # Boxes as wide as what they hold (forms.css): a callsign, a phone number, a year.
         for name, size in (("callsign", 10), ("cell_phone", 16), ("graduation_year", 4)):
             if name in self.fields:

@@ -12,7 +12,7 @@
         <p>What a member needs on the day: where, how to get in, what to bring.</p>
       </div>
     </header>
-    <form method="post" class="stack">
+    <form method="post" autocomplete="off" class="stack">
       {% csrf_token %}
       <div class="panel-body stack">
         {% if form.errors %}<p class="msg error" role="alert"><span class="lvl">Problem:</span> Nothing was saved; correct the fields marked below.</p>{% endif %}

@@ -3,7 +3,7 @@
 {% block head_title %}Sign in{% endblock %}
 {% block body %}
   <h1>Sign in</h1>
-  <form method="post" action="{% url 'account_login' %}" class="stack">
+  <form method="post" autocomplete="off" action="{% url 'account_login' %}" class="stack">
     {% csrf_token %}
     {{ form.non_field_errors }}
     <div class="field">

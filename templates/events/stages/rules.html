@@ -69,6 +69,6 @@
       </div>
     </header>
     {% if openings %}<ul class="rows list">{% for o in openings %}<li><span class="grow"><strong>{{ o.role|role_label }}</strong> opens {{ o.opens_at|utc_time_short }} to {% if o.categories %}{% for c in o.categories %}{{ c|category_label }}{% if not forloop.last %}, {% endif %}{% endfor %}{% else %}everyone{% endif %}{% if o.announce %}, announced{% if o.announced_at %} ({{ o.announced_at|utc_time_short }}){% else %} when it opens{% endif %}{% endif %}</span>
-    <form method="post" action="{% url 'opening_delete' event.pk o.pk %}" {% include "events/stages/_in_place.html" %} class="inline">{% csrf_token %}<c-button type="submit" variant="ghost-danger" size="small" icon="trash">Remove</c-button></form></li>{% endfor %}</ul>{% endif %}
+    <form method="post" autocomplete="off" action="{% url 'opening_delete' event.pk o.pk %}" {% include "events/stages/_in_place.html" %} class="inline">{% csrf_token %}<c-button type="submit" variant="ghost-danger" size="small" icon="trash">Remove</c-button></form></li>{% endfor %}</ul>{% endif %}
 </section>
 {% endblock %}

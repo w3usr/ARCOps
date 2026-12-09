@@ -6323,3 +6323,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Code generation, test-first; both tests failed first (a raw CR in the feed; the guard listed the 26 forms). The attribute was added by a script to exactly the forms the guard listed, right after method="post". tools/check.sh: all clear but three accessibility tests in Firefox, not installed on this machine; CI runs Firefox.
 - **Human Review Status**: Pending review
 - **Git Hash**: 53fb561
+
+## [2026-12-09 15:09 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: A review found the previous commit's form guard blind: it read checkboxes and selects from template markup, but many forms draw their fields through Django or <c-field>, so about twenty forms kept the stale-restore bug. Every form that posts now refuses restored values, and the fields where people type their own details say what they are, so autofill keeps working there.
+- **Sections/Files Affected**: 46 templates (autocomplete="off" on all 111 forms that post, added by a script right after method="post"); apps/accounts/forms.py (OWN_DETAILS, name_own_details, the OwnDetails mixin); apps/accounts/views_entry.py and apps/accounts/views.py (joining, accepting an invitation and a guardian accepting one name the typist's own fields; a guardian's own only, never the minor's name or first password); apps/accounts/account.py (the account form names them only on the member's own account); tests: apps/accounts/tests/test_autofill.py (new), apps/ops/tests/test_forms_keep_no_stale_state.py (now every form that posts), apps/events/tests/test_manage_dialogs.py (the form tag it compares), apps/ops/tests/test_settings_and_privacy.py (the Settings-only test removed, as the guard covers it).
+- **Nature of Contribution**: Code generation, test-first; the four autofill tests and the widened guard (111 forms) failed first. SK chose naming the fields over exempting the forms; the field names follow WCAG 1.3.5's input purposes. The review's own claim that the app's sign-up fields already named their purpose was wrong and was corrected before the change. All 900 application tests pass; tools/check.sh: all clear but three accessibility tests in Firefox, not installed on this machine; CI runs Firefox.
+- **Human Review Status**: Pending review
+- **Git Hash**: [pending]

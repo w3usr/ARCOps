@@ -5,7 +5,7 @@ told, then offers the safe choice first.
   <c-button variant="ghost-danger" size="small" icon="close" commandfor="dec-5" command="show-modal">Decline</c-button>
   <c-confirm id="dec-5" heading="Decline Example One's agreement?">
     <p>They are told, with your reason.</p>
-    <form method="post" action="…" class="stack">{% csrf_token %}
+    <form method="post" autocomplete="off" action="…" class="stack">{% csrf_token %}
       …
       <c-confirm.actions dialog="dec-5" keep="Go back">
         <c-button type="submit" variant="danger" name="decision" value="decline">Decline and tell them</c-button>

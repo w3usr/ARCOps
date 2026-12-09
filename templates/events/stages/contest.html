@@ -8,7 +8,7 @@
         <p>The fields the WA7BNM Contest Calendar publishes, entered by hand until the calendar import is authorized.</p>
       </div>
     </header>
-    <form method="post" action="{% url 'contest_save' event.pk %}" {% include "events/stages/_in_place.html" %} class="stack">
+    <form method="post" autocomplete="off" action="{% url 'contest_save' event.pk %}" {% include "events/stages/_in_place.html" %} class="stack">
       {% csrf_token %}
       <div class="panel-body stack">
         <div class="field">

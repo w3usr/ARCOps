@@ -17,10 +17,10 @@ heading, and the event's link after the action, so that inside its window Check 
         <p><strong>{% if s.slot.start <= now %}On now{% else %}In {{ s.slot.start|timeuntil:now }}{% endif %}</strong>: {{ s.slot.position.name }} at {{ s.slot.position.location.name }}, as {{ s.role|role_label }}{% if s.checked_in_at %} <span class="tag ok">checked in</span>{% elif s.confirmed_at %} <span class="tag">confirmed</span>{% endif %}</p>
       {% if minor_readonly %}<p class="muted">Your guardian or a captain confirms and checks you in.</p>
     {% elif next_action == "check_in" and s.user.under_18 %}<p><a href="{% url 'my_schedule' %}">Check in on My schedule</a>, naming who is with you.</p>
-    {% elif next_action == "check_in" %}<form method="post" action="{% url 'check_in' s.pk %}">{% csrf_token %}<button class="big" type="submit">{{ s|checkin_label }}</button></form>
+    {% elif next_action == "check_in" %}<form method="post" autocomplete="off" action="{% url 'check_in' s.pk %}">{% csrf_token %}<button class="big" type="submit">{{ s|checkin_label }}</button></form>
     {% endif %}
     {# Confirming and opening the roster on one row, so a phone does not stagger them. #}
-    <div class="actions">{% if not minor_readonly and next_action == "confirm" %}<form method="post" action="{% url 'confirm_signup' s.pk %}">{% csrf_token %}<button type="submit">Confirm you will be there</button></form>{% endif %}<a class="button secondary" href="{% url 'event_detail' s.slot.event.pk %}">{% icon 'table' %}Open the roster</a></div>
+    <div class="actions">{% if not minor_readonly and next_action == "confirm" %}<form method="post" autocomplete="off" action="{% url 'confirm_signup' s.pk %}">{% csrf_token %}<button type="submit">Confirm you will be there</button></form>{% endif %}<a class="button secondary" href="{% url 'event_detail' s.slot.event.pk %}">{% icon 'table' %}Open the roster</a></div>
     </section>
   {% endwith %}
 {% elif invite %}
@@ -61,14 +61,14 @@ recites every notice is longer than the page it sits on, and the reader still ha
 {% if my_wards %}
   <section class="section" aria-labelledby="wd">
     <h2 id="wd">Members you act for</h2>
-    <ul class="list">{% for w in my_wards %}<li>{{ w.full_name }} <form method="post" action="{% url 'act_start' w.pk %}" class="inline">{% csrf_token %}<button type="submit" class="secondary">Act for {{ w.display_first }}</button></form></li>{% endfor %}</ul>
+    <ul class="list">{% for w in my_wards %}<li>{{ w.full_name }} <form method="post" autocomplete="off" action="{% url 'act_start' w.pk %}" class="inline">{% csrf_token %}<button type="submit" class="secondary">Act for {{ w.display_first }}</button></form></li>{% endfor %}</ul>
   </section>
 {% endif %}
 {% if checkin_ready %}
   <section class="card" aria-labelledby="ci">
     <h2 id="ci">You can also check in now</h2>
     {% for s in checkin_ready %}
-      <form method="post" action="{% url 'check_in' s.pk %}">
+      <form method="post" autocomplete="off" action="{% url 'check_in' s.pk %}">
         {% csrf_token %}
         <p>{{ s.slot.event.title }}</p><p>{{ s.slot.position.name }} at {{ s.slot.position.location.name }}</p><p class="when">{% when s.slot.start s.slot.end s.slot.event %}</p>
         <button class="big" type="submit">{{ s|checkin_label }}</button>

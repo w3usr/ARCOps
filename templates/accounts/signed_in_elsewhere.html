@@ -6,7 +6,7 @@ account, so the person signs out first and comes straight back here.{% endcommen
 {% block body %}
   <h1>Sign out first</h1>
   <p>You are signed in as <strong>{{ user.full_name }}</strong>. This {{ what }} makes a new account{% if address %} for <strong>{{ address }}</strong>{% endif %}, so it opens only when nobody is signed in on this browser.</p>
-  <form method="post" action="{% url 'account_logout' %}" class="stack">
+  <form method="post" autocomplete="off" action="{% url 'account_logout' %}" class="stack">
     {% csrf_token %}
     <input type="hidden" name="next" value="{{ request.get_full_path }}">
     <div>

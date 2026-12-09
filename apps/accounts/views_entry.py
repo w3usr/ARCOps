@@ -26,7 +26,7 @@ from apps.ops.forms import NoColon
 from . import entry
 from .callsign_first import CallsignFirst, names_block
 from .consent import PrivacyConsentMixin, consent_field
-from .forms import check_passwords, password_field
+from .forms import OwnDetails, check_passwords, password_field
 from .models import EntryLink, User, validate_callsign
 
 
@@ -159,7 +159,7 @@ def entry_link_action(request, pk):
     return redirect("entry_links")
 
 
-class JoinForm(CallsignFirst, PrivacyConsentMixin, forms.Form):
+class JoinForm(OwnDetails, CallsignFirst, PrivacyConsentMixin, forms.Form):
     """The invitation's join form plus the address, the category (class links), and the age question."""
 
     email = forms.EmailField(label="Email address")

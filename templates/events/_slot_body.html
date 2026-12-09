@@ -38,7 +38,7 @@ posts: either may answer with a page asking to confirm.{% endcomment %}
       {% endwith %}
     {% endif %}
     {% if is_captain and not s.checked_in_at and checkin_open %}<form method="post" autocomplete="off"{% if partial %} hx-boost="true"{% endif %} action="{% url 'check_in' s.pk %}" class="inline">{% csrf_token %}{% if s.user.under_18 %}{% for a in s.responsible_adults.all %}<label class="check inline"><input type="checkbox" name="adult" value="{{ a.pk }}"{% if forloop.first %} checked{% endif %}> {{ a.name }} present</label>{% endfor %}{% endif %}<button type="submit" class="secondary small">{% icon 'check' 'small' %}{{ s|checkin_label }}</button></form>{% endif %}
-    {% if is_captain and s.checked_in_at %}<form method="post"{% if partial %} hx-boost="true"{% endif %} action="{% url 'signup_no_show' s.pk %}" class="inline">{% csrf_token %}<button type="submit" class="secondary small">{% if s.no_show %}Undo the no-show{% else %}Mark as a no-show{% endif %}</button></form>{% endif %}
+    {% if is_captain and s.checked_in_at %}<form method="post" autocomplete="off"{% if partial %} hx-boost="true"{% endif %} action="{% url 'signup_no_show' s.pk %}" class="inline">{% csrf_token %}<button type="submit" class="secondary small">{% if s.no_show %}Undo the no-show{% else %}Mark as a no-show{% endif %}</button></form>{% endif %}
     {% if s.no_show %}<span class="tag warn">no-show</span>{% endif %}
   </li>
 {% endfor %}
@@ -55,7 +55,7 @@ posts: either may answer with a page asking to confirm.{% endcomment %}
   <div class="stack">
     {% comment %}A sign-up with attendance, on an ended slot or an event that is
     over stays in the record, so there is nothing to give up.{% endcomment %}
-    {% if cell.mine.kept %}<p class="muted">{{ cell.mine.kept }}</p>{% else %}<form method="post" action="{% url 'cancel_signup' cell.mine.pk %}" class="inline">{% csrf_token %}<button type="submit" class="secondary">I cannot make it</button></form>{% endif %}
+    {% if cell.mine.kept %}<p class="muted">{{ cell.mine.kept }}</p>{% else %}<form method="post" autocomplete="off" action="{% url 'cancel_signup' cell.mine.pk %}" class="inline">{% csrf_token %}<button type="submit" class="secondary">I cannot make it</button></form>{% endif %}
     {% if switch_roles %}
       <form method="post" autocomplete="off" action="{% url 'signup_change_role' cell.mine.pk %}" class="stack">
         {% csrf_token %}
@@ -68,7 +68,7 @@ posts: either may answer with a page asking to confirm.{% endcomment %}
       </form>
     {% endif %}
     {% if published %}
-      <form method="post"{% if partial %} hx-boost="true"{% endif %} action="{% url 'signup_note' cell.mine.pk %}" class="stack">
+      <form method="post" autocomplete="off"{% if partial %} hx-boost="true"{% endif %} action="{% url 'signup_note' cell.mine.pk %}" class="stack">
         {% csrf_token %}
         <div class="field">
           <label for="mynote-{{ slot.pk }}">Note to the captains (optional)</label><input id="mynote-{{ slot.pk }}" name="note" maxlength="500" value="{{ cell.mine.note }}" placeholder="Running 10 minutes late">
@@ -105,7 +105,7 @@ posts: either may answer with a page asking to confirm.{% endcomment %}
 {% endif %}
 {% if my_wait %}
   <p>You are on the waitlist for <strong>{{ my_wait.role|role_label }}</strong>{% if my_wait.state == "offered" %}: a place is <a href="{% url 'waitlist_accept' my_wait.pk %}">on offer to you</a> until {{ my_wait.offer_expires_at|utc_time_short }}{% endif %}.</p>
-  <form method="post"{% if partial %} hx-boost="true"{% endif %} action="{% url 'waitlist_withdraw' my_wait.pk %}" class="inline">{% csrf_token %}<button type="submit" class="secondary small">Leave the waitlist</button></form>
+  <form method="post" autocomplete="off"{% if partial %} hx-boost="true"{% endif %} action="{% url 'waitlist_withdraw' my_wait.pk %}" class="inline">{% csrf_token %}<button type="submit" class="secondary small">Leave the waitlist</button></form>
 {% elif waitable %}
   <form method="post" autocomplete="off"{% if partial %} hx-boost="true"{% endif %} action="{% url 'waitlist_join' slot.pk %}" class="stack">
     {% csrf_token %}
@@ -130,7 +130,7 @@ back with ?manage=1). A disclosure holding forms is allowed here because it is i
     {# A line break inside a summary draws as a space before its heading. #}
     {# djlint:off #}<summary><h2 id="captain-{{ slot.pk }}">Manage this slot</h2></summary>{# djlint:on #}
     <div class="stack">
-      <form method="post"{% if partial %} hx-boost="true"{% endif %} action="{% url 'slot_capacities' event.pk slot.pk %}" class="stack">
+      <form method="post" autocomplete="off"{% if partial %} hx-boost="true"{% endif %} action="{% url 'slot_capacities' event.pk slot.pk %}" class="stack">
         {% csrf_token %}
         <input type="hidden" name="manage" value="1">
         <div class="row">{% for r in roles %}<div class="field"><label for="cap-{{ slot.pk }}-{{ r.key }}">{{ r.label }} seats</label><input id="cap-{{ slot.pk }}-{{ r.key }}" type="number" min="0" max="20" name="cap_{{ r.key }}" value="{{ capacities|default_if_none:''|dictkey:r.key|default:0 }}"></div>{% endfor %}</div>
@@ -165,7 +165,7 @@ back with ?manage=1). A disclosure holding forms is allowed here because it is i
           </div>
         </form>
       {% endif %}
-      <form method="post"{% if partial %} hx-boost="true"{% endif %} action="{% url 'slot_toggle' slot.pk %}" class="inline">
+      <form method="post" autocomplete="off"{% if partial %} hx-boost="true"{% endif %} action="{% url 'slot_toggle' slot.pk %}" class="inline">
         {% csrf_token %}
         <input type="hidden" name="manage" value="1">
         <button type="submit" name="what" value="close" class="secondary">{% if slot.closed %}{% icon 'unlock' %}Reopen slot{% else %}{% icon 'lock' %}Close slot{% endif %}</button>
@@ -178,7 +178,7 @@ back with ?manage=1). A disclosure holding forms is allowed here because it is i
         <h3 id="reshape-h-{{ slot.pk }}">Change the time, split or merge</h3>
         {% if frozen %}<p class="muted">{{ frozen }}</p>{% else %}
           <div class="stack reshape">
-            <form method="post"{% if partial %} hx-boost="true"{% endif %} action="{% url 'slot_retime' event.pk slot.pk %}" class="stack" aria-labelledby="rt-h-{{ slot.pk }}">
+            <form method="post" autocomplete="off"{% if partial %} hx-boost="true"{% endif %} action="{% url 'slot_retime' event.pk slot.pk %}" class="stack" aria-labelledby="rt-h-{{ slot.pk }}">
               {% csrf_token %}
               <input type="hidden" name="manage" value="1">
               <h4 id="rt-h-{{ slot.pk }}">Move it</h4>
@@ -195,7 +195,7 @@ back with ?manage=1). A disclosure holding forms is allowed here because it is i
                 <button type="submit" class="secondary">Move the slot</button>
               </div>
             </form>
-            <form method="post"{% if partial %} hx-boost="true"{% endif %} action="{% url 'slot_split' event.pk slot.pk %}" class="stack" aria-labelledby="sp-h-{{ slot.pk }}">
+            <form method="post" autocomplete="off"{% if partial %} hx-boost="true"{% endif %} action="{% url 'slot_split' event.pk slot.pk %}" class="stack" aria-labelledby="sp-h-{{ slot.pk }}">
               {% csrf_token %}
               <input type="hidden" name="manage" value="1">
               <h4 id="sp-h-{{ slot.pk }}">Split it</h4>
@@ -208,7 +208,7 @@ back with ?manage=1). A disclosure holding forms is allowed here because it is i
               </div>
             </form>
             {% if next_slot %}
-              <form method="post"{% if partial %} hx-boost="true"{% endif %} action="{% url 'slot_merge' event.pk slot.pk %}" class="stack" aria-labelledby="mg-h-{{ slot.pk }}">
+              <form method="post" autocomplete="off"{% if partial %} hx-boost="true"{% endif %} action="{% url 'slot_merge' event.pk slot.pk %}" class="stack" aria-labelledby="mg-h-{{ slot.pk }}">
                 {% csrf_token %}
                 <input type="hidden" name="manage" value="1"><input type="hidden" name="with" value="{{ next_slot.pk }}">
                 <h4 id="mg-h-{{ slot.pk }}">Merge it</h4>
@@ -224,7 +224,7 @@ back with ?manage=1). A disclosure holding forms is allowed here because it is i
       <section class="stack" aria-labelledby="override-h-{{ slot.pk }}">
         <h3 id="override-h-{{ slot.pk }}">Who may sign up for this slot (override)</h3>
         {% if slot_rules %}<ul class="list">{% for r in slot_rules %}<li><strong>{{ r.role|role_label }}</strong>: {% if r.categories %}{% for c in r.categories %}{{ c|category_label }}{% if not forloop.last %}, {% endif %}{% endfor %}{% else %}any category{% endif %}{% if r.min_license_class %}, {{ r.min_license_class }}+{% endif %}{% if r.required_credentials %}, needs {% for c in r.required_credentials %}{{ c|credential_label }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}{% if not r.minors_allowed %}, no minors{% endif %}
-        <form method="post"{% if partial %} hx-boost="true"{% endif %} action="{% url 'slot_eligibility' event.pk slot.pk %}" class="inline">{% csrf_token %}<input type="hidden" name="manage" value="1"><input type="hidden" name="role" value="{{ r.role }}"><input type="hidden" name="clear" value="1"><button type="submit" class="ghost danger small">{% icon 'trash' 'small' %}Clear this override</button></form></li>{% endfor %}</ul>{% endif %}
+        <form method="post" autocomplete="off"{% if partial %} hx-boost="true"{% endif %} action="{% url 'slot_eligibility' event.pk slot.pk %}" class="inline">{% csrf_token %}<input type="hidden" name="manage" value="1"><input type="hidden" name="role" value="{{ r.role }}"><input type="hidden" name="clear" value="1"><button type="submit" class="ghost danger small">{% icon 'trash' 'small' %}Clear this override</button></form></li>{% endfor %}</ul>{% endif %}
   <form method="post" autocomplete="off"{% if partial %} hx-boost="true"{% endif %} action="{% url 'slot_eligibility' event.pk slot.pk %}" class="stack">
     {% csrf_token %}
     <input type="hidden" name="manage" value="1">
@@ -254,7 +254,7 @@ back with ?manage=1). A disclosure holding forms is allowed here because it is i
   <dialog id="slot-cancel-{{ slot.pk }}" class="slot-dialog confirm-dialog" aria-labelledby="slot-cancel-h-{{ slot.pk }}">
     <h2 id="slot-cancel-h-{{ slot.pk }}">Cancel this slot?</h2>
     <p>The slot goes off the roster and cannot be brought back. {% if cell.signups %}{{ cell.signups|length }} {{ cell.signups|length|pluralize:"person is,people are" }} in it, and {{ cell.signups|length|pluralize:"is,are" }} told, with your reason.{% else %}Nobody is in it, so nobody is told.{% endif %}</p>
-    <form method="post"{% if partial %} hx-boost="true"{% endif %} action="{% url 'slot_toggle' slot.pk %}" class="stack">
+    <form method="post" autocomplete="off"{% if partial %} hx-boost="true"{% endif %} action="{% url 'slot_toggle' slot.pk %}" class="stack">
       {% csrf_token %}
       <input type="hidden" name="manage" value="1"><input type="hidden" name="what" value="cancel"><input type="hidden" name="confirmed" value="yes">
       {% if cell.signups %}

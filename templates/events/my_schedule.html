@@ -30,8 +30,8 @@
       {% for s in upcoming %}
         <tr>
           <th scope="row">{% when s.slot.start s.slot.end s.slot.event %}</th>
-          <td data-label="Actions" class="row-actions">{% if minor_readonly %}<span class="muted">via your guardian</span>{% else %}{% if not s.confirmed_at and not s.checked_in_at %}<form class="inline" method="post" action="{% url 'confirm_signup' s.pk %}">{% csrf_token %}<c-button type="submit" size="small">Confirm</c-button></form>{% endif %}
-            {% if s.kept %}{% elif s.slot.event.state == "locked" %}<span class="muted">roster locked; ask a captain</span>{% else %}<form class="inline" method="post" action="{% url 'cancel_signup' s.pk %}">{% csrf_token %}<c-button type="submit" variant="secondary" size="small">Cannot make it</c-button></form>{% endif %}
+          <td data-label="Actions" class="row-actions">{% if minor_readonly %}<span class="muted">via your guardian</span>{% else %}{% if not s.confirmed_at and not s.checked_in_at %}<form class="inline" method="post" autocomplete="off" action="{% url 'confirm_signup' s.pk %}">{% csrf_token %}<c-button type="submit" size="small">Confirm</c-button></form>{% endif %}
+            {% if s.kept %}{% elif s.slot.event.state == "locked" %}<span class="muted">roster locked; ask a captain</span>{% else %}<form class="inline" method="post" autocomplete="off" action="{% url 'cancel_signup' s.pk %}">{% csrf_token %}<c-button type="submit" variant="secondary" size="small">Cannot make it</c-button></form>{% endif %}
           {% if s.user.under_18 %}<br><a href="{% url 'signup_adults' s.pk %}">Responsible adults ({{ s.responsible_adults.count }})</a>{% endif %}{% endif %}</td>
         <td data-label="Event"><a href="{% url 'event_detail' s.slot.event.pk %}">{{ s.slot.event.title }}</a></td><td data-label="Position">{{ s.slot.position }}</td><td data-label="Role">{{ s.role|role_label }}</td>
         <td data-label="State">{% if s.checked_in_at %}checked in{% elif s.confirmed_at %}confirmed{% else %}signed up{% endif %}</td>
@@ -56,7 +56,7 @@
   <dialog id="feed-new" class="slot-dialog confirm-dialog" aria-labelledby="feed-new-h">
     <h2 id="feed-new-h">Replace your calendar address?</h2>
     <p>Use this if the address has been shared by accident. You get a new one, and any calendar subscribed to the old address stops receiving your slots until you subscribe it again.</p>
-    <form method="post" action="{% url 'replace_feed' %}" class="confirm-actions">{% csrf_token %}<button type="button" class="secondary" commandfor="feed-new" command="close">Keep this address</button> <button type="submit">Replace my calendar address</button></form>
+    <form method="post" autocomplete="off" action="{% url 'replace_feed' %}" class="confirm-actions">{% csrf_token %}<button type="button" class="secondary" commandfor="feed-new" command="close">Keep this address</button> <button type="submit">Replace my calendar address</button></form>
   </dialog>
 </section>
 {% endblock %}

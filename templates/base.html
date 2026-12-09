@@ -102,7 +102,7 @@ the level page.{% endcomment %}
 {% if acting_views > 1 %}<a class="level" href="{% url 'acting_view' %}?next={{ request.path|urlencode }}">{{ acting_label }}<span class="sr-only">. Change the level you are acting at.</span></a>{% elif acting_label %}<span class="level">{{ acting_label }}</span>{% endif %}
 </span>
 </div>
-<form method="post" action="{% url 'account_logout' %}">{% csrf_token %}<button class="navbtn" type="submit">{% icon 'log-out' %}<span>Sign out</span></button></form>
+<form method="post" autocomplete="off" action="{% url 'account_logout' %}">{% csrf_token %}<button class="navbtn" type="submit">{% icon 'log-out' %}<span>Sign out</span></button></form>
 <button class="navbtn only-desktop" type="button" id="nav-toggle" aria-pressed="false" aria-label="Collapse the menu to icons">{% icon 'chevrons-left' %}<span>Collapse</span></button>
 </div>
 </nav>
@@ -110,9 +110,9 @@ the level page.{% endcomment %}
 the page, not under the sidebar.{% endcomment %}
 <div class="page">
 {% endif %}
-{% if acting_guardian %}<div class="banner acting" role="status"><p><strong>Acting for {{ user.display_first }}</strong> (under 18). Sign-ups, cancellations, check-ins, and profile changes you make now are on their behalf and recorded in your name. You are {{ acting_guardian.display_first }}.</p><form method="post" action="{% url 'act_stop' %}">{% csrf_token %}<button type="submit" class="secondary">Stop acting for them</button></form></div>{% endif %}
+{% if acting_guardian %}<div class="banner acting" role="status"><p><strong>Acting for {{ user.display_first }}</strong> (under 18). Sign-ups, cancellations, check-ins, and profile changes you make now are on their behalf and recorded in your name. You are {{ acting_guardian.display_first }}.</p><form method="post" autocomplete="off" action="{% url 'act_stop' %}">{% csrf_token %}<button type="submit" class="secondary">Stop acting for them</button></form></div>{% endif %}
 {% if minor_readonly %}<div class="banner readonly" role="status"><p><strong>Read-only.</strong> A member under 18 sees their schedule, rosters, and messages here; sign-ups, changes, and profile edits are made by a guardian from their own account. You can change your own password.</p></div>{% endif %}
-{% if impersonator %}<div class="banner impersonating" role="status"><p><strong>Viewing as {{ user.full_name }}</strong>. Read-only: nothing can be changed from this view. You are {{ impersonator.short_name|full_stop }}</p><form method="post" action="{% url 'impersonate_stop' %}">{% csrf_token %}<button type="submit" class="secondary">Stop viewing as them</button></form></div>{% endif %}
+{% if impersonator %}<div class="banner impersonating" role="status"><p><strong>Viewing as {{ user.full_name }}</strong>. Read-only: nothing can be changed from this view. You are {{ impersonator.short_name|full_stop }}</p><form method="post" autocomplete="off" action="{% url 'impersonate_stop' %}">{% csrf_token %}<button type="submit" class="secondary">Stop viewing as them</button></form></div>{% endif %}
 <main id="main" tabindex="-1" class="{% if user.is_authenticated %}content{% else %}plain{% endif %} {% block main_class %}{% endblock %}" {% block main_attrs %}{% endblock %}>
 {# A live region already present at load announces nothing, so app.js focuses it instead. #}
 {% comment %}A standing question, shaped and placed like a message rather than a banner: it is
@@ -122,7 +122,7 @@ it is answered, which is what makes it not a message.{% endcomment %}
 <ul class="messages ask">
 <li class="msg warning">
 <span class="lvl">Is this you?</span> The FCC records <strong>{{ user.pending_uls_name.callsign }}</strong> under the name <strong>{{ user.pending_uls_name.first }} {{ user.pending_uls_name.last }}</strong>, which does not exactly match the name on your account. Please answer below — until you do, the callsign is not counted as your license. If you would like to go by a different name at {{ club.short_name }}, set a preferred name on <a href="{% url 'profile_edit' %}#details">your profile</a>.
-<form method="post" action="{% url 'uls_name_decide' %}" class="inline">{% csrf_token %}<button type="submit" name="decision" value="yes">Yes, that is me</button> <button type="submit" name="decision" value="no" class="secondary">No, not my callsign</button></form>
+<form method="post" autocomplete="off" action="{% url 'uls_name_decide' %}" class="inline">{% csrf_token %}<button type="submit" name="decision" value="yes">Yes, that is me</button> <button type="submit" name="decision" value="no" class="secondary">No, not my callsign</button></form>
 </li>
 </ul>
 {% endif %}

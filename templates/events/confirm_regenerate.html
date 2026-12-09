@@ -4,7 +4,7 @@
   {% if not partial %}<p class="crumbs"><a href="{% url 'event_list' %}">Events</a> › <a href="{% url 'event_detail' event.pk %}">{{ event.title }}</a> › <a href="{% url 'event_manage' event.pk %}">Manage</a></p>{% endif %}
   <h1 id="dialog-title">Replace the whole grid?</h1>
   <p class="msg warning"><span class="lvl">Careful:</span> this deletes the {{ slot_count }} slot{{ slot_count|pluralize }} on the roster now and builds a new grid in their place. The seat counts, the closed flags, and every "who may sign up" override on those slots go with them. It cannot be undone.</p>
-  <form method="post" action="{% url 'slots_generate' event.pk %}"{% if partial %} hx-post="{% url 'slots_generate' event.pk %}"{% endif %}>
+  <form method="post" autocomplete="off" action="{% url 'slots_generate' event.pk %}"{% if partial %} hx-post="{% url 'slots_generate' event.pk %}"{% endif %}>
     {% csrf_token %}
     {% for name, value in fields %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
     <input type="hidden" name="confirmed" value="yes">

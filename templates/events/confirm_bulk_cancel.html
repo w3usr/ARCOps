@@ -13,7 +13,7 @@
   <ul class="list">{% for s in with_people %}<li>{{ s.position.name }} at {{ s.position.location.name }}, {{ s.start|utc_time_short }}</li>{% endfor %}</ul>
   <p>Remove the people first if you mean to cancel {{ with_people|length|pluralize:"it,them" }}.</p>
 {% endif %}
-<form method="post" action="{% url 'event_bulk' event.pk %}">
+<form method="post" autocomplete="off" action="{% url 'event_bulk' event.pk %}">
   {% csrf_token %}
   <input type="hidden" name="action" value="cancel">
   <input type="hidden" name="confirmed" value="yes">

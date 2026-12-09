@@ -18,7 +18,7 @@
       <p class="helptext">{% if created.kind == "class" %}Only {{ created.required_domain }} addresses can use it; each person is a member as soon as they finish the form and has {{ verification_days }} days to confirm their address.{% else %}Anyone can use it; each person is provisional until an officer admits them.{% endif %} Expires {{ created.expires_at|plain_day }}{% if created.cap %}; at most {{ created.cap }} accounts{% endif %}.</p>
     </section>
   {% endif %}
-  <form method="post" class="section stack">
+  <form method="post" autocomplete="off" class="section stack">
     {% csrf_token %}
     {{ form.non_field_errors }}
     {% for f in form %}<div class="field">{{ f.label_tag }}{{ f }}{% if f.help_text %}<span class="helptext">{{ f.help_text }}</span>{% endif %}{{ f.errors }}</div>{% endfor %}
@@ -53,7 +53,7 @@
           {% comment %}One action on the row, the rest under ⋮ as on Members: four buttons in the cell
           wrapped into three ragged lines. The menu sits inside the form, so its buttons post it.{% endcomment %}
           <td data-label="Actions" class="row-actions">
-            <form method="post" action="{% url 'entry_link_action' l.pk %}" class="inline">
+            <form method="post" autocomplete="off" action="{% url 'entry_link_action' l.pk %}" class="inline">
               {% csrf_token %}
               {% if l.state == "active" %}<c-button type="submit" name="action" value="pause" variant="secondary" size="small">Pause</c-button>{% elif l.state == "paused" %}<c-button type="submit" name="action" value="resume" variant="secondary" size="small">Resume</c-button>{% endif %}
               {% if l.state != "revoked" or l.kind == "class" %}
@@ -69,7 +69,7 @@
             {% if l.state != "revoked" %}
               <c-confirm id="el-revoke-{{ l.pk }}" heading="Revoke {{ l.label }}?">
                 <p>Nobody can join through this link from now on, and it cannot be resumed; make a new one if you need it again. The people who joined through it keep their accounts.</p>
-                <form method="post" action="{% url 'entry_link_action' l.pk %}">
+                <form method="post" autocomplete="off" action="{% url 'entry_link_action' l.pk %}">
                   {% csrf_token %}
                   <c-confirm.actions dialog="el-revoke-{{ l.pk }}" keep="Keep the link">
                     <c-button type="submit" name="action" value="revoke" variant="danger">

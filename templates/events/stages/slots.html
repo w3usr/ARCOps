@@ -12,7 +12,7 @@ grid of hour boxes and no same hours every day. Every form saves in place. Chang
         <h2 id="air">On-air hours</h2>
         <p>When the club means to be on the air, inside the event's start and end; a split contest's break is the time between two ranges. Generating and adding slots to the empty hours fill only these hours, and an operating slot has to fit inside them.</p>
       </div>
-    {% if on_air_stretches %}<div class="actions"><form method="post" action="{% url 'on_air_save' event.pk %}" {% include "events/stages/_in_place.html" %} class="inline">{% csrf_token %}<input type="hidden" name="what" value="whole"><button type="submit" class="secondary">Use the whole event</button></form></div>{% endif %}</header>
+    {% if on_air_stretches %}<div class="actions"><form method="post" autocomplete="off" action="{% url 'on_air_save' event.pk %}" {% include "events/stages/_in_place.html" %} class="inline">{% csrf_token %}<input type="hidden" name="what" value="whole"><button type="submit" class="secondary">Use the whole event</button></form></div>{% endif %}</header>
     <div class="panel-body">
       {% if on_air_stretches %}
         <p><strong>On the air {{ on_air_hours|floatformat:"-1" }} of {{ event_hours|floatformat:"-1" }} hours:</strong></p>
@@ -22,8 +22,8 @@ grid of hour boxes and no same hours every day. Every form saves in place. Chang
       {% if slots_outside %}<p class="msg warning"><span class="lvl">Careful:</span> {{ slots_outside }} slot{{ slots_outside|pluralize }} fall{{ slots_outside|pluralize:"s," }} outside the on-air hours. They stay as they are; cancel them on the roster if they are not wanted.</p>{% endif %}
     </div>
   {% if on_air_stretches %}<ul class="rows list">{% for st in on_air_stretches %}<li><span class="row-ic">{% icon 'clock' 'small' %}</span><span class="grow">{{ st.label }}</span>
-    <form method="post" action="{% url 'on_air_save' event.pk %}" {% include "events/stages/_in_place.html" %} class="inline">{% csrf_token %}<input type="hidden" name="what" value="remove"><input type="hidden" name="i" value="{{ st.i }}"><button type="submit" class="ghost danger small">{% icon 'trash' 'small' %}Remove<span class="sr-only"> {{ st.label }}</span></button></form></li>{% endfor %}</ul>{% endif %}
-<form method="post" action="{% url 'on_air_save' event.pk %}" {% include "events/stages/_in_place.html" %} class="stack" aria-labelledby="air-range">
+    <form method="post" autocomplete="off" action="{% url 'on_air_save' event.pk %}" {% include "events/stages/_in_place.html" %} class="inline">{% csrf_token %}<input type="hidden" name="what" value="remove"><input type="hidden" name="i" value="{{ st.i }}"><button type="submit" class="ghost danger small">{% icon 'trash' 'small' %}Remove<span class="sr-only"> {{ st.label }}</span></button></form></li>{% endfor %}</ul>{% endif %}
+<form method="post" autocomplete="off" action="{% url 'on_air_save' event.pk %}" {% include "events/stages/_in_place.html" %} class="stack" aria-labelledby="air-range">
   {% csrf_token %}
   <input type="hidden" name="what" value="range">
   <div class="panel-body stack">
@@ -72,7 +72,7 @@ grid of hour boxes and no same hours every day. Every form saves in place. Chang
       <p>School Club Roundup: 6 hours of 24, 24 of the event, breaks of 10 minutes.</p>
     </div>
   </header>
-  <form method="post" action="{% url 'limits_save' event.pk %}" {% include "events/stages/_in_place.html" %} class="stack">
+  <form method="post" autocomplete="off" action="{% url 'limits_save' event.pk %}" {% include "events/stages/_in_place.html" %} class="stack">
     {% csrf_token %}
     <div class="panel-body stack">
       {# Two a line: a day's limit beside the day it is counted in, the event's beside the break. #}

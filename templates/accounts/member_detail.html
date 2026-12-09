@@ -16,8 +16,8 @@ the edit page behind the button, so a page opened to read somebody's callsign ca
       <h2 id="wards">Members you act for</h2>
       <p>You are the guardian of the members below. <strong>Act for</strong> them to sign them up, name the responsible adult for a slot, cancel, check them in, or edit their profile; everything you do while acting is recorded in your name. Every message sent to them reaches you too.</p>
       <ul class="list">{% for w in my_wards %}<li><strong>{{ w.full_name }}</strong>{% if w.callsign %} {{ w.callsign }}{% endif %}: {% if w.email %}signs in read-only with {{ w.email }}{% else %}<span class="tag">no address of their own; everything reaches you</span>{% endif %}
-        <form method="post" action="{% url 'act_start' w.pk %}" class="inline">{% csrf_token %}<button type="submit">Act for {{ w.display_first }}</button></form>
-        <form method="post" action="{% url 'ward_password' w.pk %}" class="inline">{% csrf_token %}<button type="submit" class="secondary">Set a temporary password</button></form>
+        <form method="post" autocomplete="off" action="{% url 'act_start' w.pk %}" class="inline">{% csrf_token %}<button type="submit">Act for {{ w.display_first }}</button></form>
+        <form method="post" autocomplete="off" action="{% url 'ward_password' w.pk %}" class="inline">{% csrf_token %}<button type="submit" class="secondary">Set a temporary password</button></form>
         </li>
   {% endfor %}
   </ul>

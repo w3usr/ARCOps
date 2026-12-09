@@ -227,14 +227,3 @@ def test_the_stations_directions_are_rich_text_and_cleaned():
     )
     assert r.status_code == 302
     assert ClubSetting.objects.get(key="club.station_directions_html").value == "<p>Room 596</p>"
-
-
-def test_the_settings_form_asks_the_browser_not_to_restore_values():
-    """Firefox put a value back into a field after a reload, and saving the form stored it,
-    though nobody had typed it."""
-    import re
-
-    c, _ = _as("sysadmin")
-    page = c.get("/ops/settings/").content.decode()
-    form = re.search(r'<form[^>]*enctype="multipart/form-data"[^>]*>', page).group(0)
-    assert 'autocomplete="off"' in form

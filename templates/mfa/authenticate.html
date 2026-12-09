@@ -74,7 +74,7 @@ Use a passkey
 }
 </script>
 {% endif %}
-<form id="logout-from-stage" method="post" action="{% url 'account_logout' %}">
+<form id="logout-from-stage" method="post" autocomplete="off" action="{% url 'account_logout' %}">
   <input type="hidden" name="next" value="{% url 'account_login' %}">
   {% csrf_token %}
 </form>

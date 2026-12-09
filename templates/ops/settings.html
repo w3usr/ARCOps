@@ -21,7 +21,7 @@
         {% endfor %}
       </ul>
       <c-slot name="foot">
-        <form method="post">
+        <form method="post" autocomplete="off">
           {% csrf_token %}
           <input type="hidden" name="action" value="set_up">
           <c-button type="submit" variant="secondary" icon="check">

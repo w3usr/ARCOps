@@ -43,6 +43,37 @@ class ResetPasswordForm(allauth_forms.ResetPasswordForm):
         return email
 
 
+# What each of a person's own fields is, for the browser to fill in (WCAG 1.3.5). Every form
+# that posts carries autocomplete="off", and a field's own value outranks its form's.
+OWN_DETAILS = {
+    "first_name": "given-name",
+    "middle_name": "additional-name",
+    "last_name": "family-name",
+    "preferred_name": "nickname",
+    "cell_phone": "tel",
+    "email": "email",
+    "password1": "new-password",
+    "password2": "new-password",
+}
+
+
+def name_own_details(form, purposes: dict = OWN_DETAILS) -> None:
+    """Say what each of the typist's own fields in `form` is. Never for someone else's details."""
+    for name, purpose in purposes.items():
+        if name in form.fields:
+            form.fields[name].widget.attrs["autocomplete"] = purpose
+
+
+class OwnDetails:
+    """A form where someone types their own details; `own_details` says which fields are theirs."""
+
+    own_details = OWN_DETAILS
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        name_own_details(self, self.own_details)
+
+
 def password_field(label: str, *, first: bool = False) -> forms.CharField:
     """A password box that keeps what was typed and says the rules before refusing anything.
 
