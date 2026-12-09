@@ -35,7 +35,7 @@
   </section>
   <div class="stack">
   {% if saved %}<section class="section" aria-labelledby="sv"><h2 id="sv">Named before</h2>
-    <form method="post" class="inline">
+    <form method="post" autocomplete="off" class="inline">
       {% csrf_token %}
       <input type="hidden" name="action" value="pick">
       <label for="a-saved">Pick</label>

@@ -1022,3 +1022,23 @@ def test_a_long_entry_in_the_calendar_feed_is_folded_as_calendars_expect(officer
     assert all(len(line) <= 75 for line in lines), max(lines, key=len)
     unfolded = body.replace(b"\r\n ", b"").decode()
     assert f"SUMMARY:{title.replace(',', chr(92) + ',')}: Run as Operator" in unfolded
+
+
+def test_a_carriage_return_in_a_name_does_not_break_a_calendar_line(officer, member):
+    """A title pasted or copied with a Windows line break: the feed's lines end only where the
+    feed ends them."""
+    ev = Event.objects.create(
+        title="Field Day\r\nnight shift", state=Event.State.PUBLISHED, created_by=officer
+    )
+    start = timezone.now() + timedelta(days=7)
+    Event.objects.filter(pk=ev.pk).update(start=start, end=start + timedelta(hours=1))
+    ev.refresh_from_db()
+    loc = Location.objects.create(event=ev, name="Shack\rroof")
+    (slot,) = generate_slots(ev, [Position.objects.create(location=loc, name="Run")], minutes=60)
+    SignUp.objects.create(slot=slot, user=member, role="operator")
+    member.calendar_key = "c" * 40
+    member.save(update_fields=["calendar_key"])
+    body = Client().get(f"/events/feed/{member.calendar_key}.ics").content.decode()
+    assert "\r" not in body.replace("\r\n", "")
+    assert "SUMMARY:Field Day\\nnight shift: Run as Operator" in body
+    assert "LOCATION:Shack\\nroof" in body

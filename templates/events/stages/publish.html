@@ -21,7 +21,7 @@
           <p>While it is a draft, only officers and captains can see this event. Publishing puts it on the calendar, and members sign up as the openings allow.</p>
         </div>
       </header>
-      <form method="post" action="{% url 'event_publish' event.pk %}" class="stack">
+      <form method="post" autocomplete="off" action="{% url 'event_publish' event.pk %}" class="stack">
         {% csrf_token %}
         <input type="hidden" name="from" value="manage">
         {% comment %}Publishing waits for the required steps and for an event not yet over
@@ -114,7 +114,7 @@ or canceled.{% endcomment %}
       <dialog id="dz-delete" class="slot-dialog confirm-dialog" aria-labelledby="dz-delete-h">
         <h2 id="dz-delete-h">Delete this draft?</h2>
         <p>“{{ event.title }}” is deleted with its locations and slots. Nobody is told, because no member has seen it. It cannot be undone.</p>
-        <form method="post" action="{% url 'event_delete' event.pk %}" class="stack">
+        <form method="post" autocomplete="off" action="{% url 'event_delete' event.pk %}" class="stack">
           {% csrf_token %}
           <div class="check">
             <input type="checkbox" id="dc" name="confirm" value="yes" required><label for="dc">I understand this cannot be undone</label>
@@ -136,7 +136,7 @@ or canceled.{% endcomment %}
     <dialog id="dz-cancel" class="slot-dialog confirm-dialog" aria-labelledby="dz-cancel-h">
       <h2 id="dz-cancel-h">Cancel this event?</h2>
       <p>The event comes off the calendar and every sign-up for it is withdrawn. Everyone signed up is told, with your reason. It cannot be undone; the event stays in the record.</p>
-      <form method="post" action="{% url 'event_cancel' event.pk %}" class="stack">
+      <form method="post" autocomplete="off" action="{% url 'event_cancel' event.pk %}" class="stack">
         {% csrf_token %}
         <div class="field">
           <label for="cancel-reason">Reason <span class="req" aria-hidden="true">*</span></label><input id="cancel-reason" name="reason" maxlength="300" required><span class="helptext">Sent to everyone signed up.</span>

@@ -10,7 +10,7 @@
     level they are at. Changes here take effect at once and are written to the audit log.
   </p>
 
-  <form method="post">
+  <form method="post" autocomplete="off">
     {% csrf_token %}
     <input type="hidden" name="action" value="save">
     {% for row in rows %}<input type="hidden" name="groups_in_form" value="{{ row.group.pk }}">{% endfor %}

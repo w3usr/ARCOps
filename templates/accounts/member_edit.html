@@ -64,7 +64,7 @@ set one. The name on the record is in Details, in the three fields it is
   <button type="button" class="secondary" commandfor="lic-set" command="show-modal">Set the license by hand</button>
   <dialog id="lic-set" class="slot-dialog" aria-labelledby="lic-set-h">
     <h2 id="lic-set-h">Set the license by hand</h2>
-    <form method="post" class="stack">
+    <form method="post" autocomplete="off" class="stack">
       {% csrf_token %}
       <input type="hidden" name="action" value="license_override">
       <p class="helptext">Where the FCC table is out of date or wrong, or for a license issued outside the United States. What you set here is shown wherever the license appears, and the nightly import never replaces it. A blank field leaves the FCC value in force.</p>
@@ -280,7 +280,7 @@ once the account is already closed or suspended, because it is the second step.{
         <p>This cannot be undone. Deleting will cancel <strong>{{ deletion.future_signups }}</strong> future sign-up{{ deletion.future_signups|pluralize }} and tell their captains; remove the name, callsign, emails, phone, preferences, browser subscriptions, two-step verification, guardian links, and responsible-adult designations; clear their notes to captains, and the addresses and text of messages sent to them; replace the person on <strong>{{ deletion.past_signups }}</strong> past sign-up{{ deletion.past_signups|pluralize }} with "Deleted member" so the counts stay right; keep <strong>{{ deletion.agreements }}</strong> signed agreement{{ deletion.agreements|pluralize }} and their PDFs, which are kept indefinitely; and keep the last sign-in, messages about them sent to others, and the audit log, whose earlier entries cannot be changed. Archiving instead keeps everything and can be undone.</p>
         {% if deletion.is_last_sysadmin %}<p class="msg error"><span class="lvl">Problem:</span> this is the last sysadmin account, so it cannot be deleted.</p>{% endif %}
         {% if deletion.wards %}<p class="msg error"><span class="lvl">Problem:</span> this guardian has {{ deletion.wards }} linked minor{{ deletion.wards|pluralize }}. Convert, re-link, or delete them first.</p>{% endif %}
-        <form method="post" class="stack">
+        <form method="post" autocomplete="off" class="stack">
           {% csrf_token %}
           <input type="hidden" name="action" value="delete">
           <div class="field">
@@ -321,7 +321,7 @@ page that reads holds none. What it is, and whether the club requires it, is
 <p class="helptext">{% if security.on %}Turning it off leaves your passkeys and authenticator alone; they simply stop being asked for.{% else %}You need an authenticator app or a passkey to answer with. <a href="{% url 'mfa_index' %}">Add one</a>.{% endif %}</p>
 </section>
 
-<form method="post" action="{% url 'notifications' %}" class="section stack" id="notifications">
+<form method="post" autocomplete="off" action="{% url 'notifications' %}" class="section stack" id="notifications">
   {% csrf_token %}
   <h2>Notifications</h2>
   <p class="helptext">Which messages also reach you by email. Every message is kept under <a href="{% url 'my_messages' %}">Messages</a> whatever you choose here.</p>
@@ -352,7 +352,7 @@ page that reads holds none. What it is, and whether the club requires it, is
 {% if vapid_public_key %}
   <section class="section stack" id="browser-notifications">
     <h2>Browser notifications</h2>
-    <form method="post" action="{% url 'push_toggle' %}" class="inline">
+    <form method="post" autocomplete="off" action="{% url 'push_toggle' %}" class="inline">
       {% csrf_token %}
       <div class="check"><input type="checkbox" name="push_enabled" id="push_enabled"{% if user.push_enabled %} checked{% endif %}><label for="push_enabled">Show my messages as browser notifications on devices where I have allowed it</label></div>
       <button type="submit">Save</button>
@@ -384,7 +384,7 @@ page that reads holds none. What it is, and whether the club requires it, is
   <dialog id="dz-leave" class="slot-dialog confirm-dialog" aria-labelledby="dz-leave-h">
     <h2 id="dz-leave-h">Close your account?</h2>
     <p>Your access ends at once and your record is archived. Your name, callsign, contact details, signed agreements, and what you took part in are kept as the club's record of its members, where the faculty advisor and the people who administer this site can read them. If you would rather it were deleted outright than archived, say so and an administrator can do that.</p>
-    <form method="post" action="{% url 'request_closure' %}" class="stack">
+    <form method="post" autocomplete="off" action="{% url 'request_closure' %}" class="stack">
       {% csrf_token %}
       <div class="check">
         <input type="checkbox" name="confirm" value="yes" id="close-confirm"><label for="close-confirm">I want my account closed</label>

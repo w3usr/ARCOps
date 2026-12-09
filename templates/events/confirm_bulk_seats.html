@@ -6,7 +6,7 @@
   apply (apps/events/views_slots.py, _bulk_seats).{% endcomment %}
   <p class="crumbs"><a href="{% url 'event_list' %}">Events</a> › <a href="{% url 'event_detail' event.pk %}">{{ event.title }}</a></p>
   <h1>Change seats on {{ slots|length }} slot{{ slots|length|pluralize }}</h1>
-  <form method="post" action="{% url 'event_bulk' event.pk %}" class="stack">
+  <form method="post" autocomplete="off" action="{% url 'event_bulk' event.pk %}" class="stack">
     {% csrf_token %}
     <input type="hidden" name="action" value="seats">
     {% for s in slots %}<input type="hidden" name="slots" value="{{ s.pk }}">{% endfor %}

@@ -9,7 +9,7 @@
     is you, by password or by passkey, unless you did so a moment ago; moving down never does.
   </p>
 
-  <form method="post" class="section stack">
+  <form method="post" autocomplete="off" class="section stack">
     {% csrf_token %}
     {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
     <fieldset>

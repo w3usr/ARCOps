@@ -6315,3 +6315,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Code generation, test-first; both tests failed first (the form had no autocomplete; a long title with accented letters made a 200-octet SUMMARY line). tools/check.sh: all clear but three accessibility tests in Firefox, not installed on this machine; CI runs Firefox.
 - **Human Review Status**: Pending review
 - **Git Hash**: 87f78b4
+
+## [2026-12-09 14:40 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: Two gaps a code review found beside the previous commit: a carriage return in a name could break a calendar feed line, and the browser could restore a stale box or choice in forms other than Settings.
+- **Sections/Files Affected**: apps/events/views_member.py (_ics_escape turns a Windows or lone carriage return into a line break before escaping); templates: 26 forms that post a checkbox, radio or select now carry autocomplete="off" (acting view, member edit, announcements, agreements, approvals, the slot's forms, responsible adults, bulk seats, event detail, my schedule, publish, rules, permission levels), among them the "I understand this cannot be undone" boxes on deleting and cancelling an event; tests in apps/events/tests/test_roster.py and apps/ops/tests/test_forms_keep_no_stale_state.py (new, a guard over every template, so a new form of the kind must carry it too).
+- **Nature of Contribution**: Code generation, test-first; both tests failed first (a raw CR in the feed; the guard listed the 26 forms). The attribute was added by a script to exactly the forms the guard listed, right after method="post". tools/check.sh: all clear but three accessibility tests in Firefox, not installed on this machine; CI runs Firefox.
+- **Human Review Status**: Pending review
+- **Git Hash**: [pending]

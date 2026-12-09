@@ -244,6 +244,8 @@ def _ics_dt(dt) -> str:
 
 
 def _ics_escape(text: str) -> str:
+    # A Windows or old Mac line break is a line break too; a raw CR would end the feed's line.
+    text = text.replace("\r\n", "\n").replace("\r", "\n")
     return text.replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,").replace("\n", "\\n")
 
 
