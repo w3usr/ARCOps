@@ -31,7 +31,8 @@
       </c-slot>
     </c-panel>
   {% endif %}
-  <form method="post" class="stack" enctype="multipart/form-data">
+  {# autocomplete: Firefox restored stale values on reload, and saving stored them #}
+  <form method="post" class="stack" enctype="multipart/form-data" autocomplete="off">
     {% csrf_token %}
     {% for label, rows, anchor in groups %}
       <section class="section stack" aria-labelledby="{{ anchor }}">

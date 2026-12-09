@@ -247,6 +247,21 @@ def _ics_escape(text: str) -> str:
     return text.replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,").replace("\n", "\\n")
 
 
+def _ics_fold(line: str) -> str:
+    """RFC 5545 section 3.1: at most 75 octets a line; the rest continues on lines that begin
+    with a space. A character is never split, as a UTF-8 one can be several octets."""
+    parts, part, size = [], "", 0
+    for ch in line:
+        n = len(ch.encode())
+        if size + n > 75:
+            parts.append(part)
+            part, size = " ", 1
+        part += ch
+        size += n
+    parts.append(part)
+    return "\r\n".join(parts)
+
+
 def ical_feed(request, token):
     """A per-member signed URL; works without signing in so a phone calendar can subscribe."""
     user = User.objects.filter(calendar_key=token, is_active=True).first()
@@ -288,7 +303,7 @@ def ical_feed(request, token):
             "END:VEVENT",
         ]
     lines.append("END:VCALENDAR")
-    body = "\r\n".join(lines) + "\r\n"
+    body = "\r\n".join(_ics_fold(line) for line in lines) + "\r\n"
     resp = HttpResponse(body, content_type="text/calendar; charset=utf-8")
     resp["Content-Disposition"] = 'inline; filename="slots.ics"'
     return resp

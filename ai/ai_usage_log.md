@@ -6307,3 +6307,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Code generation, test-first, one slice at a time; each test failed first (no count in /healthz; selfcheck passed after a server error; retention reported no count). SK chose the design (a table; any error, not a threshold). tools/check.sh: all clear but three accessibility tests in Firefox, not installed on this machine; CI runs Firefox.
 - **Human Review Status**: Pending review
 - **Git Hash**: a159063
+
+## [2026-12-09 14:25 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: Two small fixes before a production batch: the Settings form asks the browser not to restore values, and the calendar feed folds long lines as the calendar standard requires.
+- **Sections/Files Affected**: templates/ops/settings.html (autocomplete="off" on the settings form: Firefox put a value back into a field after a reload, and saving stored it); apps/events/views_member.py (_ics_fold: every feed line at most 75 octets, continued on lines that begin with a space, never splitting a character, RFC 5545 section 3.1); tests in apps/ops/tests/test_settings_and_privacy.py and apps/events/tests/test_roster.py.
+- **Nature of Contribution**: Code generation, test-first; both tests failed first (the form had no autocomplete; a long title with accented letters made a 200-octet SUMMARY line). tools/check.sh: all clear but three accessibility tests in Firefox, not installed on this machine; CI runs Firefox.
+- **Human Review Status**: Pending review
+- **Git Hash**: [pending]

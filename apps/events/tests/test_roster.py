@@ -1002,3 +1002,23 @@ def test_roster_and_coverage_read_credentials_once_and_still_say_who_is_missing(
     assert shown.count("Needs someone with computer access") == 1
     assert (cov["needs"], cov["covered"]) == (1, 5)
     assert len(q) < 40, len(q)
+
+
+def test_a_long_entry_in_the_calendar_feed_is_folded_as_calendars_expect(officer, member):
+    """RFC 5545 section 3.1: a line is at most 75 octets, longer content continues on lines that
+    begin with a space. A calendar may refuse a feed that runs past it."""
+    title = "Ünïversity Field Day: the long weekend, all bands, every mode, " * 3
+    ev = Event.objects.create(title=title, state=Event.State.PUBLISHED, created_by=officer)
+    start = timezone.now() + timedelta(days=7)
+    Event.objects.filter(pk=ev.pk).update(start=start, end=start + timedelta(hours=1))
+    ev.refresh_from_db()
+    loc = Location.objects.create(event=ev, name="Ëmergency Operations Centre, second floor")
+    (slot,) = generate_slots(ev, [Position.objects.create(location=loc, name="Run")], minutes=60)
+    SignUp.objects.create(slot=slot, user=member, role="operator")
+    member.calendar_key = "k" * 40
+    member.save(update_fields=["calendar_key"])
+    body = Client().get(f"/events/feed/{member.calendar_key}.ics").content
+    lines = body.split(b"\r\n")
+    assert all(len(line) <= 75 for line in lines), max(lines, key=len)
+    unfolded = body.replace(b"\r\n ", b"").decode()
+    assert f"SUMMARY:{title.replace(',', chr(92) + ',')}: Run as Operator" in unfolded
