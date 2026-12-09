@@ -6283,3 +6283,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Code generation, test-first (the settings page made 51 settings queries; now at most 4). tools/check.sh: all clear but three accessibility tests in Firefox, not installed on this machine; Chromium and WebKit pass, and CI runs Firefox. The review's other findings were judged and left, with reasons given to SK: a license created on another instance of the member is not reachable from any caller today; no setting is saved inside a transaction; loading every setting row is the intended trade.
 - **Human Review Status**: Pending review
 - **Git Hash**: 6af5137
+
+## [2026-12-09 13:23 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: Finish the query-count work, test-first: four events pages that asked the database again for every row now read a fixed number of queries however much they show.
+- **Sections/Files Affected**: apps/events/views.py (a member's schedule loads each sign-up's member with it; the events list reads the viewer's captaincies once and works out coverage for all its live events together); apps/events/services/roster.py (coverages(), coverage() for several events from one read of their slots; coverage() now asks it for one); apps/events/services/participation.py (slots load their position and location, everyone's credentials in one query, first-time participants in one query); tests in apps/events/tests/test_query_counts.py (new, four pages each read at two sizes), apps/events/tests/test_participation.py (a member who checked in to an earlier event is no first-timer; passes on the old code and the new) and apps/events/tests/test_manage.py (its coverage spy follows the list to coverages()).
+- **Nature of Contribution**: Code generation, test-first, one page at a time; each page test failed first (schedule 16 vs 31 queries at 5 and 20 sign-ups, member's events list 16 vs 31, participation 45 vs 120, officer's events list 26 vs 71). On the demo club, participation went from 38 to 21 queries and a member's schedule from 13 to 11. tools/check.sh: all clear but three accessibility tests in Firefox, not installed on this machine; CI runs Firefox.
+- **Human Review Status**: Pending review
+- **Git Hash**: [pending]

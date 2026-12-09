@@ -210,17 +210,27 @@ def coverage(event: Event, now: datetime | None = None) -> dict:
     """The roster's Coverage counts without the roster: how many slots are open, covered, need
     someone, or closed, worded as a member reads the roster. Home shows it for the next event a
     captain runs."""
+    return coverages([event], now)[event.pk]
+
+
+def coverages(events, now: datetime | None = None) -> dict[int, dict]:
+    """coverage() for several events at once, by event id, from one read of all their slots: the
+    Events page shows it for every event a captain runs."""
     now = now or timezone.now()
-    published = event.state == Event.State.PUBLISHED
-    locked = event.state == Event.State.LOCKED
-    counts = {"total": 0, "open": 0, "covered": 0, "needs": 0, "closed": 0}
+    by_event = {
+        e.pk: {"total": 0, "open": 0, "covered": 0, "needs": 0, "closed": 0} for e in events
+    }
     slots = list(
-        Slot.objects.filter(position__location__event=event, cancelled=False)
+        Slot.objects.filter(position__location__event__in=list(by_event), cancelled=False)
         .select_related("position__location__event")
         .prefetch_related("signups__user__license", "signups__responsible_adults", "capacities")
     )
     held = held_for(slots)
     for s in slots:
+        event = s.position.location.event
+        published = event.state == Event.State.PUBLISHED
+        locked = event.state == Event.State.LOCKED
+        counts = by_event[event.pk]
         signups = list(s.signups.all())
         taken = Counter(su.role for su in signups)
         open_roles = [c.role for c in s.capacities.all() if taken[c.role] < c.capacity]
@@ -236,7 +246,7 @@ def coverage(event: Event, now: datetime | None = None) -> dict:
         )
         counts["total"] += 1
         counts[BUCKET[shown.key]] += 1
-    return counts
+    return by_event
 
 
 def _unlabelled(text: str, label: str) -> str:

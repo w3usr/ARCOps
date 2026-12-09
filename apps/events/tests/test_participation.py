@@ -91,3 +91,30 @@ def test_participation_counts_hours_people_and_first_timers():
     assert "first_time_participants,1" in csv_body
     c.force_login(a)
     assert c.get(f"/events/{e.pk}/participation/").status_code == 404
+
+
+def test_someone_who_checked_in_to_an_earlier_event_is_no_first_timer():
+    start = timezone.now() - timedelta(days=2)
+    events = []
+    for title, at in (("Old", start - timedelta(days=30)), ("Sprint", start)):
+        ev = Event.objects.create(title=title, state=Event.State.COMPLETED)
+        ev.start, ev.end = at, at + timedelta(hours=1)
+        ev.save(update_fields=["start", "end"])
+        pos = Position.objects.create(
+            location=Location.objects.create(event=ev, name="S"), name="R"
+        )
+        events.append(
+            (ev, Slot.objects.create(position=pos, start=at, end=at + timedelta(hours=1)))
+        )
+    (old, old_slot), (ev, slot) = events
+    veteran, newcomer = (
+        User.objects.create_user(f"{n}@example.org", "pw-Testing-123") for n in ("vet", "new")
+    )
+    SignUp.objects.create(
+        slot=old_slot, user=veteran, role="operator", checked_in_at=old_slot.start
+    )
+    for u in (veteran, newcomer):
+        SignUp.objects.create(slot=slot, user=u, role="operator", checked_in_at=slot.start)
+    r = participation(ev)
+    assert r["first_timer_ids"] == {newcomer.pk}
+    assert r["total"]["first_timers"] == 1

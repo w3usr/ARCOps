@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from ..models import Event, SignUp, Slot
 from .slots import on_air
-from .viability import evaluate
+from .viability import evaluate, held_for
 
 
 def _hours(slots) -> float:
@@ -16,6 +16,7 @@ def _hours(slots) -> float:
 def participation(event: Event) -> dict:
     slots = list(
         Slot.objects.filter(position__location__event=event, cancelled=False, kind="operating")
+        .select_related("position__location__event")
         .prefetch_related("signups__user", "signups__user__license", "signups__responsible_adults")
         .order_by("start")
     )
@@ -28,25 +29,25 @@ def participation(event: Event) -> dict:
             if su.checked_in_at and not su.no_show:
                 people[su.user_id]["checked_in"] += 1
     # first-timers: checked in here and never checked in to an earlier event
-    for pk, p in people.items():
-        if p["checked_in"]:
-            earlier = (
-                SignUp.objects.filter(
-                    user_id=pk,
-                    checked_in_at__isnull=False,
-                    no_show=False,
-                    slot__start__lt=slots[0].start if slots else None,
-                )
-                .exclude(slot__position__location__event=event)
-                .exists()
+    checked_in = {pk for pk, p in people.items() if p["checked_in"]}
+    if checked_in:
+        earlier = set(
+            SignUp.objects.filter(
+                user_id__in=checked_in,
+                checked_in_at__isnull=False,
+                no_show=False,
+                slot__start__lt=slots[0].start,
             )
-            if not earlier:
-                first_timers.add(pk)
+            .exclude(slot__position__location__event=event)
+            .values_list("user_id", flat=True)
+        )
+        first_timers = checked_in - earlier
+    held = held_for(slots)  # everyone's credentials in one query, for evaluate()
 
     def block(sub):
         # "Covered" is the roster's word for a slot that can run (A36)
         signed_up = [s for s in sub if s.signups.exists()]
-        covered = [s for s in sub if evaluate(s, list(s.signups.all())).status == "viable"]
+        covered = [s for s in sub if evaluate(s, list(s.signups.all()), held).status == "viable"]
         checked = {
             su.user_id for s in sub for su in s.signups.all() if su.checked_in_at and not su.no_show
         }

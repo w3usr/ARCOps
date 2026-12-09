@@ -44,16 +44,23 @@ def event_list(request):
             (past if over else upcoming).append(e)
     upcoming.sort(key=lambda e: e.start or now)
     # Each row's date tile, in the viewer's zone (A38), and a captain's coverage counts.
-    from .services.roster import coverage
+    from .services.roster import coverages
 
     for e in upcoming + past:
         e.tile = e.start
     # Coverage is worked out slot by slot, so only for an event members sign up to: never for a
     # draft or a canceled one, which an officer may have hundreds of (dev).
+    # can_captain, asked once for the whole list rather than once an event.
+    manages = request.user.may("manage_events")
+    captained = (
+        set() if manages else set(request.user.captaincies.values_list("event_id", flat=True))
+    )
     for e in upcoming:
-        e.captain = request.user.can_captain(e)
-        live = e.state in (Event.State.PUBLISHED, Event.State.LOCKED)
-        e.cov = coverage(e, now) if e.captain and live else None
+        e.captain = manages or e.pk in captained
+    live = (Event.State.PUBLISHED, Event.State.LOCKED)
+    cov = coverages([e for e in upcoming if e.captain and e.state in live], now)
+    for e in upcoming:
+        e.cov = cov.get(e.pk)
     return render(
         request,
         "events/list.html",
@@ -380,7 +387,11 @@ def my_schedule(request):
         SignUp.objects.filter(user=request.user, slot__cancelled=False)
         .exclude(slot__position__location__event__state=Event.State.CANCELLED)
         .select_related(
-            "slot", "slot__position", "slot__position__location", "slot__position__location__event"
+            "user",  # the page reads each one's under_18
+            "slot",
+            "slot__position",
+            "slot__position__location",
+            "slot__position__location__event",
         )
         .order_by("slot__start")
     )

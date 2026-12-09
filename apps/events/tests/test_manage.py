@@ -315,9 +315,11 @@ def test_the_events_list_works_out_coverage_only_for_live_events(officer, monkey
     from apps.events.services import roster
 
     asked = []
-    real = roster.coverage
+    real = roster.coverages
     monkeypatch.setattr(
-        roster, "coverage", lambda e, now=None: asked.append(e.title) or real(e, now)
+        roster,
+        "coverages",
+        lambda events, now=None: asked.extend(e.title for e in events) or real(events, now),
     )
     start = timezone.now() + timedelta(days=10)
     for title, state in (
