@@ -6298,4 +6298,4 @@ carries the actual running model ID.
 - **Sections/Files Affected**: apps/comms/services.py (SHOWN, the fields a template may read of a member, an event and a slot; render_message turns every record in its context, nested in lists, dicts and querysets too, into those fields; printed whole, a record still reads as it did); apps/comms/tests/test_messages.py (two tests).
 - **Nature of Contribution**: Code generation, test-first. The first test failed by printing a password hash, an email address, the member's addresses and the superuser flag from an edited template; the second by printing a dict where a template printed a member whole. The members, events and slots that reach templates were found by recording render_message's context across the test suite; the shipped templates read only fields now in SHOWN. tools/check.sh quick clear.
 - **Human Review Status**: Pending review
-- **Git Hash**: [pending]
+- **Git Hash**: b0e3c3e
