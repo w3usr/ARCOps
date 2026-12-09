@@ -6258,3 +6258,4 @@ carries the actual running model ID.
 - **Nature of Contribution**: Code generation, test-first (the test failed before the fix). tools/check.sh quick clear; the agreement tests pass, the PDF ones with WeasyPrint's libraries on the path.
 - **Human Review Status**: Pending review
 - **Git Hash**: e244964
+- **Follow-up (2026-12-09 11:40 EST, from a review)**: a shipped path is read with normalise_static_path, as the pages read it, so an "assets/" default is found too; tests and tools/check.sh quick clear.

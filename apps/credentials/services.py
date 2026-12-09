@@ -14,7 +14,7 @@ from django.utils import timezone
 
 from apps.ops import when
 from apps.ops.audit import record
-from apps.ops.config import setting
+from apps.ops.config import normalise_static_path, setting
 
 from .models import (
     AgreementTemplate,
@@ -834,7 +834,7 @@ def _seal_data_uri() -> str:
             path = Path(settings.MEDIA_ROOT) / name.removeprefix("media/")
             found = str(path) if path.is_file() else None
         else:
-            found = finders.find(name.removeprefix("static/"))
+            found = finders.find(normalise_static_path(name))
         if not found:
             continue
         kind = mimetypes.guess_type(found)[0] or "image/png"
