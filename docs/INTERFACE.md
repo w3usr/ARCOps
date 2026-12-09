@@ -163,6 +163,10 @@ by hand; the library itself is React and is not used.
   `aria-label`, and the same name shown beside it on hover and focus, drawn by CSS from that
   label. It is square and as tall as a button of its size with words, so a ⋮ beside Announce
   lines up with it. Never a `title`, which a phone and the keyboard never show.
+  One more on a phone only: the event header's **Announce** shows its megaphone without the word,
+  so the captain's actions share the state tag's line and the header stays a row shorter; the
+  word stays in the page for a screen reader (`components.css`, `.event-head-row`; SK,
+  2026-11-27, kept 2026-12-09). From 40rem up it reads **Announce**.
 - **The club's color is on one button per form**, the primary. Every other button is neutral
   (D3), so the one that commits is the one that stands out.
 

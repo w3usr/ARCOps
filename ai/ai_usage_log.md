@@ -6339,3 +6339,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Draft, from the code at 6ecb7f9 and SK's decisions of 2026-12-09. Technical addendum A37 was written with its change earlier today.
 - **Human Review Status**: Pending review
 - **Git Hash**: efe2ad1
+
+## [2026-12-09 15:48 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: Record SK's decision to keep the event header's Announce as its icon alone on a phone.
+- **Sections/Files Affected**: docs/INTERFACE.md (Icons: the phone-only exception for Announce, with the word kept for a screen reader).
+- **Nature of Contribution**: Edit, from SK's decision of 2026-12-09 and the rule already in `static/css/components.css` (40rem).
+- **Human Review Status**: Pending review
+- **Git Hash**: [pending]
