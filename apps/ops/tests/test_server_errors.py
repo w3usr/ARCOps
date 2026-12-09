@@ -53,3 +53,14 @@ def test_a_counted_server_error_is_kept_thirty_days():
     c.get("/broken/")
     assert apply(timezone.now() + timedelta(days=29))["server_errors_deleted"] == 0
     assert apply(timezone.now() + timedelta(days=31))["server_errors_deleted"] == 1
+
+
+def test_the_drill_is_counted_as_a_real_server_error_would_be():
+    """T30's drill: an operator proves the alert end to end without breaking a page."""
+    from django.core.management import call_command
+    from django.core.management.base import CommandError
+
+    call_command("server_error_drill")
+    assert Client().get("/healthz").json()["server_errors_24h"] == 1
+    with pytest.raises(CommandError, match="1 server error"):
+        call_command("selfcheck")
