@@ -6306,4 +6306,4 @@ carries the actual running model ID.
 - **Sections/Files Affected**: apps/ops/models.py and migration 0015 (ServerError: when, route, status); apps/ops/middleware.py (the request log middleware counts a 5xx, and only logs a warning if the database will not take it); apps/ops/views.py (/healthz's server_errors_24h); apps/ops/management/commands/selfcheck.py (fails while a server error is under ten minutes old); apps/ops/retention.py (counts kept thirty days); apps/ops/tests/test_server_errors.py (new, three tests through a deliberately failing page added beside the application's own URLs); docs/TECHNICAL_REQUIREMENTS.md (addendum A37, the body unchanged).
 - **Nature of Contribution**: Code generation, test-first, one slice at a time; each test failed first (no count in /healthz; selfcheck passed after a server error; retention reported no count). SK chose the design (a table; any error, not a threshold). tools/check.sh: all clear but three accessibility tests in Firefox, not installed on this machine; CI runs Firefox.
 - **Human Review Status**: Pending review
-- **Git Hash**: [pending]
+- **Git Hash**: a159063
