@@ -6338,4 +6338,4 @@ carries the actual running model ID.
 - **Sections/Files Affected**: docs/REQUIREMENTS.md (functional addendum A57, FR-78: a message template reads only the fields a message shows; the addendum's dated footer; the requirements above unchanged); docs/INTERFACE.md (Forms: a form shows what is saved, not what the browser remembers; a person's own details say what they are, WCAG 1.3.5).
 - **Nature of Contribution**: Draft, from the code at 6ecb7f9 and SK's decisions of 2026-12-09. Technical addendum A37 was written with its change earlier today.
 - **Human Review Status**: Pending review
-- **Git Hash**: [pending]
+- **Git Hash**: efe2ad1
