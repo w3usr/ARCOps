@@ -1419,7 +1419,25 @@ two homes, the file and the database, and the deploy kept the file in play.
 The private deployment stops installing the overlay and running the import in the same change.
 *Record:* this addendum.
 
+### A37. TR-33: a server error makes the self-check fail
+
+**Original.** TR-33's self-check fails when `/healthz` does, which is when the database is
+unreachable. A page that answered with a server error (5xx) was logged and nothing more, so a
+broken page went unnoticed until someone mentioned it.
+
+**Decision.**
+- **Every server error is counted** in the database (when, the route, the status; the route only,
+  as in the request log). `/healthz` reports the last day's count as `server_errors_24h`.
+- **The self-check fails while any happened in the last ten minutes**, so the healthchecks.io
+  check that already watches it alerts, and clears on its own once the page stops failing. Any
+  error, not a number of them: a club's traffic is small, and each one is a bug.
+- **The count is kept thirty days** by the retention pass.
+- An error the application never sees (a worker killed for running too long, the web server's own
+  502) is not counted.
+
+**Decided** by SK on 2026-12-09, choosing "any error" over a threshold. *Record:* this addendum.
+
 <sub>Addendum drafted by Claude (Anthropic), `claude-opus-5-5`, at SK's direction on 2026-10-19
-(A1 to A4), 2026-10-20 (A5), 2026-10-26 (A6), 2026-10-28 (A7), 2026-10-30 (A8), 2026-11-03 (A9), 2026-11-06 (A10), 2026-11-12 (A11), 2026-11-16 (A12, A13), 2026-11-19 (A14, A15), 2026-11-23 (A16 to A19), 2026-11-24 (A20), 2026-11-25 (A21 to A27), 2026-11-27 (A28 and its amendment, A29), 2026-11-30 (A30 to A33), 2026-12-03 (A34, A35), 2026-12-04 (their merge and adoption) and 2026-12-08 (A36), from the dated decision records named in each entry; the
+(A1 to A4), 2026-10-20 (A5), 2026-10-26 (A6), 2026-10-28 (A7), 2026-10-30 (A8), 2026-11-03 (A9), 2026-11-06 (A10), 2026-11-12 (A11), 2026-11-16 (A12, A13), 2026-11-19 (A14, A15), 2026-11-23 (A16 to A19), 2026-11-24 (A20), 2026-11-25 (A21 to A27), 2026-11-27 (A28 and its amendment, A29), 2026-11-30 (A30 to A33), 2026-12-03 (A34, A35), 2026-12-04 (their merge and adoption) 2026-12-08 (A36) and 2026-12-09 (A37), from the dated decision records named in each entry; the
 technical requirements above are unchanged.<br>Co-Authored-By: Claude Opus 5.5
 &lt;noreply@anthropic.com&gt;</sub>

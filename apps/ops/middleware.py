@@ -97,4 +97,11 @@ class RequestLogMiddleware:
             "user": user.pk if user is not None and user.is_authenticated else None,
         }
         request_log.info("request", extra={"fields": fields})
+        if response.status_code >= 500:
+            from .models import ServerError
+
+            try:
+                ServerError.objects.create(route=fields["route"][:200], status=response.status_code)
+            except Exception:  # noqa: BLE001 - the database may be what failed; the log line stands
+                request_log.warning("server error not counted", exc_info=True)
         return response

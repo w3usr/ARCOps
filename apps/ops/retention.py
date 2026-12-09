@@ -93,6 +93,13 @@ def apply(now=None) -> dict:
     qs = JobRun.objects.filter(started__lt=now - dt.timedelta(days=90)).exclude(pk__in=keep)
     counts["job_runs_deleted"] = qs.delete()[0]
 
+    # Server errors: counted for the self-check, which reads the last ten minutes; a month is
+    # kept for looking back.
+    from .models import ServerError
+
+    qs = ServerError.objects.filter(at__lt=now - dt.timedelta(days=30))
+    counts["server_errors_deleted"] = qs.delete()[0]
+
     if any(counts.values()):
         record(None, "retention.applied", after=counts)
     return counts

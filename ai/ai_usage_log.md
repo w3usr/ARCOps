@@ -6299,3 +6299,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Code generation, test-first. The first test failed by printing a password hash, an email address, the member's addresses and the superuser flag from an edited template; the second by printing a dict where a template printed a member whole. The members, events and slots that reach templates were found by recording render_message's context across the test suite; the shipped templates read only fields now in SHOWN. tools/check.sh quick clear.
 - **Human Review Status**: Pending review
 - **Git Hash**: b0e3c3e
+
+## [2026-12-09 14:08 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: A page that failed with a server error alerted nobody. Server errors are now counted, /healthz reports them, and the five-minute self-check fails while one is recent, so the healthchecks.io check already watching it alerts.
+- **Sections/Files Affected**: apps/ops/models.py and migration 0015 (ServerError: when, route, status); apps/ops/middleware.py (the request log middleware counts a 5xx, and only logs a warning if the database will not take it); apps/ops/views.py (/healthz's server_errors_24h); apps/ops/management/commands/selfcheck.py (fails while a server error is under ten minutes old); apps/ops/retention.py (counts kept thirty days); apps/ops/tests/test_server_errors.py (new, three tests through a deliberately failing page added beside the application's own URLs); docs/TECHNICAL_REQUIREMENTS.md (addendum A37, the body unchanged).
+- **Nature of Contribution**: Code generation, test-first, one slice at a time; each test failed first (no count in /healthz; selfcheck passed after a server error; retention reported no count). SK chose the design (a table; any error, not a threshold). tools/check.sh: all clear but three accessibility tests in Firefox, not installed on this machine; CI runs Firefox.
+- **Human Review Status**: Pending review
+- **Git Hash**: [pending]

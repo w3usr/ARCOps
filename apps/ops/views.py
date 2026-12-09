@@ -18,7 +18,7 @@ from apps.events.services.viability import checkin_window_open
 
 from . import jobs
 from .config import setting
-from .models import JobRun
+from .models import JobRun, ServerError
 from .templatetags.nav import _ICONS
 
 
@@ -42,6 +42,7 @@ def healthz(request):
     body["last_uls_sync"] = last.finished.isoformat() if last and last.finished else None
     since = timezone.now() - timezone.timedelta(hours=24)
     body["outbox_failed_24h"] = Outbox.objects.filter(state="failed", created__gte=since).count()
+    body["server_errors_24h"] = ServerError.objects.filter(at__gte=since).count()
     body["email_delivery"] = setting("defaults.email_delivery", "off")
     body["jobs"] = {
         name: (run.finished.isoformat() if run and run.finished else None)

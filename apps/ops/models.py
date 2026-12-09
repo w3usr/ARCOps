@@ -55,6 +55,18 @@ class AuditLog(models.Model):
         return f"{self.at:%Y-%m-%d %H:%M} {self.action} {self.subject_type}:{self.subject_id}"
 
 
+class ServerError(models.Model):
+    """A request answered with a server error (5xx). Counted by /healthz, and selfcheck fails
+    while one is recent (TR-33). The route only, as in the request log: a path can hold a token."""
+
+    at = models.DateTimeField(auto_now_add=True, db_index=True)
+    route = models.CharField(max_length=200)
+    status = models.PositiveSmallIntegerField()
+
+    def __str__(self) -> str:
+        return f"{self.at:%Y-%m-%d %H:%M} {self.status} {self.route}"
+
+
 class JobRun(models.Model):
     """One run of a scheduled job (TR-11); the status page (FR-93) reads these."""
 
