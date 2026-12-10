@@ -6371,3 +6371,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Code generation, test first: the two behaviour tests failed before their fixes; two test helpers now ask before confirming, as the rule requires. The CSS change was checked in a browser by an acceptance scenario, at desktop and phone widths. `tools/check.sh` passes except the three Firefox accessibility tests, which need Firefox (run in CI).
 - **Human Review Status**: Pending review
 - **Git Hash**: a4fc3ee
+
+## [2026-12-10 11:31 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: Findings of a code review of `a4fc3ee`. The ask was one session key that nothing cleared, so after one confirmed raise a confirmation given for something else raised the level again unasked; each guarded act (raising the level, the computer password) now keeps its own ask, and spending a confirmation clears that act's ask. The acting view's docstring said a recent confirmation is not asked for twice and is rewritten. Saving a slot's override unchanged stored an override when the event's rule still held a credential since taken off the club's list.
+- **Sections/Files Affected**: apps/accounts/reauth.py, apps/accounts/views_acting.py, apps/credentials/views.py, apps/events/views_rules.py; tests in apps/accounts/tests/test_acting_view.py, apps/credentials/tests/test_phase4.py, apps/events/tests/test_defaults_shown.py
+- **Nature of Contribution**: Code generation, test first: three new tests, each failing before its fix (the one across the two acts also run against the committed code, where it fails). `tools/check.sh` passes except the three Firefox accessibility tests, which need Firefox (run in CI).
+- **Human Review Status**: Pending review
+- **Git Hash**: [filled in after committing]

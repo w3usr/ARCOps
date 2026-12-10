@@ -55,10 +55,10 @@ def _just_confirmed(client):
     recent sign-in (apps.accounts.reauth). The raise is taken as having asked a moment before,
     so this stands for a confirmation given for it.
     """
-    from apps.accounts.reauth import ASKED
+    from apps.accounts.reauth import ASKED, RAISE
 
     session = client.session
-    session[ASKED] = time.time() - 1
+    session[ASKED] = {RAISE: time.time() - 1}
     session.save()
     _records(client, [{"method": "password", "at": time.time(), "reauthenticated": True}])
     return client
@@ -319,6 +319,24 @@ def test_a_confirmation_given_for_something_else_does_not_raise_the_level():
     c.get("/")
     c.get("/accounts/2fa/webauthn/add/")  # sends the person to Confirm Access
     c.post("/accounts/reauthenticate/", {"password": PASSWORD})
+    r = c.post("/me/level/", {"view": "sysadmin"})
+    assert "/accounts/reauthenticate/" in r["Location"]
+    assert c.session["acting_view"] == "advisor"
+
+
+def test_after_one_confirmed_raise_a_confirmation_for_something_else_still_does_not_raise():
+    """An ask is used up with the confirmation it was for: once one raise has asked and been
+    confirmed, a later confirmation given for something else (adding a passkey) does not raise."""
+    c = _signed_in(_sysadmin())
+    c.get("/")
+    r = c.post("/me/level/", {"view": "sysadmin"})
+    assert "/accounts/reauthenticate/" in r["Location"]
+    c.post("/accounts/reauthenticate/", {"password": PASSWORD})
+    c.get("/me/level/")  # back from Confirm Access: the raise completes and spends it
+    assert c.session["acting_view"] == "sysadmin"
+    c.post("/me/level/", {"view": "advisor"})
+
+    c.post("/accounts/reauthenticate/", {"password": PASSWORD})  # confirmed for a passkey
     r = c.post("/me/level/", {"view": "sysadmin"})
     assert "/accounts/reauthenticate/" in r["Location"]
     assert c.session["acting_view"] == "advisor"

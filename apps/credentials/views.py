@@ -18,7 +18,7 @@ from django.views.decorators.http import require_POST
 
 from apps.accounts import views_addresses
 from apps.accounts.adapter import client_ip
-from apps.accounts.reauth import ask, is_confirmed, spend
+from apps.accounts.reauth import COMPUTER_PASSWORD, ask, is_confirmed, spend
 from apps.ops import when
 from apps.ops.audit import record
 from apps.ops.config import institution_domains, setting
@@ -593,8 +593,8 @@ def computer_password(request):
     today = timezone.now().date()
     if request.user.under_18 or not holds(request.user, "it_access", today):
         return render(request, "credentials/password_denied.html", status=403)
-    if not is_confirmed(request):
-        ask(request)
+    if not is_confirmed(request, COMPUTER_PASSWORD):
+        ask(request, COMPUTER_PASSWORD)
         back = request.get_full_path()
         return redirect(f"{reverse('account_reauthenticate')}?{urlencode({'next': back})}")
     try:
@@ -610,7 +610,7 @@ def computer_password(request):
         )
         secret = None
     if secret:
-        spend(request)  # good for this view of it, not for the next
+        spend(request, COMPUTER_PASSWORD)  # good for this view of it, not for the next
     return render(request, "credentials/password.html", {"secret": secret})
 
 

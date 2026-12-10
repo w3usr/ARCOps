@@ -1439,3 +1439,22 @@ def test_the_seal_is_an_uploaded_logo_wherever_the_server_runs(settings, tmp_pat
     (tmp_path / "elsewhere").mkdir()
     monkeypatch.chdir(tmp_path / "elsewhere")
     assert _seal_data_uri() == "data:image/png;base64,cG5nIGJ5dGVz"
+
+
+def test_a_confirmation_for_the_computer_password_does_not_raise_the_level():
+    """Each guarded act keeps its own ask: confirming for the computer password, and leaving
+    without reading it, leaves nothing that raises a sysadmin's level."""
+    _, _, _, t_it = _setup()
+    holder = _user("sysh@example.org", first_name="Sy", last_name="Sholder")
+    holder.is_superuser = True
+    holder.save()
+    _approved(holder, t_it, timezone.now().date() + dt.timedelta(days=200))
+    c = Client()
+    c.force_login(holder)
+    c.get("/")
+    r = c.get("/credentials/computer-password/")
+    assert "/accounts/reauthenticate/" in r["Location"]
+    c.post("/accounts/reauthenticate/", {"password": "pw-Testing-123"})
+    r = c.post("/me/level/", {"view": "sysadmin"})
+    assert "/accounts/reauthenticate/" in r["Location"]
+    assert c.session["acting_view"] != "sysadmin"

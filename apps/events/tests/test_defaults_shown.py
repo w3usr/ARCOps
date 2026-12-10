@@ -339,3 +339,26 @@ def test_a_credential_not_on_the_clubs_list_is_not_saved_into_a_rule(officer):
     )
     rule = EligibilityRule.objects.get(event=ev, role="mentor")
     assert rule.required_credentials == ["station_access"]
+
+
+def test_a_slot_saved_untouched_follows_the_event_after_a_credential_leaves_the_list(officer):
+    """FR-53: the slot form shows the event's rule without a credential the club has since taken
+    off its list, and drops it if posted. Saved unchanged, the slot still follows the event rather
+    than storing an override of its own."""
+    _mentor_needs_a_license()
+    c = _as(officer)
+    ev = _future(c)
+    EligibilityRule.objects.create(
+        event=ev, role="mentor", required_credentials=["station_access", "key_fob"]
+    )
+    slot = _live(ev).first()
+    c.post(
+        f"/events/{ev.pk}/slot/{slot.pk}/eligibility/",
+        {
+            "role": "mentor",
+            "class_mentor": "",
+            "cred_mentor": ["station_access"],
+            "minors_mentor": "on",
+        },
+    )
+    assert not EligibilityRule.objects.filter(slot=slot).exists()

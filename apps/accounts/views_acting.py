@@ -4,8 +4,8 @@ Raising the level asks the person to prove who they are, and that proof is the s
 library's, not ours: it accepts a password **or a passkey**, whichever the account carries.
 So the page holds no password field. Choosing a level that can do more sends the person to
 Confirm Access, which offers whatever they have enrolled, and brings them back here to finish
-the change. Someone who confirmed a moment ago is not asked twice, which is the same window
-that guards adding a second factor (TR-17).
+the change. Every raise asks for its own confirmation: one given a moment ago for something
+else, such as adding a second factor, does not count (apps.accounts.reauth).
 """
 
 from __future__ import annotations
@@ -27,7 +27,7 @@ from .acting import available_views, current_view, raises_privilege, set_view
 
 # The public module of this name is a deprecation shim around the same function; the
 # library's own views import it from here.
-from .reauth import ask, is_confirmed, spend
+from .reauth import RAISE, ask, is_confirmed, spend
 
 PENDING = "acting_view_pending"  # the level asked for, while Confirm Access happens
 # How long that request stands. Confirming access for something else, and then wandering back to
@@ -65,12 +65,12 @@ def acting_view(request):
         wanted = pending.get("view", "")
         if wanted not in {v["key"] for v in views}:
             raise Http404
-        if not is_confirmed(request):
+        if not is_confirmed(request, RAISE):
             record(user, "view.raise_refused", user, before={"from": now}, after={"to": wanted})
             messages.error(request, "That was not confirmed, so the level is unchanged.")
             return redirect("acting_view")
         # Spent on this raise, so the next one asks again and nobody is sysadmin by accident.
-        spend(request)
+        spend(request, RAISE)
         return _raise_to(request, views, now, wanted, pending.get("next") or "")
 
     if request.method == "POST":
@@ -83,11 +83,13 @@ def acting_view(request):
             return redirect(nxt or "dashboard")
 
         if raises_privilege(user, now, wanted):
-            if is_confirmed(request):
-                spend(request)
+            # Confirmed after an earlier ask for a raise whose return was lost (a forgotten
+            # pending request, or this form posted again instead): that ask was this act's.
+            if is_confirmed(request, RAISE):
+                spend(request, RAISE)
                 return _raise_to(request, views, now, wanted, nxt)
             request.session[PENDING] = {"view": wanted, "next": nxt, "at": time.time()}
-            ask(request)
+            ask(request, RAISE)
             back = reverse("acting_view")
             return redirect(f"{reverse('account_reauthenticate')}?{urlencode({'next': back})}")
         else:

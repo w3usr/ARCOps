@@ -96,12 +96,16 @@ def limits_save(request, pk):
     return redirect("event_step", pk=pk, step="slots")
 
 
+def _club_credentials() -> set[str]:
+    return {k for k, _ in credential_choices()}
+
+
 def _rule_from_post(post, role: str) -> dict:
     """A rule as the form gives it. "Any class" is a valid license of any class: the license
     among the required credentials, which is how the club's default states it. A credential off
     the club's list is dropped: no member could hold it."""
     cls = post.get(f"class_{role}", "") or ""
-    kept = {k for k, _ in credential_choices()} - {"amateur_license"}
+    kept = _club_credentials() - {"amateur_license"}
     creds = [c for c in post.getlist(f"cred_{role}") if c in kept]
     if cls == "any":
         cls, creds = "", ["amateur_license", *creds]
@@ -173,7 +177,13 @@ def slot_eligibility(request, pk, slot_id):
     slot = get_object_or_404(Slot, pk=slot_id, position__location__event=event)
     role = request.POST.get("role", "")
     d = _rule_from_post(request.POST, role)
-    if request.POST.get("clear") or same_rule(d, event_rule(event, role)):
+    # The event's rule as the form showed it: a credential since taken off the club's list is
+    # neither shown nor kept when posted, so it cannot make an untouched save an override.
+    shown_rule = event_rule(event, role)
+    shown_rule["required_credentials"] = [
+        c for c in shown_rule["required_credentials"] if c in _club_credentials()
+    ]
+    if request.POST.get("clear") or same_rule(d, shown_rule):
         # cleared, or saved as the event's own rule, which the form starts from: none
         EligibilityRule.objects.filter(slot=slot, role=role).delete()
         messages.success(
