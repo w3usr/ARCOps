@@ -184,9 +184,11 @@ def expire_offers(now: datetime | None = None) -> int:
 
 
 def on_place_opened(slot: Slot, role: str) -> None:
-    """Hook for the cancel and remove paths."""
+    """Hook for the paths that open places: a cancellation, a removal, seats added, a merge.
+    Several places can open at once, so each goes to the next in line."""
     try:
-        offer_next(slot, role)
+        while offer_next(slot, role):
+            pass
     except Exception:  # noqa: BLE001 - a waitlist hiccup must not break a cancellation
         import logging
 

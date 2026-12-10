@@ -315,3 +315,20 @@ def test_two_seats_freed_go_to_the_two_waiting_in_turn(officer):
     first.refresh_from_db()
     second.refresh_from_db()
     assert (first.state, second.state) == (Waitlist.State.OFFERED, Waitlist.State.OFFERED)
+
+
+def test_seats_added_together_are_offered_to_as_many_waiting(
+    officer, django_capture_on_commit_callbacks
+):
+    """FR-57: one seat, taken, two waiting. Raising the seats to three opens two places at once:
+    both waiting are offered one, so a direct sign-up cannot take the second ahead of B."""
+    now = timezone.now()
+    holder, a, b = (_user(f"{n}@example.org") for n in ("sh", "sa", "sb"))
+    ev, (slot, _) = _event(now + timedelta(days=2), captain=officer)
+    SignUp.objects.create(slot=slot, user=holder, role="operator")
+    first, second = waitlist.join(a, slot, "operator"), waitlist.join(b, slot, "operator")
+    with django_capture_on_commit_callbacks(execute=True):
+        _client(officer).post(f"/events/{ev.pk}/slot/{slot.pk}/seats/", {"cap_operator": "3"})
+    first.refresh_from_db()
+    second.refresh_from_db()
+    assert (first.state, second.state) == (Waitlist.State.OFFERED, Waitlist.State.OFFERED)

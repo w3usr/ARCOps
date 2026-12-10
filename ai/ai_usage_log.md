@@ -6411,3 +6411,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Draft (addendum entries), written by a delegated Claude session running the reconciliation, checked against the code at 438a8cf; read before committing. Body text unchanged.
 - **Human Review Status**: Pending review
 - **Git Hash**: 3602a28
+
+## [2026-12-10 16:06 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: A defect the day's reconciliation found: places opened together (seats raised, a merge) offered only the first to the waitlist, leaving the rest open to a direct sign-up ahead of those waiting (FR-57). The shared hook now offers until no place is open or nobody waits.
+- **Sections/Files Affected**: apps/events/services/waitlist.py (on_place_opened); apps/events/tests/test_bug_batch.py
+- **Nature of Contribution**: Code generation, test first: the new test failed before the fix (B left pending). All events tests pass; tools/check.sh quick clear.
+- **Human Review Status**: Pending review
+- **Git Hash**: [filled in after committing]
