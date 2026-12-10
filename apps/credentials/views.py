@@ -22,7 +22,7 @@ from apps.accounts.reauth import COMPUTER_PASSWORD, ask, is_confirmed, spend
 from apps.ops import when
 from apps.ops.audit import record
 from apps.ops.config import institution_domains, setting
-from apps.ops.tables import chosen, export_url, sorted_columns, summary
+from apps.ops.tables import chosen, csv_writer, export_url, sorted_columns, summary
 
 from .models import AgreementTemplate, CredentialDecision, CredentialType, SignedAgreement
 from .services import approve, default_expiry, holds, log_decision, reveal_shared_secret
@@ -299,7 +299,6 @@ def approve_many(request):
 
 def _decisions_csv(request):
     """The log as a file: the search, both filters and the sort, the same as the screen."""
-    import csv
 
     from django.http import HttpResponse
 
@@ -307,7 +306,7 @@ def _decisions_csv(request):
     rows = context["log"].paginator.object_list
     resp = HttpResponse(content_type="text/csv")
     resp["Content-Disposition"] = 'attachment; filename="access-decisions.csv"'
-    w = csv.writer(resp)
+    w = csv_writer(resp)
     w.writerow(
         [
             "when_utc",

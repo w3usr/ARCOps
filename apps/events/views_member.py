@@ -3,7 +3,6 @@ and for captains and officers the roster CSV (FR-85) and the cross-event view (F
 
 from __future__ import annotations
 
-import csv
 from datetime import timedelta
 
 from django.contrib import messages
@@ -16,6 +15,7 @@ from django.views.decorators.http import require_POST
 from apps.accounts.models import User
 from apps.ops.audit import record
 from apps.ops.config import setting
+from apps.ops.tables import csv_writer
 from apps.ops.templatetags.labels import role_label
 
 from .models import Event, RoleCapacity, SignUp, Slot, Waitlist
@@ -308,7 +308,7 @@ def roster_csv(request, pk):
     zone = display_zone(event)
     resp = HttpResponse(content_type="text/csv")
     resp["Content-Disposition"] = f'attachment; filename="roster-{event.pk}.csv"'
-    w = csv.writer(resp)
+    w = csv_writer(resp)
     w.writerow(
         [
             "start_utc",
@@ -404,7 +404,7 @@ def participation_report(request, pk):
     if request.GET.get("format") == "csv":
         resp = HttpResponse(content_type="text/csv")
         resp["Content-Disposition"] = f'attachment; filename="participation-{event.pk}.csv"'
-        w = csv.writer(resp)
+        w = csv_writer(resp)
         cols = [
             "slots",
             "hours_scheduled",

@@ -6387,3 +6387,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Code generation, test first: the new test failed before the fix (the level rose without asking). `tools/check.sh` passes except the three Firefox accessibility tests, which need Firefox (run in CI).
 - **Human Review Status**: Pending review
 - **Git Hash**: f126b6b
+
+## [2026-12-10 12:30 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: Two findings of a read-only quality audit of this repository. A waitlist allowed only one open offer per slot and role, so when two seats freed at once the second person waiting got nothing and a direct sign-up could take the second seat ahead of them; an offer is now made under the slot's row lock, as taking a seat is, and the seat count (which already counts open offers) decides. CSV exports wrote member-typed text raw, so a cell starting with =, +, - or @ ran as a formula when opened in a spreadsheet; every export now writes through one writer that puts an apostrophe before such text.
+- **Sections/Files Affected**: apps/events/services/waitlist.py, apps/ops/tables.py (csv_writer), apps/events/views_member.py, apps/accounts/views_members.py, apps/credentials/views_reports.py, apps/credentials/views.py; tests in apps/events/tests/test_bug_batch.py, apps/events/tests/test_phase2.py
+- **Nature of Contribution**: Code generation, test first: both new tests failed before their fixes. All 910 application tests pass; `tools/check.sh quick` is clear.
+- **Human Review Status**: Pending review
+- **Git Hash**: [filled in after committing]

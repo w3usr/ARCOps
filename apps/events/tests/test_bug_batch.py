@@ -298,3 +298,20 @@ def test_the_slot_page_reads_the_same_whatever_the_size_of_the_event(officer):
             assert _client(officer).get(f"/events/{ev.pk}/slot/{slots[0].pk}/").status_code == 200
         counts.append(len(q))
     assert counts[0] == counts[1], counts
+
+
+def test_two_seats_freed_go_to_the_two_waiting_in_turn(officer):
+    """FR-57: a role of two, both taken, two waiting. Both holders cancel: each freed seat is
+    offered to the next in line, so a direct sign-up cannot take the second ahead of B."""
+    now = timezone.now()
+    h1, h2, a, b = (_user(f"{n}@example.org") for n in ("tw1", "tw2", "twa", "twb"))
+    ev, (slot, _) = _event(now + timedelta(days=2), captain=officer)
+    slot.capacities.filter(role="operator").update(capacity=2)
+    s1 = SignUp.objects.create(slot=slot, user=h1, role="operator")
+    s2 = SignUp.objects.create(slot=slot, user=h2, role="operator")
+    first, second = waitlist.join(a, slot, "operator"), waitlist.join(b, slot, "operator")
+    _client(h1).post(f"/events/signup/{s1.pk}/cancel/", {"confirmed": "yes"})
+    _client(h2).post(f"/events/signup/{s2.pk}/cancel/", {"confirmed": "yes"})
+    first.refresh_from_db()
+    second.refresh_from_db()
+    assert (first.state, second.state) == (Waitlist.State.OFFERED, Waitlist.State.OFFERED)

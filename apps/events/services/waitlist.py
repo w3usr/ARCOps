@@ -8,7 +8,6 @@ from datetime import datetime, timedelta
 
 from django.conf import settings as dj
 from django.db import transaction
-from django.db.models import Exists
 from django.urls import reverse
 from django.utils import timezone
 
@@ -84,33 +83,32 @@ def withdraw(user, entry: Waitlist) -> None:
 def offer_next(slot: Slot, role: str, now: datetime | None = None) -> Waitlist | None:
     """Called when a place in `role` opens. Offers it to the first pending entry."""
     now = now or timezone.now()
-    if not seats_open(slot, role):
-        return None
-    # The first in line who can still use it: an account without access is passed over.
-    entry = next(
-        (
-            e
-            for e in Waitlist.objects.filter(slot=slot, role=role, state=Waitlist.State.PENDING)
-            .exclude(user__in=slot.signups.values("user"))  # already in the slot in another role
-            .select_related("user")
-            if e.user.has_access
-        ),
-        None,
-    )
-    if entry is None:
-        return None
-    # One conditional update makes the offer: the entry still pending and no offer already out
-    # for this place. A cancellation and the expiry job at the same moment then cannot
-    # offer one place twice, or to two people: whichever writes second changes nothing.
-    # SQLite runs one statement at a time, which is the lock.
-    out = Waitlist.objects.filter(slot=slot, role=role, state=Waitlist.State.OFFERED)
     expires = now + timedelta(hours=offer_hours())
-    if not (
-        Waitlist.objects.filter(pk=entry.pk, state=Waitlist.State.PENDING)
-        .filter(~Exists(out))
-        .update(state=Waitlist.State.OFFERED, offered_at=now, offer_expires_at=expires)
-    ):
-        return None  # an offer is already out; the expiry pass moves it on
+    # The count and the offer under the slot's lock, as take_seat holds it: an open offer counts
+    # as a taken seat, so each freed seat is offered once, and a second freed with the first goes
+    # to the next in line rather than to whoever signs up directly. On SQLite the write lock does
+    # it; on Postgres the row lock (SQLite ignores `select_for_update`).
+    with transaction.atomic():
+        Slot.objects.select_for_update().get(pk=slot.pk)
+        if not seats_open(slot, role):
+            return None
+        # The first in line who can still use it: an account without access is passed over.
+        entry = next(
+            (
+                e
+                for e in Waitlist.objects.filter(slot=slot, role=role, state=Waitlist.State.PENDING)
+                .exclude(user__in=slot.signups.values("user"))  # already in the slot, another role
+                .select_related("user")
+                if e.user.has_access
+            ),
+            None,
+        )
+        if entry is None:
+            return None
+        if not Waitlist.objects.filter(pk=entry.pk, state=Waitlist.State.PENDING).update(
+            state=Waitlist.State.OFFERED, offered_at=now, offer_expires_at=expires
+        ):
+            return None  # taken off the list or offered meanwhile
     entry.state, entry.offered_at, entry.offer_expires_at = Waitlist.State.OFFERED, now, expires
     from .notify import when_text
 

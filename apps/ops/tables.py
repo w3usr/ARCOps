@@ -15,6 +15,7 @@ Everything is plain GET, so sorting and narrowing work without JavaScript and su
 
 from __future__ import annotations
 
+import csv
 from collections.abc import Callable, Iterable
 
 
@@ -89,3 +90,24 @@ def export_url(request, **extra: str) -> str:
         params[key] = value
     params["format"] = "csv"
     return f"?{params.urlencode()}"
+
+
+def csv_writer(f):
+    """A csv.writer whose text cells cannot run as a formula. Names and notes are typed by
+    members, and a spreadsheet runs a cell starting with =, +, - or @ (or a tab or carriage
+    return before one); such a cell gets a leading apostrophe, which the spreadsheet reads as
+    text. Numbers are left as numbers."""
+    w = csv.writer(f)
+
+    class _Writer:
+        def writerow(self, row):
+            return w.writerow(
+                [
+                    "'" + v
+                    if isinstance(v, str) and v.startswith(("=", "+", "-", "@", "\t", "\r"))
+                    else v
+                    for v in row
+                ]
+            )
+
+    return _Writer()

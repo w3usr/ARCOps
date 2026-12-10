@@ -3,7 +3,6 @@ rosters (FR-31, FR-84), signed-agreement PDFs (FR-23), and revocation (FR-29).""
 
 from __future__ import annotations
 
-import csv
 import datetime as dt
 
 from django.contrib import messages
@@ -20,7 +19,7 @@ from apps.accounts.models import User
 from apps.ops import when
 from apps.ops.audit import record
 from apps.ops.config import setting
-from apps.ops.tables import chosen, export_url, sorted_columns, summary
+from apps.ops.tables import chosen, csv_writer, export_url, sorted_columns, summary
 from apps.ops.templatetags.labels import phone
 
 from .models import CredentialType, SharedSecret, SignedAgreement
@@ -196,7 +195,7 @@ def access_rosters(request):
     if request.GET.get("format") == "csv":
         resp = HttpResponse(content_type="text/csv")
         resp["Content-Disposition"] = 'attachment; filename="access-rosters.csv"'
-        w = csv.writer(resp)
+        w = csv_writer(resp)
         w.writerow(
             [
                 "credential",
@@ -388,7 +387,7 @@ def member_roster(request):
         resp["Content-Disposition"] = (
             f'attachment; filename="members{"-contacts" if contacts else ""}.csv"'
         )
-        w = csv.writer(resp)
+        w = csv_writer(resp)
         head = [
             "last_name",
             "first_name",

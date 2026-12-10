@@ -31,7 +31,7 @@ from apps.ops import when
 from apps.ops.audit import record
 from apps.ops.config import institution_domains, setting
 from apps.ops.groups import may_issue_temporary_password, may_set_access, within_minor_levels
-from apps.ops.tables import sorted_columns, summary
+from apps.ops.tables import csv_writer, sorted_columns, summary
 
 from . import addresses, entry, views_addresses
 from .account import AccountForm, may_manage, profile_rows, readonly_rows, save_account
@@ -879,11 +879,9 @@ def hours(request):
     label = request.GET.get("course", "") or (labels[0] if labels else "")
     report = course_report(label) if label else {"label": "", "rows": [], "totals": []}
     if request.GET.get("format") == "csv" and label:
-        import csv
-
         resp = HttpResponse(content_type="text/csv")
         resp["Content-Disposition"] = f'attachment; filename="hours-{label}.csv"'.replace(" ", "_")
-        w = csv.writer(resp)
+        w = csv_writer(resp)
         w.writerow(
             [
                 "Last name",
