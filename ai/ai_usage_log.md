@@ -6418,4 +6418,4 @@ carries the actual running model ID.
 - **Sections/Files Affected**: apps/events/services/waitlist.py (on_place_opened); apps/events/tests/test_bug_batch.py
 - **Nature of Contribution**: Code generation, test first: the new test failed before the fix (B left pending). All events tests pass; tools/check.sh quick clear.
 - **Human Review Status**: Pending review
-- **Git Hash**: [filled in after committing]
+- **Git Hash**: eeadf90
