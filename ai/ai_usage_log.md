@@ -6378,4 +6378,4 @@ carries the actual running model ID.
 - **Sections/Files Affected**: apps/accounts/reauth.py, apps/accounts/views_acting.py, apps/credentials/views.py, apps/events/views_rules.py; tests in apps/accounts/tests/test_acting_view.py, apps/credentials/tests/test_phase4.py, apps/events/tests/test_defaults_shown.py
 - **Nature of Contribution**: Code generation, test first: three new tests, each failing before its fix (the one across the two acts also run against the committed code, where it fails). `tools/check.sh` passes except the three Firefox accessibility tests, which need Firefox (run in CI).
 - **Human Review Status**: Pending review
-- **Git Hash**: [filled in after committing]
+- **Git Hash**: f3a1df7
