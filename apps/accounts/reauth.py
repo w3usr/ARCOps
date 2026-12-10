@@ -26,6 +26,9 @@ from allauth.account.internal.flows.reauthentication import did_recently_reauthe
 SPENT = "account.confirmation_spent_at"
 ASKED = "account.confirmation_asked_at"  # {act: when it sent the person to confirm}
 RAISE, COMPUTER_PASSWORD = "raise", "computer_password"  # the two guarded acts
+# An ask left unanswered this long is forgotten, so a confirmation given much later for something
+# else cannot complete it (the same five minutes a pending raise waits).
+ASK_LASTS = 300
 
 
 def _latest(request):
@@ -42,8 +45,8 @@ def is_confirmed(request, act: str) -> bool:
     if record.get("at") == request.session.get(SPENT):
         return False
     asked = (request.session.get(ASKED) or {}).get(act)
-    if asked is None or record.get("at", 0) < asked:
-        return False  # this act has not asked, or the confirmation came before it did
+    if asked is None or not asked <= record.get("at", 0) <= asked + ASK_LASTS:
+        return False  # not asked, asked after this confirmation, or asked too long ago
     return did_recently_reauthenticate(request)
 
 

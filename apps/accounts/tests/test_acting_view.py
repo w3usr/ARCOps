@@ -340,3 +340,22 @@ def test_after_one_confirmed_raise_a_confirmation_for_something_else_still_does_
     r = c.post("/me/level/", {"view": "sysadmin"})
     assert "/accounts/reauthenticate/" in r["Location"]
     assert c.session["acting_view"] == "advisor"
+
+
+def test_an_ask_left_unanswered_does_not_wait_for_a_later_confirmation():
+    """Asked to confirm a raise and backed out: an hour later, a confirmation given for something
+    else (adding a passkey) does not complete that old ask. The raise asks again."""
+    from apps.accounts.reauth import ASKED, RAISE
+
+    c = _signed_in(_sysadmin())
+    c.get("/")
+    r = c.post("/me/level/", {"view": "sysadmin"})
+    assert "/accounts/reauthenticate/" in r["Location"]  # backed out of Confirm Access
+    session = c.session
+    session[ASKED] = {RAISE: time.time() - 60 * 60}  # an hour passes
+    session.save()
+
+    c.post("/accounts/reauthenticate/", {"password": PASSWORD})  # confirmed for a passkey
+    r = c.post("/me/level/", {"view": "sysadmin"})
+    assert "/accounts/reauthenticate/" in r["Location"]
+    assert c.session["acting_view"] == "advisor"

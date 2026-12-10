@@ -6379,3 +6379,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Code generation, test first: three new tests, each failing before its fix (the one across the two acts also run against the committed code, where it fails). `tools/check.sh` passes except the three Firefox accessibility tests, which need Firefox (run in CI).
 - **Human Review Status**: Pending review
 - **Git Hash**: f3a1df7
+
+## [2026-12-10 11:54 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: A second review of today's confirmation change found that an ask left unanswered never expired: asked to confirm a raise (or the computer password) and backed out, a confirmation given much later for something else completed it. An ask now stands for five minutes, the window a pending raise already waits. Also, the slot override builds the club's credential list once rather than once per credential.
+- **Sections/Files Affected**: apps/accounts/reauth.py, apps/events/views_rules.py; test in apps/accounts/tests/test_acting_view.py
+- **Nature of Contribution**: Code generation, test first: the new test failed before the fix (the level rose without asking). `tools/check.sh` passes except the three Firefox accessibility tests, which need Firefox (run in CI).
+- **Human Review Status**: Pending review
+- **Git Hash**: [filled in after committing]

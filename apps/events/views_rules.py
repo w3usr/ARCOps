@@ -180,8 +180,9 @@ def slot_eligibility(request, pk, slot_id):
     # The event's rule as the form showed it: a credential since taken off the club's list is
     # neither shown nor kept when posted, so it cannot make an untouched save an override.
     shown_rule = event_rule(event, role)
+    on_list = _club_credentials()
     shown_rule["required_credentials"] = [
-        c for c in shown_rule["required_credentials"] if c in _club_credentials()
+        c for c in shown_rule["required_credentials"] if c in on_list
     ]
     if request.POST.get("clear") or same_rule(d, shown_rule):
         # cleared, or saved as the event's own rule, which the form starts from: none
