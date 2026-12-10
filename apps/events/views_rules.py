@@ -10,7 +10,7 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect
 from django.views.decorators.http import require_http_methods, require_POST
 
-from apps.credentials.services import club_credential_types, ladder
+from apps.credentials.services import club_credential_types, credential_choices, ladder
 from apps.ops import when
 from apps.ops.audit import record
 from apps.ops.config import setting
@@ -98,9 +98,11 @@ def limits_save(request, pk):
 
 def _rule_from_post(post, role: str) -> dict:
     """A rule as the form gives it. "Any class" is a valid license of any class: the license
-    among the required credentials, which is how the club's default states it."""
+    among the required credentials, which is how the club's default states it. A credential off
+    the club's list is dropped: no member could hold it."""
     cls = post.get(f"class_{role}", "") or ""
-    creds = [c for c in post.getlist(f"cred_{role}") if c and c != "amateur_license"]
+    kept = {k for k, _ in credential_choices()} - {"amateur_license"}
+    creds = [c for c in post.getlist(f"cred_{role}") if c in kept]
     if cls == "any":
         cls, creds = "", ["amateur_license", *creds]
     return {

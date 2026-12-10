@@ -320,3 +320,22 @@ def test_a_slots_override_offers_only_the_clubs_credentials(officer):
     page = _as(officer).get(f"/events/{ev.pk}/slot/{slot.pk}/").content.decode()
     assert 'value="station_access"' in page
     assert 'value="key_fob"' not in page
+
+
+def test_a_credential_not_on_the_clubs_list_is_not_saved_into_a_rule(officer):
+    """FR-53: the rule asks only for credentials the club keeps. A name posted from outside the
+    list (a stale form, a hand-made request) would otherwise make the role one nobody can fill."""
+    _mentor_needs_a_license()
+    c = _as(officer)
+    ev = _future(c)
+    c.post(
+        f"/events/{ev.pk}/eligibility/",
+        {
+            "class_mentor": "",
+            "cred_mentor": ["station_access", "keys_to_the_moon"],
+            "minors_mentor": "on",
+            "minors_operator": "on",
+        },
+    )
+    rule = EligibilityRule.objects.get(event=ev, role="mentor")
+    assert rule.required_credentials == ["station_access"]

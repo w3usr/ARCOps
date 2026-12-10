@@ -6363,3 +6363,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Code generation, test first: each test failed before its fix. The row locks have no test, since SQLite ignores `select_for_update`; Postgres was not available to check them against. Addendum entries drafted at SK's direction.
 - **Human Review Status**: Pending review
 - **Git Hash**: 8568c70
+
+## [2026-12-10 11:14 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: Three bugs. Confirming access to add a passkey left a fresh confirmation that a Sysadmin raise or the computer password page then used without asking; a confirmation now counts only when given after the guarded act asked for it (`apps/accounts/reauth.py`). Saving an event's or a slot's sign-up rules kept credential names that are not on the club's list. Decline dropped under Approve on the approvals page at 1280 px with macOS fonts.
+- **Sections/Files Affected**: apps/accounts/reauth.py, apps/accounts/views_acting.py, apps/credentials/views.py, apps/events/views_rules.py, static/css/pages.css; tests in apps/accounts/tests/test_acting_view.py, apps/credentials/tests/test_phase4.py, apps/events/tests/test_defaults_shown.py
+- **Nature of Contribution**: Code generation, test first: the two behaviour tests failed before their fixes; two test helpers now ask before confirming, as the rule requires. The CSS change was checked in a browser by an acceptance scenario, at desktop and phone widths. `tools/check.sh` passes except the three Firefox accessibility tests, which need Firefox (run in CI).
+- **Human Review Status**: Pending review
+- **Git Hash**: [filled in after committing]

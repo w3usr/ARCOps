@@ -52,8 +52,14 @@ def _just_confirmed(client):
 
     force_login leaves no record at all, and signing in leaves one without that mark, which is
     the difference that matters now: a raise wants a confirmation of its own, not merely a
-    recent sign-in (apps.accounts.reauth).
+    recent sign-in (apps.accounts.reauth). The raise is taken as having asked a moment before,
+    so this stands for a confirmation given for it.
     """
+    from apps.accounts.reauth import ASKED
+
+    session = client.session
+    session[ASKED] = time.time() - 1
+    session.save()
     _records(client, [{"method": "password", "at": time.time(), "reauthenticated": True}])
     return client
 
@@ -304,3 +310,15 @@ def test_the_level_page_marks_the_current_level_by_fill_not_a_badge():
     assert body.count('<li class="current">') == 1
     assert '<span class="sr-only"> (where you are now)</span>' in body
     assert 'class="tag ok"' not in body.split("Choose a level", 1)[1], "no green badge"
+
+
+def test_a_confirmation_given_for_something_else_does_not_raise_the_level():
+    """Confirming to add a passkey leaves a fresh, unspent confirmation. Raising to Sysadmin a
+    moment later still asks: a confirmation counts only for the act that asked for it."""
+    c = _signed_in(_sysadmin())
+    c.get("/")
+    c.get("/accounts/2fa/webauthn/add/")  # sends the person to Confirm Access
+    c.post("/accounts/reauthenticate/", {"password": PASSWORD})
+    r = c.post("/me/level/", {"view": "sysadmin"})
+    assert "/accounts/reauthenticate/" in r["Location"]
+    assert c.session["acting_view"] == "advisor"

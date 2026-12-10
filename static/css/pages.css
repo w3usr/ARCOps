@@ -679,13 +679,19 @@ details:is(.card, .msglist details) > summary {
 }
 
 /* Approve and Decline read as one choice, so they sit on one row; the reason travels with the
-   button it belongs to. They stack on a phone, and Approve stays first either way. */
+   button it belongs to. Unwrapped, the row is as wide as both, so a table column widens to fit it
+   rather than pushing Decline under Approve. They stack on a phone, and Approve stays first
+   either way. */
 .decide-row {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-1) var(--space-5);
   margin-top: var(--space-1);
+}
+@media (max-width: 40rem) {
+  .decide-row {
+    flex-wrap: wrap;
+  }
 }
 /* Under the box that adds an institution address, so its Add does not touch Approve. */
 .row-form + .decide-row {

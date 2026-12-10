@@ -70,7 +70,9 @@ def _setup():
 
 def _confirmed(client, password="pw-Testing-123"):
     """Go through Confirm Access, as a person does: the page that shows the shared password
-    asks for it every time, and is satisfied by a password or a passkey (§2.6)."""
+    asks for it every time, and is satisfied by a password or a passkey (§2.6). The page asks
+    first: a confirmation counts only after the act asked for it."""
+    client.get("/credentials/computer-password/")
     client.post("/accounts/reauthenticate/", {"password": password})
     return client
 

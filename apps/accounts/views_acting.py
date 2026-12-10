@@ -27,7 +27,7 @@ from .acting import available_views, current_view, raises_privilege, set_view
 
 # The public module of this name is a deprecation shim around the same function; the
 # library's own views import it from here.
-from .reauth import is_confirmed, spend
+from .reauth import ask, is_confirmed, spend
 
 PENDING = "acting_view_pending"  # the level asked for, while Confirm Access happens
 # How long that request stands. Confirming access for something else, and then wandering back to
@@ -87,6 +87,7 @@ def acting_view(request):
                 spend(request)
                 return _raise_to(request, views, now, wanted, nxt)
             request.session[PENDING] = {"view": wanted, "next": nxt, "at": time.time()}
+            ask(request)
             back = reverse("acting_view")
             return redirect(f"{reverse('account_reauthenticate')}?{urlencode({'next': back})}")
         else:
