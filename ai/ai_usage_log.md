@@ -6394,4 +6394,4 @@ carries the actual running model ID.
 - **Sections/Files Affected**: apps/events/services/waitlist.py, apps/ops/tables.py (csv_writer), apps/events/views_member.py, apps/accounts/views_members.py, apps/credentials/views_reports.py, apps/credentials/views.py; tests in apps/events/tests/test_bug_batch.py, apps/events/tests/test_phase2.py
 - **Nature of Contribution**: Code generation, test first: both new tests failed before their fixes. All 910 application tests pass; `tools/check.sh quick` is clear.
 - **Human Review Status**: Pending review
-- **Git Hash**: [filled in after committing]
+- **Git Hash**: 33dc942
