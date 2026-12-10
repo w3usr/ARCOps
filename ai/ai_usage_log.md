@@ -6386,4 +6386,4 @@ carries the actual running model ID.
 - **Sections/Files Affected**: apps/accounts/reauth.py, apps/events/views_rules.py; test in apps/accounts/tests/test_acting_view.py
 - **Nature of Contribution**: Code generation, test first: the new test failed before the fix (the level rose without asking). `tools/check.sh` passes except the three Firefox accessibility tests, which need Firefox (run in CI).
 - **Human Review Status**: Pending review
-- **Git Hash**: [filled in after committing]
+- **Git Hash**: f126b6b
