@@ -6410,4 +6410,4 @@ carries the actual running model ID.
 - **Sections/Files Affected**: docs/REQUIREMENTS.md (addendum A60, trailer dates); docs/TECHNICAL_REQUIREMENTS.md (addendum A38, A39, trailer dates)
 - **Nature of Contribution**: Draft (addendum entries), written by a delegated Claude session running the reconciliation, checked against the code at 438a8cf; read before committing. Body text unchanged.
 - **Human Review Status**: Pending review
-- **Git Hash**: [filled in after committing]
+- **Git Hash**: 3602a28
