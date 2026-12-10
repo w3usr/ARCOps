@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import logging
+import zlib
 
 from django.conf import settings
 
@@ -58,7 +59,8 @@ def send_push(user, title: str, url: str = "/") -> int:
             "body": "",
             "url": url,
             "icon": icon or "",  # branding() gives URLs already
-            "tag": f"{short}-{abs(hash(title)) % 100000}",
+            # crc32, not hash(): hash() differs per process, so the same title would not replace
+            "tag": f"{short}-{zlib.crc32(title.encode()) % 100000}",
         }
     )
     claims = {"sub": f"mailto:{getattr(settings, 'VAPID_CLAIMS_EMAIL', '') or 'ops@example.org'}"}

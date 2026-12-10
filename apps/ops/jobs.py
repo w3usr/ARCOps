@@ -24,6 +24,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
+from .config import read_once
 from .models import JobRun
 
 log = logging.getLogger(__name__)
@@ -224,7 +225,9 @@ class ScheduledCommand(BaseCommand):
             ping(spec.slug, ok=False)
         run = JobRun.objects.create(name=spec.name)
         try:
-            detail = self.run_job(now, **options) or {}
+            # Each setting read once for the run, as a request reads them (config.read_once),
+            # rather than once for every member a job writes to.
+            detail = read_once(self.run_job)(now, **options) or {}
         except Exception as exc:  # noqa: BLE001 - recorded, pinged, then re-raised
             run.outcome, run.detail = "failed", {"error": f"{exc.__class__.__name__}: {exc}"[:500]}
             run.finished = timezone.now()

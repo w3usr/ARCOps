@@ -1458,3 +1458,29 @@ def test_a_confirmation_for_the_computer_password_does_not_raise_the_level():
     r = c.post("/me/level/", {"view": "sysadmin"})
     assert "/accounts/reauthenticate/" in r["Location"]
     assert c.session["acting_view"] != "sysadmin"
+
+
+def test_rotating_the_password_queues_each_holders_message_rather_than_sending_it(settings):
+    """FR-34, technical A33: a request that writes to many people leaves delivery to the
+    outbox:send job, so a club with dozens of holders does not run the request past its limit."""
+    from cryptography.fernet import Fernet
+
+    settings.FIELD_ENCRYPTION_KEY = Fernet.generate_key().decode()
+    _, _, _, t_it = _setup()
+    sysadmin = _user("rq@example.org", "sysadmin", first_name="Sys", last_name="Admin")
+    holders = [_user(f"rq{i}@example.org", first_name="Ho", last_name=f"L{i}") for i in range(3)]
+    today = timezone.now().date()
+    for h in holders:
+        _approved(h, t_it, today + dt.timedelta(days=200))
+    c = Client()
+    c.force_login(sysadmin)
+    session = c.session
+    session["acting_view"] = "sysadmin"
+    session.save()
+    c.post(
+        "/credentials/computer-password/manage/",
+        {"password": "c0rrect-horse", "password2": "c0rrect-horse", "effective_date": today},
+    )
+    told = Outbox.objects.filter(user__in=holders, subject__contains="password has changed")
+    assert told.count() == 3
+    assert set(told.values_list("state", flat=True)) == {Outbox.State.QUEUED}

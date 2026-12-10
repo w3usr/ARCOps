@@ -664,6 +664,7 @@ def rotate_shared_secret(actor, plaintext: str, effective_date: dt.date) -> dict
             "security",
             {"effective": effective_date, "link": link},
             link=link,
+            queued=True,  # one request writing to every holder: outbox:send delivers (A33)
         )
     former = [
         u.full_name + (f" {u.callsign}" if u.callsign else "")

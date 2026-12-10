@@ -6395,3 +6395,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Code generation, test first: both new tests failed before their fixes. All 910 application tests pass; `tools/check.sh quick` is clear.
 - **Human Review Status**: Pending review
 - **Git Hash**: 33dc942
+
+## [2026-12-10 12:58 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: Four further findings of the read-only quality audit. Rotating the computer password queues each holder's message for outbox:send instead of sending them inside the request (technical A33). The roster CSV, the warnings job and the weekly digest read everyone's credentials in one query (held_for), as the roster page does. Every job runs inside read_once, so a setting is read once per run rather than once per member, and the shipped defaults file is parsed once per process (a copy handed out each time). A browser notification's tag comes from zlib.crc32 rather than hash(), which differs per process, so a repeated title replaces the earlier notification.
+- **Sections/Files Affected**: apps/credentials/services.py, apps/events/views_member.py, apps/events/services/notify.py, apps/ops/jobs.py, apps/ops/config.py, apps/comms/push.py; tests in apps/credentials/tests/test_phase4.py, apps/events/tests/test_phase2.py, apps/events/tests/test_notify.py, apps/comms/tests/test_push.py
+- **Nature of Contribution**: Code generation, test first: each new test failed before its fix (query counts compared for 2 and 6 people; the tag against a value computed separately). No test for the defaults-file cache, as agreed. All 915 application tests pass; `tools/check.sh` passes except Firefox accessibility tests, which need Firefox (run in CI).
+- **Human Review Status**: Pending review
+- **Git Hash**: 93a6cf0

@@ -9,6 +9,7 @@ club that already exists. Code asks `setting("club.name")` and never cares which
 
 from __future__ import annotations
 
+import copy
 import functools
 import logging
 import re
@@ -150,9 +151,18 @@ def _lookup(key: str, default: Any, rows: dict[str, Any] | None = None) -> Any:
         except Exception:  # noqa: BLE001 - before migrations, during checks
             return default
     try:
-        return flatten(load_yaml()).get(key, default)
+        shipped = _shipped(str(dj.CLUB_DEFAULTS_DIR))
     except FileNotFoundError:
         return default
+    # A copy: a caller that changes a list it was given must not change the next caller's.
+    return copy.deepcopy(shipped[key]) if key in shipped else default
+
+
+@functools.lru_cache(maxsize=4)
+def _shipped(directory: str) -> dict[str, Any]:
+    """The shipped defaults, flattened, parsed once per process: the file does not change while
+    the process runs. Keyed on the directory, so a test that points elsewhere reads its own."""
+    return flatten(load_yaml())
 
 
 def set_setting(actor, key: str, value: Any):

@@ -23,7 +23,7 @@ from .services import notify, waitlist
 from .services.eligibility import can_sign_up
 from .services.roster import UTC, display_zone
 from .services.slots import health
-from .services.viability import evaluate
+from .services.viability import evaluate, held_for
 from .views_rules import captained_event
 
 # --------------------------------------------------------------- role change (FR-111) ---
@@ -333,9 +333,11 @@ def roster_csv(request, pk):
         .prefetch_related("signups__user", "signups__user__license", "signups__responsible_adults")
         .order_by("start", "position__location__order", "position__order")
     )
+    slots = list(slots)
+    held = held_for(slots)  # everyone's credentials in one query, as the roster page reads them
     for s in slots:
         signups = list(s.signups.all())
-        status = evaluate(s, signups)
+        status = evaluate(s, signups, held)
         base = [
             _ics_dt(s.start),
             _ics_dt(s.end),

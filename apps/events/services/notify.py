@@ -28,7 +28,7 @@ from apps.ops.when import day as plain_day
 
 from ..models import Event, SignUp, Slot, SlotWarning
 from .roster import UTC, _span, display_zone
-from .viability import evaluate, needs_from_reasons
+from .viability import evaluate, held_for, needs_from_reasons
 
 CONFIRM_SALT = "signup-confirm"
 
@@ -329,7 +329,7 @@ def send_warnings(now: datetime | None = None) -> dict:
     (FR-110). Then FR-113's no-show notices."""
     now = now or timezone.now()
     horizon = timedelta(hours=int(setting("defaults.at_risk_horizon_hours", 72)))
-    slots = (
+    slots = list(
         Slot.objects.filter(
             cancelled=False,
             start__gt=now,
@@ -339,6 +339,7 @@ def send_warnings(now: datetime | None = None) -> dict:
         .select_related("position__location__event")
         .prefetch_related("signups__user", "signups__user__license", "signups__responsible_adults")
     )
+    held = held_for(slots)  # everyone's credentials in one query
     per_captain: dict[int, list[dict]] = {}
     captains_cache: dict[int, list[User]] = {}
     warned = 0
@@ -346,7 +347,7 @@ def send_warnings(now: datetime | None = None) -> dict:
         signups = list(slot.signups.all())
         if not signups:
             continue
-        status = evaluate(slot, signups)
+        status = evaluate(slot, signups, held)
         unconfirmed = slot.start - now <= timedelta(hours=24) and any(
             not s.confirmed_at and not s.checked_in_at for s in signups
         )
@@ -655,12 +656,17 @@ def send_digest(now: datetime | None = None) -> dict:
     rows = []
     total_open = 0
     for e in events:
-        slots = Slot.objects.filter(
-            position__location__event=e, cancelled=False, closed=False, start__gte=now
-        ).prefetch_related("signups__user", "signups__user__license", "signups__responsible_adults")
+        slots = list(
+            Slot.objects.filter(
+                position__location__event=e, cancelled=False, closed=False, start__gte=now
+            ).prefetch_related(
+                "signups__user", "signups__user__license", "signups__responsible_adults"
+            )
+        )
+        held = held_for(slots)
         open_n = needs_n = 0
         for s in slots:
-            st = evaluate(s, list(s.signups.all()))
+            st = evaluate(s, list(s.signups.all()), held)
             if st.status == "empty":
                 open_n += 1
             elif st.status == "not_viable":

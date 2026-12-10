@@ -579,3 +579,63 @@ def test_canceling_or_completing_an_event_queues_its_mail_for_the_outbox_job(off
         got.refresh_from_db()
         assert got.state == Outbox.State.SENT and len(mailoutbox) == 1
         mailoutbox.clear()
+
+
+def _queries(fn):
+    from django.db import connection
+    from django.test.utils import CaptureQueriesContext
+
+    with CaptureQueriesContext(connection) as ctx:
+        fn()
+    return ctx
+
+
+def test_the_warnings_job_checks_a_slot_at_the_same_cost_however_many_are_in_it():
+    """FR-73: everyone's credentials are read at once, not once per person per requirement. The
+    second run is inside the 12 hours, so it sends nothing and measures the checking alone."""
+    now = timezone.now()
+    counts = []
+    for n in (2, 6):
+        e, slots = _event(now + timedelta(hours=30))
+        for i in range(n):
+            SignUp.objects.create(
+                slot=slots[0], user=_user(f"w{n}-{i}@example.org"), role="observer"
+            )
+        call_command("notify_warnings", "--now", now.isoformat())
+        later = (now + timedelta(hours=1)).isoformat()
+        counts.append(len(_queries(lambda at=later: call_command("notify_warnings", "--now", at))))
+        e.delete()
+    assert counts[0] == counts[1], counts
+
+
+def test_the_digest_checks_slots_at_the_same_cost_however_many_signed_up():
+    """FR-79: as above, for the weekly digest's count of slots still needing people. Those signed
+    up are provisional, so the digest goes to the same people either way."""
+    now = timezone.now()
+    _user("reader@example.org")
+    counts = []
+    for n in (2, 6):
+        e, slots = _event(now + timedelta(days=2))
+        for i in range(n):
+            SignUp.objects.create(
+                slot=slots[0], user=_user(f"d{n}-{i}@example.org", "provisional"), role="observer"
+            )
+        counts.append(
+            len(_queries(lambda: call_command("digest_weekly", "--now", now.isoformat())))
+        )
+        e.delete()
+    assert counts[0] == counts[1], counts
+
+
+def test_the_digest_reads_the_settings_once_however_many_it_goes_to():
+    """FR-79: the job reads each setting once for the run, as a request does, rather than once for
+    every member it writes to."""
+    now = timezone.now()
+    _event(now + timedelta(days=2))
+    counts = []
+    for n in (2, 6):
+        people = [_user(f"r{n}-{i}@example.org") for i in range(n)]
+        ctx = _queries(lambda: call_command("digest_weekly", "--now", now.isoformat()))
+        counts.append(sum("ops_clubsetting" in q["sql"] for q in ctx.captured_queries))
+        User.objects.filter(pk__in=[p.pk for p in people]).delete()
+    assert counts[0] == counts[1], counts

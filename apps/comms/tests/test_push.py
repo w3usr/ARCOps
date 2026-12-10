@@ -174,3 +174,15 @@ def test_a_device_that_keeps_failing_is_dropped_after_five():
             for _ in range(5):
                 compose(u, "cancellation", "Cancelled", "<p>x</p>")
     assert not PushSubscription.objects.filter(pk=sub.pk).exists()
+
+
+def test_a_titles_notification_tag_is_the_same_from_every_process():
+    """A device replaces an earlier notification with the same tag. The tag came from Python's
+    hash(), which differs from one process to the next, so the same title stacked up instead."""
+    u = _user()
+    PushSubscription.objects.create(user=u, endpoint="https://push.example/1", p256dh="P", auth="A")
+    with override_settings(VAPID_PUBLIC_KEY="pub", VAPID_PRIVATE_KEY="priv"):
+        with mock.patch("pywebpush.webpush") as wp:
+            compose(u, "warning", "Slot at risk", "<p>x</p>")
+    tag = json.loads(wp.call_args.kwargs["data"])["tag"]
+    assert tag.endswith("-16769"), tag  # zlib.crc32(b"Slot at risk") % 100000
