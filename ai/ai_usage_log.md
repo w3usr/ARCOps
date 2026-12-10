@@ -6402,4 +6402,4 @@ carries the actual running model ID.
 - **Sections/Files Affected**: apps/credentials/services.py, apps/events/views_member.py, apps/events/services/notify.py, apps/ops/jobs.py, apps/ops/config.py, apps/comms/push.py; tests in apps/credentials/tests/test_phase4.py, apps/events/tests/test_phase2.py, apps/events/tests/test_notify.py, apps/comms/tests/test_push.py
 - **Nature of Contribution**: Code generation, test first: each new test failed before its fix (query counts compared for 2 and 6 people; the tag against a value computed separately). No test for the defaults-file cache, as agreed. All 915 application tests pass; `tools/check.sh` passes except Firefox accessibility tests, which need Firefox (run in CI).
 - **Human Review Status**: Pending review
-- **Git Hash**: 93a6cf0
+- **Git Hash**: bf462b3
