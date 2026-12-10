@@ -3713,7 +3713,26 @@ already are.
 
 **Decided** by SK on 2026-12-09. *Record:* this addendum.
 
+### A60. §2.6, FR-33: a confirmation counts only for the act that asked for it
+
+**Original (§2.6).** "A confirmation is spent by the act it was given for. … Two conditions are
+added: the proof must be a reauthentication, so arriving from the sign-in page never counts, and
+it is consumed, so the next guarded act asks again." Nothing tied a confirmation to the act that
+asked for it. One given to add a passkey, still fresh and unspent, raised the level to Sysadmin,
+or opened the computer password, a moment later without asking; and Confirm Access opened for
+one of them and backed out of was completed, hours later, by a confirmation given for something
+else.
+
+**Decision.** The two guarded acts, raising the level and viewing the computer password (FR-33),
+each keep their own ask. A confirmation counts for one of them only when it was given **after
+that act asked for it** and **within five minutes of the ask**, the same five minutes a pending
+raise waits. Spending it clears that act's ask, so the next time either act asks again. A
+confirmation given to add a second factor, or for the other act, counts for neither. Adding a
+second factor keeps the library's own rule (technical addendum A27).
+
+**Decided** by SK on 2026-12-10. *Record:* this addendum; technical addendum A38 says how.
+
 <sub>Addendum drafted by Claude (Anthropic), `claude-opus-5-5`, at SK's direction on 2026-10-19
-(A1 to A4), 2026-10-22 (A5 to A8), 2026-10-26 (A9, A10), 2026-10-27 (A11), 2026-10-30 (A12), 2026-10-31 (A13, A12's amendment), 2026-11-03 (A14), 2026-11-05 (A15), 2026-11-06 (A16) and 2026-11-10 (A17, A18), and with `claude-fable-5-2` on 2026-11-11 (A19 to A23), and with `claude-opus-5-5` on 2026-11-12 (A24 to A27), 2026-11-16 (A28 to A35) and 2026-11-17 (A36, A37), 2026-11-18 (A38), 2026-11-19 (A39), 2026-11-23 (A40 to A42) 2026-11-24 (A43 to A45), 2026-11-25 (A46), 2026-11-26 (A47, A48), 2026-11-27 (A49), 2026-11-30 (A50, A51), 2026-12-08 (A52 to A56) and 2026-12-09 (A57 to A59), from the dated decision records named
+(A1 to A4), 2026-10-22 (A5 to A8), 2026-10-26 (A9, A10), 2026-10-27 (A11), 2026-10-30 (A12), 2026-10-31 (A13, A12's amendment), 2026-11-03 (A14), 2026-11-05 (A15), 2026-11-06 (A16) and 2026-11-10 (A17, A18), and with `claude-fable-5-2` on 2026-11-11 (A19 to A23), and with `claude-opus-5-5` on 2026-11-12 (A24 to A27), 2026-11-16 (A28 to A35) and 2026-11-17 (A36, A37), 2026-11-18 (A38), 2026-11-19 (A39), 2026-11-23 (A40 to A42) 2026-11-24 (A43 to A45), 2026-11-25 (A46), 2026-11-26 (A47, A48), 2026-11-27 (A49), 2026-11-30 (A50, A51), 2026-12-08 (A52 to A56), 2026-12-09 (A57 to A59) and 2026-12-10 (A60), from the dated decision records named
 in each entry; the requirements above are unchanged.
 <br>Co-Authored-By: Claude Opus 5.5 &lt;noreply@anthropic.com&gt;</sub>

@@ -1437,7 +1437,37 @@ broken page went unnoticed until someone mentioned it.
 
 **Decided** by SK on 2026-12-09, choosing "any error" over a threshold. *Record:* this addendum.
 
+### A38. TR-17, §2.6: each guarded act keeps its own ask
+
+**Original (TR-17, as built 2026-09-20).** "Two conditions are added on top of it: the most recent
+authentication record must carry the library's own `reauthenticated` mark, so a sign-in never
+counts, and its timestamp is written to the session as spent, so the next act asks again."
+
+**Decision.** A third condition, for functional addendum A60. `apps/accounts/reauth.py` keeps in
+the session when each guarded act (`raise`, `computer_password`) last sent the person to Confirm
+Access; a view notes it (`ask(request, act)`) just before redirecting there. `is_confirmed(request,
+act)` counts the latest reauthentication only if it was given between that act's ask and five
+minutes after it, and `spend(request, act)` marks it spent and drops that act's ask. The library's
+own reauthentication flow, and the enrolling of a second factor it guards (A27), are unchanged.
+
+**Decided** by SK on 2026-12-10. *Record:* this addendum.
+
+### A39. §4: a CSV export cannot carry a formula
+
+**Original.** Every CSV export (FR-31, FR-84, FR-85, FR-86, FR-87, FR-124, FR-128) wrote each cell
+as it was. Names and notes are typed by members, and a spreadsheet runs a cell that starts with
+`=`, `+`, `-` or `@` as a formula: a member's note could put a working link, or a formula reading
+the cells around it, into an officer's spreadsheet.
+
+**Decision.** Every CSV export writes through one writer, `apps.ops.tables.csv_writer`. A text
+cell that starts with `=`, `+`, `-`, `@`, a tab or a carriage return is written with a leading
+apostrophe, which a spreadsheet reads as text. Numbers are left as numbers. A phone number written
+with its country code (`+44 …`) therefore starts with the apostrophe in the file. Times stay ISO
+8601.
+
+**Decided** by SK on 2026-12-10. *Record:* this addendum.
+
 <sub>Addendum drafted by Claude (Anthropic), `claude-opus-5-5`, at SK's direction on 2026-10-19
-(A1 to A4), 2026-10-20 (A5), 2026-10-26 (A6), 2026-10-28 (A7), 2026-10-30 (A8), 2026-11-03 (A9), 2026-11-06 (A10), 2026-11-12 (A11), 2026-11-16 (A12, A13), 2026-11-19 (A14, A15), 2026-11-23 (A16 to A19), 2026-11-24 (A20), 2026-11-25 (A21 to A27), 2026-11-27 (A28 and its amendment, A29), 2026-11-30 (A30 to A33), 2026-12-03 (A34, A35), 2026-12-04 (their merge and adoption) 2026-12-08 (A36) and 2026-12-09 (A37), from the dated decision records named in each entry; the
+(A1 to A4), 2026-10-20 (A5), 2026-10-26 (A6), 2026-10-28 (A7), 2026-10-30 (A8), 2026-11-03 (A9), 2026-11-06 (A10), 2026-11-12 (A11), 2026-11-16 (A12, A13), 2026-11-19 (A14, A15), 2026-11-23 (A16 to A19), 2026-11-24 (A20), 2026-11-25 (A21 to A27), 2026-11-27 (A28 and its amendment, A29), 2026-11-30 (A30 to A33), 2026-12-03 (A34, A35), 2026-12-04 (their merge and adoption) 2026-12-08 (A36), 2026-12-09 (A37) and 2026-12-10 (A38, A39), from the dated decision records named in each entry; the
 technical requirements above are unchanged.<br>Co-Authored-By: Claude Opus 5.5
 &lt;noreply@anthropic.com&gt;</sub>

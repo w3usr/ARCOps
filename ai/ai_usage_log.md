@@ -6403,3 +6403,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Code generation, test first: each new test failed before its fix (query counts compared for 2 and 6 people; the tag against a value computed separately). No test for the defaults-file cache, as agreed. All 915 application tests pass; `tools/check.sh` passes except Firefox accessibility tests, which need Firefox (run in CI).
 - **Human Review Status**: Pending review
 - **Git Hash**: bf462b3
+
+## [2026-12-10 15:45 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: Requirements brought into step with the day's work: functional addendum A60 (a confirmation counts only for the act that asked for it, within five minutes of the ask), technical A38 (how reauth.py keeps each act's ask) and A39 (every CSV export escapes a cell that would run as a formula). A58 and A59 already matched the code and were left alone. Decisions are SK's, 2026-12-10.
+- **Sections/Files Affected**: docs/REQUIREMENTS.md (addendum A60, trailer dates); docs/TECHNICAL_REQUIREMENTS.md (addendum A38, A39, trailer dates)
+- **Nature of Contribution**: Draft (addendum entries), written by a delegated Claude session running the reconciliation, checked against the code at 438a8cf; read before committing. Body text unchanged.
+- **Human Review Status**: Pending review
+- **Git Hash**: [filled in after committing]
