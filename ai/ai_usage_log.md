@@ -6370,4 +6370,4 @@ carries the actual running model ID.
 - **Sections/Files Affected**: apps/accounts/reauth.py, apps/accounts/views_acting.py, apps/credentials/views.py, apps/events/views_rules.py, static/css/pages.css; tests in apps/accounts/tests/test_acting_view.py, apps/credentials/tests/test_phase4.py, apps/events/tests/test_defaults_shown.py
 - **Nature of Contribution**: Code generation, test first: the two behaviour tests failed before their fixes; two test helpers now ask before confirming, as the rule requires. The CSS change was checked in a browser by an acceptance scenario, at desktop and phone widths. `tools/check.sh` passes except the three Firefox accessibility tests, which need Firefox (run in CI).
 - **Human Review Status**: Pending review
-- **Git Hash**: [filled in after committing]
+- **Git Hash**: a4fc3ee
