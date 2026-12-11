@@ -267,9 +267,16 @@ MEDIA_URL = "/media/"
 # ------------------------------------------------------------------ email ---
 # The outbox (FR-105) decides whether anything is actually sent; this is only the transport.
 EMAIL_BACKEND = "apps.comms.backends.GatedSMTPBackend"  # honours defaults.email_delivery
-EMAIL_HOST = "localhost"
-EMAIL_PORT = 25
-EMAIL_USE_TLS = False
+# A server relays through its own mail server on port 25; anywhere else names its relay.
+EMAIL_HOST = os.environ.get("EMAIL_HOST", "localhost")
+EMAIL_PORT = int(os.environ.get("EMAIL_PORT", "25"))
+EMAIL_USE_TLS = os.environ.get("EMAIL_USE_TLS", "") == "1"
+EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")
+EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
+# The header in which the proxy in front passes the visitor's address, overwriting any the visitor
+# sent: nginx's X-Real-IP on a server. Never X-Forwarded-For, whose first address is the
+# visitor's to write. Empty: no proxy is trusted, and the connection's own address is used.
+CLIENT_IP_HEADER = os.environ.get("CLIENT_IP_HEADER", "X-Real-IP")
 
 # ---------------------------------------------------------------- logging ---
 LOGGING = {

@@ -1,0 +1,23 @@
+# What the image never needs: history, local state, caches, and any secrets file.
+.git
+.venv
+var
+staticfiles
+node_modules
+**/__pycache__
+.pytest_cache
+.mypy_cache
+.ruff_cache
+.coverage*
+htmlcov
+.env
+.env.*
+*.pem
+*.key
+secrets.*
+credentials.json
+# An installation's data and the directories beside a checkout (TR-31, TR-41)
+media
+db.sqlite3*
+club
+backup
