@@ -6442,4 +6442,4 @@ carries the actual running model ID.
 - **Sections/Files Affected**: apps/events/views_member.py (leaderboard years; the assign POST; _to_credit); apps/events/services/leaderboard.py (members only, through people_who_may); apps/events/services/qso_log.py (a member's own callsign clears "set aside"); apps/accounts/services.py (_erase deletes the account's log rows); templates/events/log.html (a credited member no longer offered stays shown); apps/events/tests/test_leaderboard_board.py and test_leaderboard_log.py (new, 7 tests)
 - **Nature of Contribution**: Code generation (bug fixes) and review. Each new test was seen failing before its fix, except the POST half of the archived-credit fix, found by reading. tools/check.sh passes except three Firefox accessibility tests, which need Firefox (run in CI).
 - **Human Review Status**: Pending review
-- **Git Hash**: [after commit]
+- **Git Hash**: 10834bb
