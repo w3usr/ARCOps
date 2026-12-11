@@ -6482,4 +6482,4 @@ carries the actual running model ID.
 - **Sections/Files Affected**: apps/ops/tests/test_concurrency.py (new, 3 tests; threads on their own connections, a barrier at the seat count; skipped on SQLite)
 - **Nature of Contribution**: Code generation (tests only; no application code changed). Each test was seen failing against a deliberately broken version (the slot's row lock taken out; a non-atomic get-then-set in place of add) and passing against the real code; five repeat runs passed. Found while writing them: a transactional test empties the migrations' groups, so serialized_rollback is on. Not covered: a sign-in lock left expired by a crashed request can be taken by two callers at once on PostgreSQL (Django's add updates an expired row without a lock). On PostgreSQL 17: 942 passed, 2 expected failures (the nightly backup); SQLite 941 passed, 3 skipped. tools/check.sh passes except three Firefox accessibility tests, which need Firefox (run in CI).
 - **Human Review Status**: Pending review
-- **Git Hash**: [filled in after committing]
+- **Git Hash**: a677f5d
