@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% load workspace %}
+{% block title %}Log · {{ event.title }} · {{ club.short_name }}{% endblock %}
+{% block content %}
+  {% event_header event 'log' 'Log' %}
+  <p class="lede">The event's log from N1MM Logger+, for the leaderboard: the QSOs each operator made.</p>
+  <c-panel heading="Upload the log" id="upload" help="Export it from N1MM Logger+ as ADIF (File, Export, Export ADIF). Only the counts per operator are kept, not the file or the contacts in it. Uploading again replaces the last log.">
+    <form method="post" enctype="multipart/form-data" autocomplete="off" class="stack">
+      {% csrf_token %}
+      <div class="panel-body stack">
+        <c-field label="ADIF log" for="log" required>
+          <input id="log" name="log" type="file" accept=".adi,.adif" required>
+        </c-field>
+      </div>
+      <footer class="panel-foot">
+        <p>A file of 20 MB at most.</p>
+        <c-button type="submit">
+          Upload
+        </c-button>
+      </footer>
+    </form>
+  </c-panel>
+  {% if log %}
+    <c-panel heading="Operators" id="operators" help="{{ log.qsos }} QSOs, with {{ log.dupes }} dupe{{ log.dupes|pluralize }} left out. Uploaded {{ log.uploaded_at|date:'M j, Y' }}{% if log.uploaded_by %} by {{ log.uploaded_by.short_name }}{% endif %}.">
+      <div class="table-wrap">
+        <table class="table data">
+          <thead>
+            <tr>
+              <th scope="col">Operator</th>
+              <th scope="col">Member</th>
+              <th scope="col">QSOs</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for c in credited %}<tr><th scope="row">{{ c.callsign }}</th><td data-label="Member">{{ c.user.short_name }}</td><td data-label="QSOs">{{ c.qsos }}</td></tr>
+  {% empty %}<tr><td colspan="3" class="empty">No operator in the log is a member's callsign.</td></tr>{% endfor %}
+    </tbody>
+    </table>
+    </div>
+    </c-panel>
+    {% if open %}
+      <c-panel heading="Not matched to a member" id="unmatched" help="Each of these is not a member's callsign, or the log names no operator. Choose who made the QSOs, or leave them off the leaderboard.">
+        <form method="post" autocomplete="off" class="stack">
+          {% csrf_token %}
+          <input type="hidden" name="assign" value="1">
+          <div class="panel-body stack">
+            {% for c in open %}
+              <c-field label="{% if c.callsign %}{{ c.callsign }}{% else %}No operator in the log{% endif %}: {{ c.qsos }} QSO{{ c.qsos|pluralize }}" for="who-{{ c.pk }}">
+                <select id="who-{{ c.pk }}" name="who-{{ c.pk }}">
+                  <option value=""{% if not c.user and not c.ignored %} selected{% endif %}>Not decided</option>
+                  <option value="ignore"{% if c.ignored %} selected{% endif %}>Nobody: leave them off</option>
+                  {% for p in people %}<option value="{{ p.pk }}"{% if c.user_id == p.pk %} selected{% endif %}>{{ p.full_name }}{% if p.callsign %} {{ p.callsign }}{% endif %}</option>{% endfor %}
+                </select>
+              </c-field>
+            {% endfor %}
+          </div>
+          <footer class="panel-foot">
+            <p>Not decided leaves them off until someone chooses.</p>
+            <c-button type="submit">
+              Save
+            </c-button>
+          </footer>
+        </form>
+      </c-panel>
+    {% endif %}
+  {% endif %}
+{% endblock %}

@@ -3732,7 +3732,35 @@ second factor keeps the library's own rule (technical addendum A27).
 
 **Decided** by SK on 2026-12-10. *Record:* this addendum; technical addendum A38 says how.
 
+### A61. A leaderboard of hours and QSOs; §3.11's log import promoted in part
+
+**Original.** The requirements had no leaderboard. Hours were recorded (FR-113, FR-124) but read
+only by officers, per event (FR-86) or per course (FR-124). QSOs were not recorded at all: §3.11
+"Logging" deferred ingesting the station's logs, and §1.3 kept QSO logging out of v1.
+
+**Decision.** Members see a **Leaderboard** ranking them by hours and by QSOs.
+- **Hours** are credited exactly as course hours are (FR-124): the full length of every slot of
+  any kind a member checked in to, a no-show and a canceled slot counting nothing. The board and
+  a course's hours can never disagree.
+- **QSOs** come from each event's log. A captain of the event, or anyone who can manage events,
+  uploads it as **ADIF** exported from N1MM Logger+ (Cabrillo names no operator per QSO). Each QSO
+  is credited by its OPERATOR field to the member holding that callsign. A repeat contact with the
+  same callsign on the same band and mode counts once. A callsign matching no member, and QSOs
+  naming no operator, are listed for the captain to credit to a member or leave off. Only the
+  counts per operator are kept: no QSO, no worked callsign, no copy of the file. A new upload
+  replaces the last and keeps the choices made for its callsigns.
+- **The period** is the academic year, from 1 August to 31 July on the club's clock; earlier years
+  can be chosen.
+- **Who sees it:** members, the people who see each other's names (FR-67), shown as they see each
+  other everywhere else. A Provisional account and a visitor do not see it.
+- **Who is on it:** every member, unless they untick it on their profile. An archived member and a
+  deleted one are left off.
+- **Not promoted:** a live "on the air now" panel from N1MM+'s broadcast, and LoTW, Club Log and
+  QRZ, stay in §3.11.
+
+**Decided** by SK on 2026-12-11. *Record:* this addendum.
+
 <sub>Addendum drafted by Claude (Anthropic), `claude-opus-5-5`, at SK's direction on 2026-10-19
-(A1 to A4), 2026-10-22 (A5 to A8), 2026-10-26 (A9, A10), 2026-10-27 (A11), 2026-10-30 (A12), 2026-10-31 (A13, A12's amendment), 2026-11-03 (A14), 2026-11-05 (A15), 2026-11-06 (A16) and 2026-11-10 (A17, A18), and with `claude-fable-5-2` on 2026-11-11 (A19 to A23), and with `claude-opus-5-5` on 2026-11-12 (A24 to A27), 2026-11-16 (A28 to A35) and 2026-11-17 (A36, A37), 2026-11-18 (A38), 2026-11-19 (A39), 2026-11-23 (A40 to A42) 2026-11-24 (A43 to A45), 2026-11-25 (A46), 2026-11-26 (A47, A48), 2026-11-27 (A49), 2026-11-30 (A50, A51), 2026-12-08 (A52 to A56), 2026-12-09 (A57 to A59) and 2026-12-10 (A60), from the dated decision records named
+(A1 to A4), 2026-10-22 (A5 to A8), 2026-10-26 (A9, A10), 2026-10-27 (A11), 2026-10-30 (A12), 2026-10-31 (A13, A12's amendment), 2026-11-03 (A14), 2026-11-05 (A15), 2026-11-06 (A16) and 2026-11-10 (A17, A18), and with `claude-fable-5-2` on 2026-11-11 (A19 to A23), and with `claude-opus-5-5` on 2026-11-12 (A24 to A27), 2026-11-16 (A28 to A35) and 2026-11-17 (A36, A37), 2026-11-18 (A38), 2026-11-19 (A39), 2026-11-23 (A40 to A42) 2026-11-24 (A43 to A45), 2026-11-25 (A46), 2026-11-26 (A47, A48), 2026-11-27 (A49), 2026-11-30 (A50, A51), 2026-12-08 (A52 to A56), 2026-12-09 (A57 to A59), 2026-12-10 (A60) and 2026-12-11 (A61), from the dated decision records named
 in each entry; the requirements above are unchanged.
 <br>Co-Authored-By: Claude Opus 5.5 &lt;noreply@anthropic.com&gt;</sub>

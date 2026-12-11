@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Leaderboard · {{ club.short_name }} · {{ product.name }}{% endblock %}
+{% block content %}
+  <h1>Leaderboard</h1>
+  <p class="lede">Hours on the club's events and QSOs in their logs, from 1 August {{ board.year }} to 31 July {{ board.year|add:1 }}.</p>
+  <p>Hours count as they do for a course: the full length of each slot you checked in to, unless a captain marked a no-show. QSOs come from each event's log once a captain uploads it; a repeat contact on the same band and mode counts once. <a href="{% url 'profile_edit' %}#leaderboard">Leave the leaderboard</a> from your profile.</p>
+  {% if years|length > 1 %}<nav class="switch" aria-label="Academic year">{% for y, l in years %}<a href="?year={{ y }}"{% if y == board.year %} aria-current="true"{% endif %}>{{ l }}</a>{% endfor %}</nav>{% endif %}
+  <c-panel heading="Hours" id="hours">
+    <div class="table-wrap">
+      <table class="table data">
+        <thead>
+          <tr>
+            <th scope="col">Rank</th>
+            <th scope="col">Member</th>
+            <th scope="col">Hours</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for rank, who, hours in board.hours %}<tr><td data-label="Rank">{{ rank }}</td><th scope="row">{{ who.short_name }}</th><td data-label="Hours">{{ hours|floatformat:"-2" }}</td></tr>
+{% empty %}<tr><td colspan="3" class="empty">Nobody has checked in to a slot in {{ label }} yet.</td></tr>{% endfor %}
+  </tbody>
+  </table>
+  </div>
+  </c-panel>
+  <c-panel heading="QSOs" id="qsos">
+    <div class="table-wrap">
+      <table class="table data">
+        <thead>
+          <tr>
+            <th scope="col">Rank</th>
+            <th scope="col">Member</th>
+            <th scope="col">QSOs</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for rank, who, n in board.qsos %}<tr><td data-label="Rank">{{ rank }}</td><th scope="row">{{ who.short_name }}</th><td data-label="QSOs">{{ n }}</td></tr>
+{% empty %}<tr><td colspan="3" class="empty">No event in {{ label }} has its log uploaded yet.</td></tr>{% endfor %}
+  </tbody>
+  </table>
+  </div>
+  </c-panel>
+{% endblock %}

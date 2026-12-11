@@ -10,7 +10,7 @@ register = template.Library()
 
 @register.inclusion_tag("events/_event_header.html", takes_context=True)
 def event_header(context, event, tab: str, prefix: str = ""):
-    """`tab` is roster, manage or people; `prefix` goes before the title for a screen reader and
+    """`tab` is roster, manage, people or log; `prefix` goes before the title for a screen reader and
     the scenario scripts ("Manage", "Who took part"), and is not shown."""
     from ..models import Slot
 

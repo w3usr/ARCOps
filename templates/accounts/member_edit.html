@@ -371,6 +371,20 @@ page that reads holds none. What it is, and whether the club requires it, is
 </section>
 {% endif %}
 
+{% if perms.ops.view_directory %}
+  <section class="section stack" aria-labelledby="lb" id="leaderboard">
+    <h2 id="lb">Leaderboard</h2>
+    <form method="post" autocomplete="off" action="{% url 'leaderboard_listed' %}" class="inline">
+      {% csrf_token %}
+      <div class="check"><input type="checkbox" name="on_leaderboard" id="on_leaderboard"{% if user.on_leaderboard %} checked{% endif %}><label for="on_leaderboard">Show my hours and QSOs on the <a href="{% url 'leaderboard' %}">leaderboard</a></label></div>
+      <c-button type="submit">
+        Save
+      </c-button>
+    </form>
+    <p class="helptext">Off, you are left off it; officers still see your hours for a course.</p>
+  </section>
+{% endif %}
+
 <section class="card dangerzone">
   <h2>Closing your account</h2>
   <p>You can ask for your account to be closed at any time; the <a href="{% url 'privacy' %}">privacy notice</a> says what that means.</p>

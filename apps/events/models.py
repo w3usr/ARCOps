@@ -371,3 +371,35 @@ class Waitlist(models.Model):
     class Meta:
         ordering = ["created"]
         unique_together = [("slot", "user", "role")]
+
+
+class LogImport(models.Model):
+    """An event's station log, uploaded by a captain (functional addendum A61). Only the
+    counts per operator are kept: no QSO, no worked callsign, no copy of the file. A new upload
+    replaces the last."""
+
+    event = models.OneToOneField(Event, on_delete=models.CASCADE, related_name="log_import")
+    uploaded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    uploaded_at = models.DateTimeField(auto_now=True)
+    sha256 = models.CharField(max_length=64)
+    qsos = models.PositiveIntegerField()  # counted, dupes left out
+    dupes = models.PositiveIntegerField()
+
+
+class OperatorCount(models.Model):
+    """The QSOs one operator's callsign made in an imported log. `callsign` is as the log has it,
+    empty where the log names no operator. `user` is the member credited: matched by callsign, or
+    chosen by a captain; `ignored` when a captain decided it is nobody's."""
+
+    log = models.ForeignKey(LogImport, on_delete=models.CASCADE, related_name="counts")
+    callsign = models.CharField(max_length=20, blank=True)
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.CASCADE, related_name="+"
+    )
+    ignored = models.BooleanField(default=False)
+    qsos = models.PositiveIntegerField()
+
+    class Meta:
+        ordering = ["callsign"]

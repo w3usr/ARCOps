@@ -128,6 +128,7 @@ class User(AbstractBaseUser, PermissionsMixin):
     )
     cell_phone = models.CharField(max_length=30, blank=True)
     push_enabled = models.BooleanField(default=True)  # FR-112: browser notifications, on by default
+    on_leaderboard = models.BooleanField(default=True)  # A61: the member's own switch
     # FR-59: the calendar feed's address. A key on the account rather than a signed string, so
     # the address a member subscribes to stays the same every time they look at it, and so there
     # is one live credential to replace if it leaks.

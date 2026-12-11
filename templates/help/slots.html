@@ -18,4 +18,6 @@
   <h2>On the day</h2>
   <p>Shortly before your slot starts, <strong>Check in</strong> appears at the top of <a href="{% url 'my_schedule' %}">My {{ product.sked }}</a>. One tap checks in a run of back-to-back slots.</p>
   <p>A member under 18 is signed up and checked in by their guardian: see <a href="{% url 'help_guardians' %}">Guardians</a>.</p>
+  <h2>The leaderboard</h2>
+  <p>The <a href="{% url 'leaderboard' %}">Leaderboard</a> ranks members by the hours of the slots they checked in to, and by QSOs once an event's log is uploaded, from 1 August to 31 July. To be left off it, untick <strong>Show my hours and QSOs on the leaderboard</strong> on <a href="{% url 'profile_edit' %}#leaderboard">your profile</a> and press <strong>Save</strong>.</p>
 {% endblock %}

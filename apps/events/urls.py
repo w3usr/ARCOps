@@ -102,5 +102,8 @@ urlpatterns = [
     path("feed/replace/", views_member.replace_feed, name="replace_feed"),
     path("feed/<str:token>.ics", views_member.ical_feed, name="ical_feed"),
     path("health/", views_member.health_overview, name="health_overview"),
+    path("leaderboard/", views_member.leaderboard, name="leaderboard"),
+    path("leaderboard/listed/", views_member.leaderboard_listed, name="leaderboard_listed"),
+    path("<int:pk>/log/", views_member.event_log, name="event_log"),
     path("cannot/<str:token>/", views.cannot_by_token, name="cannot_by_token"),
 ]

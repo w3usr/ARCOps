@@ -56,6 +56,7 @@ header leaves its own out there.{% endcomment %}
       <a href="{% url 'event_detail' event.pk %}"{% if tab == 'roster' %} aria-current="page"{% endif %}>{% icon 'table' 'small' %}Roster</a>
       <a href="{% url 'event_manage' event.pk %}"{% if tab == 'manage' %} aria-current="page"{% endif %}>{% icon 'settings' 'small' %}Manage</a>
       <a href="{% url 'participation' event.pk %}"{% if tab == 'people' %} aria-current="page"{% endif %}>{% icon 'users' 'small' %}Who took part</a>
+      <a href="{% url 'event_log' event.pk %}"{% if tab == 'log' %} aria-current="page"{% endif %}>{% icon 'radio' 'small' %}Log</a>
     </nav>
   {% endif %}
 </header>

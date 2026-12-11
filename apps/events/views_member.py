@@ -9,6 +9,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
@@ -423,3 +424,104 @@ def participation_report(request, pk):
         w.writerow(["first_time_participants", t["first_timers"]])
         return resp
     return render(request, "events/participation.html", {"report": report, "event": event})
+
+
+# ------------------------------------------------------------- the leaderboard (A61) ---
+
+
+@login_required
+def leaderboard(request):
+    """Hours and QSOs over an academic year, for members: names are what members see of each
+    other (FR-67), so a Provisional account, which sees no other names, does not see it."""
+    from .services.leaderboard import academic_year, board
+
+    if not request.user.is_member:
+        raise Http404
+    this_year = academic_year(timezone.now())
+    first = Slot.objects.order_by("start").values_list("start", flat=True).first()
+    years = list(range(this_year, (academic_year(first) if first else this_year) - 1, -1))
+    try:
+        year = int(request.GET.get("year", this_year))
+    except ValueError:
+        year = this_year
+    if year not in years:
+        year = this_year
+    labels = [(y, f"{y}–{(y + 1) % 100:02d}") for y in years]  # 2026–27
+    return render(
+        request,
+        "events/leaderboard.html",
+        {"board": board(year), "years": labels, "label": dict(labels)[year]},
+    )
+
+
+@login_required
+@require_POST
+def leaderboard_listed(request):
+    """The member's own switch: whether they appear on the leaderboard."""
+    request.user.on_leaderboard = request.POST.get("on_leaderboard") == "on"
+    request.user.save(update_fields=["on_leaderboard"])
+    messages.success(
+        request,
+        "You are on the leaderboard."
+        if request.user.on_leaderboard
+        else "You are no longer on the leaderboard.",
+    )
+    return redirect(reverse("profile_edit") + "#leaderboard")
+
+
+@login_required
+def event_log(request, pk):
+    """An event's station log, uploaded as ADIF by its captains (A61): the QSOs per operator,
+    and the callsigns matching no member, for a captain to credit to someone or set aside."""
+    from .models import LogImport
+    from .services.qso_log import import_log
+
+    event = captained_event(request, pk)
+    log = LogImport.objects.filter(event=event).first()
+    if request.method == "POST" and request.FILES.get("log"):
+        upload = request.FILES["log"]
+        if upload.size > 20 * 1024 * 1024:
+            messages.error(request, "That file is too large for a station log (20 MB at most).")
+            return redirect("event_log", pk=pk)
+        try:
+            log = import_log(event, request.user, upload.read())
+        except ValueError as exc:
+            messages.error(request, str(exc))
+            return redirect("event_log", pk=pk)
+        record(
+            request.user, "event.log_import", event, after={"qsos": log.qsos, "dupes": log.dupes}
+        )
+        messages.success(request, f"Log read: {log.qsos} QSOs, {log.dupes} dupes left out.")
+        return redirect("event_log", pk=pk)
+    if request.method == "POST" and log and request.POST.get("assign"):
+        people = {str(u.pk): u for u in _creditable()}
+        for row in _to_credit(log.counts.select_related("user")):
+            choice = request.POST.get(f"who-{row.pk}", "")
+            row.ignored = choice == "ignore"
+            row.user = people.get(choice)
+            row.save(update_fields=["ignored", "user"])
+        messages.success(request, "Saved who made those QSOs.")
+        return redirect("event_log", pk=pk)
+    counts = list(log.counts.select_related("user")) if log else []
+    return render(
+        request,
+        "events/log.html",
+        {
+            "event": event,
+            "log": log,
+            "credited": [c for c in counts if c not in _to_credit(counts)],
+            "open": _to_credit(counts),
+            "people": _creditable(),
+        },
+    )
+
+
+def _to_credit(counts) -> list:
+    """The rows a captain decides: every callsign that is not a member's own, including those
+    already credited or set aside, so a choice can be changed."""
+    return [c for c in counts if not (c.user and c.callsign == c.user.callsign.upper())]
+
+
+def _creditable():
+    """Who a log's QSO can be credited to: anyone with access whose record is not put away."""
+    return User.objects.with_access().filter(archived_at__isnull=True, deleted_at__isnull=True)
