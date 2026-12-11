@@ -6426,4 +6426,4 @@ carries the actual running model ID.
 - **Sections/Files Affected**: pyproject.toml, requirements-dev.txt, tools/check.sh, .github/workflows/ci.yml, CLAUDE.md, docs/TECHNICAL_REQUIREMENTS.md (addendum A40, trailer dates); 28 files under apps/ and config/ (annotations, casts, None guards, page-only attributes kept with type: ignore); tests: apps/credentials/tests/test_notices.py and apps/events/tests/test_notify.py (one new test each), test_directory.py, test_badges.py, test_components.py
 - **Nature of Contribution**: Code generation and edit; draft (addendum A40). The two defect tests were written after their fixes, not test first. mypy clean on 328 files; tools/check.sh passes except three Firefox accessibility tests, which need Firefox (run in CI).
 - **Human Review Status**: Pending review
-- **Git Hash**: [after commit]
+- **Git Hash**: eca17bc
