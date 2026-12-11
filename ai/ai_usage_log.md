@@ -6466,4 +6466,4 @@ carries the actual running model ID.
 - **Sections/Files Affected**: config/settings/base.py and test.py (PostgreSQL when PGDATABASE is set; connection details from libpq's own PG* variables); requirements.in and requirements.txt (psycopg[binary] 3.3.10, the two pins added by hand, no other package moved); .github/workflows/ci.yml (new postgres job); apps/ops/tests/test_audit_log.py and test_backup.py (five tests marked xfail(strict) on PostgreSQL: the append-only triggers and the nightly backup are SQLite's)
 - **Nature of Contribution**: Code generation and analysis. On PostgreSQL 17 (local container): 933 passed, 8 expected failures; on SQLite all 941 pass. tools/check.sh passes except three Firefox accessibility tests, which need Firefox (run in CI). pip-audit finds nothing. The new CI job has not run on GitHub yet.
 - **Human Review Status**: Pending review
-- **Git Hash**: [filled in after committing]
+- **Git Hash**: 5031b22
