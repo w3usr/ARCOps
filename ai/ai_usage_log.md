@@ -6466,4 +6466,4 @@ carries the actual running model ID.
 - **Sections/Files Affected**: Dockerfile (new: python:3.13-slim, WeasyPrint's libraries and a font, static files and the compiled catalogue built in, a non-root user with a home, gunicorn with a server's options on $PORT); .dockerignore (new); .github/workflows/ci.yml (new image job: build, migrate a fresh database, /healthz must answer 200)
 - **Nature of Contribution**: Code generation. Built and run locally (588 MB): /healthz, the sign-in page and the hashed stylesheet answer 200; selfcheck runs as a job; a WeasyPrint PDF renders, after a fontconfig warning found in the first build was fixed by giving the user a home; the CI job's script passes when run locally. Not in the image yet: `age` for the SQLite backup and serving uploaded files (no nginx); both change with the PostgreSQL and object-storage work. Not published to any registry. tools/check.sh quick passes.
 - **Human Review Status**: Pending review
-- **Git Hash**: [filled in after committing]
+- **Git Hash**: 965f1af
