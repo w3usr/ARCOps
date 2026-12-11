@@ -15,15 +15,15 @@ from apps.ops.config import setting
 
 
 def client_ip(request) -> str:
-    """The visitor's address, or "" when there is none. gunicorn listens on a unix socket, so
-    REMOTE_ADDR is empty; nginx passes the visitor's address, already restored from Cloudflare's
-    header by the real-IP snippet, in X-Real-IP. Only nginx can reach the socket, so the header
-    is trustworthy here. Used by sign-in's rate limit and a signature's record (FR-22)."""
-    for key in ("HTTP_X_REAL_IP", "HTTP_X_FORWARDED_FOR", "REMOTE_ADDR"):
-        value = request.META.get(key, "")
-        if value:
-            return value.split(",")[0].strip()
-    return ""
+    """The visitor's address, or "" when there is none. On a server gunicorn listens on a unix
+    socket, so REMOTE_ADDR is empty; nginx passes the visitor's address, already restored from
+    Cloudflare's header by the real-IP snippet, in X-Real-IP, and only nginx can reach the socket.
+    A header the visitor can reach unproxied is theirs to forge, so it is read only when
+    settings.CLIENT_IP_HEADER names it (the image names none). Used by sign-in's rate limit and a
+    signature's record (FR-22)."""
+    header = dj.CLIENT_IP_HEADER
+    value = request.META.get("HTTP_" + header.upper().replace("-", "_"), "") if header else ""
+    return (value or request.META.get("REMOTE_ADDR", "")).split(",")[0].strip()
 
 
 class AccountAdapter(DefaultAccountAdapter):

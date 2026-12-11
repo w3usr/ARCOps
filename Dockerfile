@@ -1,9 +1,14 @@
 # One image for the web server and the scheduled jobs (#25). The web server is the default
 # command; a job runs as `python manage.py <job>`, and a release runs `python manage.py migrate`
-# before the new web servers start. Everything variable comes from the environment (TR-19):
-# SECRET_KEY, FIELD_ENCRYPTION_KEY, ALLOWED_HOSTS and the rest, as config/settings/prod.py reads
-# them. Uploads and the SQLite file live under VAR_DIR, which must be a volume to outlive the
-# container.
+# before the new web servers start. A new installation then runs `python manage.py club_import`
+# once, for its access levels, credentials and agreements (technical addendum A36); never on an
+# installation that has its club, whose settings it would write over. Everything variable comes
+# from the environment (TR-19): SECRET_KEY, FIELD_ENCRYPTION_KEY, ALLOWED_HOSTS, the mail relay
+# (EMAIL_HOST, EMAIL_PORT, EMAIL_USE_TLS=1, EMAIL_HOST_USER, EMAIL_HOST_PASSWORD) and the rest, as
+# config/settings/ reads them. Behind a proxy that overwrites a header with the visitor's
+# address, CLIENT_IP_HEADER names it; until then the connection's own address is used, as a
+# visitor could forge any header. Uploads and the SQLite file live under VAR_DIR, which must be
+# a volume to outlive the container.
 FROM python:3.13-slim
 
 # WeasyPrint's libraries and a font for the agreement PDFs (TR-10), as on a server.
@@ -16,7 +21,8 @@ ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     DJANGO_SETTINGS_MODULE=config.settings.prod \
     VAR_DIR=/app/var \
-    PORT=8000
+    PORT=8000 \
+    CLIENT_IP_HEADER=
 
 WORKDIR /app
 COPY requirements.txt .

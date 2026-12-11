@@ -762,3 +762,21 @@ def test_a_room_behind_one_address_is_not_locked_out_by_a_few_typos():
         HTTP_X_REAL_IP="10.8.8.8",
     )
     assert "_auth_user_id" in c.session
+
+
+def test_the_visitors_address_comes_only_from_the_header_the_proxy_overwrites(settings, rf):
+    """The image answers visitors directly, so a header they send is theirs to forge: sign-in's
+    rate limit could be dodged with a new X-Real-IP on every try."""
+    from apps.accounts.adapter import client_ip
+
+    forged = {
+        "HTTP_X_REAL_IP": "10.1.1.1",
+        "HTTP_X_FORWARDED_FOR": "10.2.2.2",
+        "REMOTE_ADDR": "198.51.100.7",
+    }
+    assert client_ip(rf.get("/", **forged)) == "10.1.1.1"  # a server: nginx wrote X-Real-IP
+    settings.CLIENT_IP_HEADER = ""
+    assert client_ip(rf.get("/", **forged)) == "198.51.100.7"  # the image: no proxy trusted
+    settings.CLIENT_IP_HEADER = "CF-Connecting-IP"
+    assert client_ip(rf.get("/", HTTP_CF_CONNECTING_IP="203.0.113.9", **forged)) == "203.0.113.9"
+    assert client_ip(rf.get("/", **forged)) == "198.51.100.7"  # named but absent: the connection's
