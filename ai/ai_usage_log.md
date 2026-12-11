@@ -6459,3 +6459,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Edit; draft (the amendment). The message fix's assertion was written with the fix, not before it.
 - **Human Review Status**: Pending review
 - **Git Hash**: 87b17af
+
+## [2026-12-11 13:28 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: The first groundwork for a shared, many-club installation (#25), at SK's request: ARCOps runs on PostgreSQL when PGDATABASE is set, SQLite otherwise (production unchanged), and CI runs the application tests on PostgreSQL 17 as well, to show what rests on SQLite alone.
+- **Sections/Files Affected**: config/settings/base.py and test.py (PostgreSQL when PGDATABASE is set; connection details from libpq's own PG* variables); requirements.in and requirements.txt (psycopg[binary] 3.3.10, the two pins added by hand, no other package moved); .github/workflows/ci.yml (new postgres job); apps/ops/tests/test_audit_log.py and test_backup.py (five tests marked xfail(strict) on PostgreSQL: the append-only triggers and the nightly backup are SQLite's)
+- **Nature of Contribution**: Code generation and analysis. On PostgreSQL 17 (local container): 933 passed, 8 expected failures; on SQLite all 941 pass. tools/check.sh passes except three Firefox accessibility tests, which need Firefox (run in CI). pip-audit finds nothing. The new CI job has not run on GitHub yet.
+- **Human Review Status**: Pending review
+- **Git Hash**: [filled in after committing]

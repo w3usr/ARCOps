@@ -11,12 +11,19 @@ from datetime import UTC, datetime
 import pytest
 from django.core.management import call_command
 from django.core.management.base import CommandError
+from django.db import connection
 from django.test import override_settings
 
 from apps.accounts.models import User
 from apps.ops.models import JobRun
 
 pytestmark = pytest.mark.django_db
+
+# backup:nightly copies the SQLite file (VACUUM INTO); strict, so a PostgreSQL dump, once
+# written, turns these back on by failing here.
+sqlite_backup_only = pytest.mark.xfail(
+    connection.vendor != "sqlite", reason="no PostgreSQL backup yet", strict=True
+)
 
 FAKE_AGE = '#!/bin/sh\n[ "$3" = age1fixture ] || exit 9\ncat\n'
 
@@ -45,6 +52,7 @@ def fake_age(tmp_path, monkeypatch):
 @pytest.mark.django_db(
     transaction=True
 )  # VACUUM INTO refuses to run in a transaction; the job runs in none
+@sqlite_backup_only
 def test_the_archive_holds_the_database_and_media_verifies_and_old_ones_go(fake_age, tmp_path):
     User.objects.create_user(email="kept@example.org", password="x" * 16)
     old = fake_age / "20260101_0230UT_ops_fixture_backup.tar.age"
@@ -80,6 +88,7 @@ def test_no_recipient_fails_the_job_and_writes_nothing(fake_age):
     assert JobRun.objects.get(name="backup:nightly").outcome != "ok"
 
 
+@sqlite_backup_only
 def test_a_failed_encryption_leaves_no_partial_file(fake_age):
     with override_settings(BACKUP_AGE_RECIPIENT="age1wrong"), pytest.raises(CommandError):
         call_command("backup_nightly", now=datetime(2026, 11, 13, tzinfo=UTC).isoformat())
