@@ -6467,3 +6467,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Code generation and analysis. On PostgreSQL 17 (local container): 933 passed, 8 expected failures; on SQLite all 941 pass. tools/check.sh passes except three Firefox accessibility tests, which need Firefox (run in CI). pip-audit finds nothing. The new CI job has not run on GitHub yet.
 - **Human Review Status**: Pending review
 - **Git Hash**: 5031b22
+
+## [2026-12-11 13:41 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: The audit log's append-only rule (TR-21) on PostgreSQL (#25, at SK's request): migration 0010 makes SQLite's triggers only, so on PostgreSQL the log took updates and deletes.
+- **Sections/Files Affected**: apps/ops/migrations/0016_auditlog_append_only_on_postgresql.py (new: one row trigger refusing any delete and any update except clearing actor_id, comparing the row whole; does nothing on SQLite); apps/ops/tests/test_audit_log.py (the xfail marks of 5031b22 removed, back to its earlier text)
+- **Nature of Contribution**: Code generation. The six existing tests were seen failing on PostgreSQL before the trigger and passing after (strict xfail turned XPASS). On PostgreSQL 17: 939 passed, 2 expected failures (the nightly backup); SQLite all 941 pass; the migration reversed and re-applied on PostgreSQL. TRUNCATE is not blocked (not row-level). tools/check.sh passes except three Firefox accessibility tests, which need Firefox (run in CI).
+- **Human Review Status**: Pending review
+- **Git Hash**: [filled in after committing]
