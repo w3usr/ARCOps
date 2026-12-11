@@ -6436,7 +6436,7 @@ carries the actual running model ID.
 - **Human Review Status**: Pending review
 - **Git Hash**: bd5195f
 
-## [2026-12-11 12:47 EST]
+## [2026-12-11 12:30 EST]
 - **Tool**: Claude (Anthropic), claude-opus-5-5
 - **Session Purpose**: Seven defects a code review found in the leaderboard (functional addendum A61), fixed test first by two parallel Claude subagents at SK's request, then reviewed by the main session: the board's year list failed when the first event is in a later academic year; the board listed people who are not members; a deleted account's callsign stayed tied to it in imported logs (FR-118); and on the log page, a "no operator" row credited to a member with no callsign could not be changed, a callsign set aside stayed set aside once a member took it, saving dropped a credit to someone since archived, and a form opened before a re-upload cleared the new choices.
 - **Sections/Files Affected**: apps/events/views_member.py (leaderboard years; the assign POST; _to_credit); apps/events/services/leaderboard.py (members only, through people_who_may); apps/events/services/qso_log.py (a member's own callsign clears "set aside"); apps/accounts/services.py (_erase deletes the account's log rows); templates/events/log.html (a credited member no longer offered stays shown); apps/events/tests/test_leaderboard_board.py and test_leaderboard_log.py (new, 7 tests)
