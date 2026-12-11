@@ -31,6 +31,8 @@ phonenumbers==9.0.45
 pillow==13.0.0
 polib==1.2.0
 propcache==0.5.4
+psycopg==3.3.10
+psycopg-binary==3.3.10
 py-vapid==1.9.6
 pycparser==3.12
 pydantic==2.14.4

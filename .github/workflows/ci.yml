@@ -39,6 +39,33 @@ jobs:
           coverage report | tail -1
       - name: Dependency audit
         run: pip install pip-audit && pip-audit -r requirements.txt  # fails the build on a known advisory (TR-24, TR-38)
+  postgres:
+    # The application tests again on PostgreSQL, the database a shared installation needs
+    # (w3usr/ARCOps#25). Tests that rest on SQLite alone are marked xfail(strict) on it.
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: postgres  # the throwaway service container's, nothing else's
+      PGDATABASE: arcops
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements-dev.txt
+      - name: The club's own words for a dependency's strings (TR-45)
+        run: python manage.py compile_locale --settings=config.settings.test
+      - name: Tests on PostgreSQL
+        run: pytest -n auto
   accessibility:
     # FR-117, TR-36: axe-core over every page of the seeded demo, at desktop and phone width
     # (FR-95). A serious or critical violation fails the build, and a red build is never deployed.

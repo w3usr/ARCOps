@@ -6459,3 +6459,27 @@ carries the actual running model ID.
 - **Nature of Contribution**: Edit; draft (the amendment). The message fix's assertion was written with the fix, not before it.
 - **Human Review Status**: Pending review
 - **Git Hash**: 87b17af
+
+## [2026-12-11 13:28 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: The first groundwork for a shared, many-club installation (#25), at SK's request: ARCOps runs on PostgreSQL when PGDATABASE is set, SQLite otherwise (production unchanged), and CI runs the application tests on PostgreSQL 17 as well, to show what rests on SQLite alone.
+- **Sections/Files Affected**: config/settings/base.py and test.py (PostgreSQL when PGDATABASE is set; connection details from libpq's own PG* variables); requirements.in and requirements.txt (psycopg[binary] 3.3.10, the two pins added by hand, no other package moved); .github/workflows/ci.yml (new postgres job); apps/ops/tests/test_audit_log.py and test_backup.py (five tests marked xfail(strict) on PostgreSQL: the append-only triggers and the nightly backup are SQLite's)
+- **Nature of Contribution**: Code generation and analysis. On PostgreSQL 17 (local container): 933 passed, 8 expected failures; on SQLite all 941 pass. tools/check.sh passes except three Firefox accessibility tests, which need Firefox (run in CI). pip-audit finds nothing. The new CI job has not run on GitHub yet.
+- **Human Review Status**: Pending review
+- **Git Hash**: 5031b22
+
+## [2026-12-11 13:36 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: The audit log's append-only rule (TR-21) on PostgreSQL (#25, at SK's request): migration 0010 makes SQLite's triggers only, so on PostgreSQL the log took updates and deletes.
+- **Sections/Files Affected**: apps/ops/migrations/0016_auditlog_append_only_on_postgresql.py (new: one row trigger refusing any delete and any update except clearing actor_id, comparing the row whole; does nothing on SQLite); apps/ops/tests/test_audit_log.py (the xfail marks of 5031b22 removed, back to its earlier text)
+- **Nature of Contribution**: Code generation. The six existing tests were seen failing on PostgreSQL before the trigger and passing after (strict xfail turned XPASS). On PostgreSQL 17: 939 passed, 2 expected failures (the nightly backup); SQLite all 941 pass; the migration reversed and re-applied on PostgreSQL. TRUNCATE is not blocked (not row-level). tools/check.sh passes except three Firefox accessibility tests, which need Firefox (run in CI).
+- **Human Review Status**: Pending review
+- **Git Hash**: a9fcbb3
+
+## [2026-12-11 13:46 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: Concurrency on PostgreSQL (#25, at SK's request): proving with two real connections that the last seat cannot be taken twice, that a freed seat goes to the waitlist offer or to a direct sign-up but not both (FR-57), and that the shared cache's add lets exactly one caller take allauth's sign-in lock (FR-99).
+- **Sections/Files Affected**: apps/ops/tests/test_concurrency.py (new, 3 tests; threads on their own connections, a barrier at the seat count; skipped on SQLite)
+- **Nature of Contribution**: Code generation (tests only; no application code changed). Each test was seen failing against a deliberately broken version (the slot's row lock taken out; a non-atomic get-then-set in place of add) and passing against the real code; five repeat runs passed. Found while writing them: a transactional test empties the migrations' groups, so serialized_rollback is on. Not covered: a sign-in lock left expired by a crashed request can be taken by two callers at once on PostgreSQL (Django's add updates an expired row without a lock). On PostgreSQL 17: 942 passed, 2 expected failures (the nightly backup); SQLite 941 passed, 3 skipped. tools/check.sh passes except three Firefox accessibility tests, which need Firefox (run in CI).
+- **Human Review Status**: Pending review
+- **Git Hash**: a677f5d
