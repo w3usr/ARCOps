@@ -32,14 +32,13 @@ testpaths = ["apps"]
 addopts = "-q"
 markers = ["contact_sheet: writes screenshots for review by eye, not part of the build"]
 
-# Types on the service layer (TR-37), non-strict to start (technical addendum A22): Django's own
-# types from django-stubs, and a value that may be None is not yet an error.
+# Types on the whole application (TR-37; technical addenda A22, A40): non-strict, with Django's
+# own types from django-stubs, and a value that may be None checked as one.
 [tool.mypy]
-files = ["apps/accounts/services.py", "apps/comms/services.py", "apps/credentials/services.py", "apps/events/services"]
+files = ["apps", "config"]
 plugins = ["mypy_django_plugin.main"]
 ignore_missing_imports = true
 follow_imports = "silent"
-strict_optional = false
 
 [tool.django-stubs]
 django_settings_module = "config.settings.test"

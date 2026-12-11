@@ -36,7 +36,7 @@ done
 step "The club's own words for a dependency's strings"
 $PY/python manage.py compile_locale --settings=config.settings.test || fail=1
 
-step "Types on the service layer (mypy, non-strict; technical addendum A22)"
+step "Types on the whole application (mypy, non-strict; technical addenda A22, A40)"
 $PY/mypy || fail=1
 
 step "Migrations are in step with the models"

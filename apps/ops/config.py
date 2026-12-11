@@ -77,12 +77,10 @@ def flatten(data: dict[str, Any], prefix: str = "") -> dict[str, Any]:
     return out
 
 
-def normalise_static_path(value: str | None) -> str | None:
+def normalise_static_path(value: str) -> str:
     """A shipped branding path ("assets/club-logo.svg") is served under the static prefix
     "club/". A "static/..." path was an overlay's, before technical addendum A36; it resolves only while that file
     is still collected, and otherwise the image is simply absent until one is uploaded."""
-    if not value:
-        return None
     if value.startswith("static/"):
         return value[len("static/") :]
     if value.startswith("assets/"):

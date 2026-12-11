@@ -14,7 +14,7 @@ class Capability(models.Model):
     class Meta:
         managed = False  # no table
         default_permissions = ()
-        permissions = CAPABILITIES
+        permissions = list(CAPABILITIES)
         verbose_name_plural = "capabilities"
 
 

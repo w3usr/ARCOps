@@ -146,7 +146,7 @@ def sync(configured: list[dict] | None, *, reset: bool = False) -> dict:
             "after__group", flat=True
         )
     )
-    counts = {"created": 0, "updated": 0, "kept": 0, "changes": []}
+    counts: dict = {"created": 0, "updated": 0, "kept": 0, "changes": []}
     for row in configured or []:
         key = str(row.get("key") or "").strip()
         if not key:

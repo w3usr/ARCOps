@@ -156,7 +156,7 @@ def approve(
         agreement.user,
         "agreement",
         {
-            "title": agreement.template.title,
+            "title": agreement.template.title if agreement.template else agreement.credential.label,
             "approver": actor.full_name if actor else "an approver",
             "expires": agreement.expires_on,
         },
@@ -405,7 +405,9 @@ def agreement_expiry_run(now=None) -> dict:
     for a in SignedAgreement.objects.filter(
         state=SignedAgreement.State.APPROVED, template__is_current=False
     ).select_related("template"):
-        newer = AgreementTemplate.objects.filter(key=a.template.key, is_current=True).first()
+        # The filter above reaches through the template, so every one here has it.
+        key = a.template.key  # type: ignore[union-attr]
+        newer = AgreementTemplate.objects.filter(key=key, is_current=True).first()
         if not (newer and newer.resign_by):
             continue
         # Valid through the re-sign date, as every other expiry is through its own date. That

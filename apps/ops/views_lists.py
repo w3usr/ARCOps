@@ -8,6 +8,8 @@ An item still in use cannot be removed; the page says where it is used.
 
 from __future__ import annotations
 
+from typing import Any
+
 from django import forms
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -164,7 +166,7 @@ def _credential_words(item) -> list[str]:
 # it is added; `reserved` are keys the code itself uses, never made for an item, and `kept` keys
 # the code relies on, so never removed; `words` say what an item is on its list and page;
 # `after_save` runs with the new list.
-LISTS = {
+LISTS: dict[str, dict[str, Any]] = {
     "categories": {
         "setting": "member_categories",
         "title": "Member categories",

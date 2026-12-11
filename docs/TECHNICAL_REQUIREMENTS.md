@@ -1467,7 +1467,31 @@ with its country code (`+44 …`) therefore starts with the apostrophe in the fi
 
 **Decided** by SK on 2026-12-10. *Record:* this addendum.
 
+### A40. TR-37: types checked on the whole application
+
+**Original (A22).** mypy checked the service layer only, with `strict_optional = false`: a value
+that may be `None` was not yet an error. Run over the whole application, it reported 136
+findings. 88 of them came from that setting, because django-stubs reports a nullable field
+under it. The rest were attributes set on a model or form field for a page, form fields read
+through `self.fields`, and annotations too narrow or missing.
+
+**Decision.**
+- **mypy checks the whole application**, `apps/` and `config/`, tests and migrations included,
+  in `tools/check.sh` and CI. Still non-strict.
+- **A value that may be `None` is checked as one**: `strict_optional = false` is dropped. A
+  nullable field is read behind a guard, or where a query already rules `None` out.
+- **An attribute set for a page** (a row's `reversible`, a license's `days_left`) keeps its
+  `# type: ignore[attr-defined]`, with what it is for, as the service layer already did.
+- At adoption the findings were type annotations, with two exceptions found while fixing them.
+  An agreement with no template, once approved, read the template's title for the approval
+  message and failed; it now falls back to the credential's name, as the other messages do.
+  The weekly digest wrote the time of an event with a start and no end and failed; such an
+  event is now listed without its time. The list of mentors needed skips an event with no start,
+  where it failed in the same way.
+
+**Decided** by SK on 2026-12-11. *Record:* this addendum.
+
 <sub>Addendum drafted by Claude (Anthropic), `claude-opus-5-5`, at SK's direction on 2026-10-19
-(A1 to A4), 2026-10-20 (A5), 2026-10-26 (A6), 2026-10-28 (A7), 2026-10-30 (A8), 2026-11-03 (A9), 2026-11-06 (A10), 2026-11-12 (A11), 2026-11-16 (A12, A13), 2026-11-19 (A14, A15), 2026-11-23 (A16 to A19), 2026-11-24 (A20), 2026-11-25 (A21 to A27), 2026-11-27 (A28 and its amendment, A29), 2026-11-30 (A30 to A33), 2026-12-03 (A34, A35), 2026-12-04 (their merge and adoption) 2026-12-08 (A36), 2026-12-09 (A37) and 2026-12-10 (A38, A39), from the dated decision records named in each entry; the
+(A1 to A4), 2026-10-20 (A5), 2026-10-26 (A6), 2026-10-28 (A7), 2026-10-30 (A8), 2026-11-03 (A9), 2026-11-06 (A10), 2026-11-12 (A11), 2026-11-16 (A12, A13), 2026-11-19 (A14, A15), 2026-11-23 (A16 to A19), 2026-11-24 (A20), 2026-11-25 (A21 to A27), 2026-11-27 (A28 and its amendment, A29), 2026-11-30 (A30 to A33), 2026-12-03 (A34, A35), 2026-12-04 (their merge and adoption) 2026-12-08 (A36), 2026-12-09 (A37) 2026-12-10 (A38, A39) and 2026-12-11 (A40), from the dated decision records named in each entry; the
 technical requirements above are unchanged.<br>Co-Authored-By: Claude Opus 5.5
 &lt;noreply@anthropic.com&gt;</sub>

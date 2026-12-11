@@ -94,7 +94,7 @@ def duplicate_event(source: Event, actor, shift: timedelta = timedelta(0)) -> Ev
             continue  # a canceled slot is not copied, and nor is its rule
         rule.pk = None
         rule.event = copy
-        rule.slot = new_slot.get(rule.slot_id)
+        rule.slot = new_slot[rule.slot_id] if rule.slot_id else None
         rule.save()
     Captaincy.objects.get_or_create(event=copy, user=actor)
     return copy

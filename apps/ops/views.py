@@ -185,7 +185,7 @@ def _png_size(url: str) -> str:
     if path is None:
         candidate = Path(str(getattr(dj, "STATIC_ROOT", "") or "")) / name
         path = str(candidate) if name and candidate.exists() else None
-    if path is None and url.startswith("/") and getattr(dj, "MEDIA_ROOT", ""):
+    if path is None and url.startswith("/") and dj.MEDIA_ROOT:
         candidate = Path(dj.MEDIA_ROOT) / url.split("/media/", 1)[-1]
         path = str(candidate) if candidate.exists() else None
     if path is None:

@@ -334,7 +334,7 @@ RICH = ["privacy_notice_html", "club.station_directions_html", "club.station_kby
 # Field kinds beyond text, number, and JSON. A time zone is always a drop-down, since a typo in
 # a free-text field breaks every time shown; a color gets the color picker; an image
 # gets an uploader with a preview, stored under MEDIA_ROOT/branding/ (FR-89).
-KIND_OF = {
+KIND_OF: dict[str, str] = {
     "club.timezone": "tz",
     "club.station_directions_html": "rich",
     "club.station_kbyg_html": "rich",
@@ -360,7 +360,7 @@ def _tick_choices(key: str) -> list[tuple[str, str]]:
 
 def _ticked(key: str, value) -> list[str]:
     if key == "viability_rule_default.require_all_of":
-        return [r.get("credential") for r in value or [] if isinstance(r, dict)]
+        return [r.get("credential", "") for r in value or [] if isinstance(r, dict)]
     return [str(k) for k in value or []]
 
 

@@ -22,7 +22,7 @@ def mentor_needs(*, viewer_is_member: bool) -> list[dict]:
     role = mentor_role_key()
     out = []
     for ev in Event.objects.filter(state=Event.State.PUBLISHED).order_by("id"):
-        if not ev.end or ev.end < now:
+        if not ev.start or not ev.end or ev.end < now:
             continue
         slots = (
             Slot.objects.filter(

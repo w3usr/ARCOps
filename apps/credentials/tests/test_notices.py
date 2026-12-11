@@ -87,3 +87,19 @@ def test_invitation_completion_tells_inviter_and_officers_and_welcomes_the_membe
         )
     w = Outbox.objects.get(user=user, category="account")
     assert w.subject.startswith("Welcome to")
+
+
+def test_approving_an_agreement_with_no_template_names_its_credential():
+    """An agreement with no template read the template's title for the approval message and
+    failed; the credential's name stands in, as in the other messages."""
+    advisor = _user("adv@example.org", "advisor", first_name="Ad", last_name="Visor")
+    mem = _user("mem@example.org", "member", first_name="Mo", last_name="Member")
+    ct = CredentialType.objects.create(
+        key="station_access", label="Station", established_by="agreement"
+    )
+    a = SignedAgreement.objects.create(
+        user=mem, template=None, credential=ct, signer_name="Mo Member", content_hash="h"
+    )
+    approve(advisor, a)
+    m = Outbox.objects.filter(user=mem, category="agreement").latest("created")
+    assert m.subject == "Approved: Station"

@@ -289,7 +289,7 @@ def stages(event, positions: bool = False, slot_count: int = 0) -> list[dict]:
     and a start and end is optional for it. With no event, it is one being created:
     Details is the step you are on, and nothing else can be opened until it is saved."""
     if event is None:
-        new = [
+        new: list[dict] = [
             {"key": k, "done": False, "open": k == "details", "after": "Details"}
             for k in STEP_NAMES
         ]
@@ -300,7 +300,7 @@ def stages(event, positions: bool = False, slot_count: int = 0) -> list[dict]:
         return new
     spanned = bool(event.start and event.end)
     shown_only = event.display_only
-    steps = [
+    steps: list[dict] = [
         {"key": "details", "done": True},
         {"key": "span", "done": spanned, "optional": shown_only},
     ]
@@ -333,7 +333,7 @@ def stages(event, positions: bool = False, slot_count: int = 0) -> list[dict]:
             )
     # An optional step's chip carries a check when it holds something of its own (`filled`; named
     # apart from `done`, which drives Next and Publish).
-    extras = []
+    extras: list[dict] = []
     if not shown_only:
         rules = (
             event.eligibility_rules.filter(slot__isnull=True).exists() or event.openings.exists()

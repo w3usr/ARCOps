@@ -16,7 +16,7 @@ Everything is plain GET, so sorting and narrowing work without JavaScript and su
 from __future__ import annotations
 
 import csv
-from collections.abc import Callable, Iterable
+from collections.abc import Iterable, Mapping
 
 
 def chosen(request, *names: str) -> dict[str, list[str]]:
@@ -41,7 +41,7 @@ def summary(choices: Iterable[tuple[str, str]], ticked: Iterable[str], label: st
 def sorted_columns(
     request,
     columns: list[dict],
-    keys: dict[str, Callable],
+    keys: Mapping[str, object],  # only its keys are read: which columns sort
     default: str,
     default_desc: bool = False,
 ) -> tuple[str, bool, list[dict]]:

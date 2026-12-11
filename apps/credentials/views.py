@@ -396,14 +396,16 @@ def _decision_log(request) -> dict:
     # A decline is reversible from its own row, while it is still what stands and still recent.
     since = timezone.now() - dt.timedelta(days=DECLINED_WINDOW_DAYS)
     for d in page:
-        d.reversible = (
+        reversible = (
             d.action == CredentialDecision.Action.DECLINED
             and d.agreement.state == SignedAgreement.State.DECLINED
             and d.at >= since
         )
-        d.expires = _expiry_default(d.agreement) if d.reversible else None
-        d.needs_institution = (
-            d.reversible
+        # For the page; none of the three is stored.
+        d.reversible = reversible  # type: ignore[attr-defined]
+        d.expires = _expiry_default(d.agreement) if reversible else None  # type: ignore[attr-defined]
+        d.needs_institution = (  # type: ignore[attr-defined]
+            reversible
             and credential_needs_institution(d.agreement.credential)
             and not (institution_address_ok(_institution_address(d.agreement.user)))
         )

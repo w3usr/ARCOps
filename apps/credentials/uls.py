@@ -22,6 +22,7 @@ import shutil
 import tempfile
 import urllib.request
 import zipfile
+from collections.abc import Iterable
 from pathlib import Path
 
 from django.conf import settings
@@ -355,7 +356,7 @@ def refresh_members(callsigns: set[str] | None = None) -> int:
 
     from .services import refresh_license_from_local_table
 
-    qs = User.objects.exclude(callsign="")
+    qs: Iterable[User] = User.objects.exclude(callsign="")
     if callsigns is not None:
         # Matched here rather than as callsign IN (...): a full file touches more callsigns than
         # SQLite's 32,766 parameters, and members are few.

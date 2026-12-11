@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import datetime as dt
 import re
+from typing import cast
 
 from django import forms
 from django.contrib import messages
@@ -64,15 +65,15 @@ class AgreementForm(NoColon, forms.Form):
     ):
         super().__init__(*args, **kwargs)
         self.current, self.key = current, key
-        self.fields["audience"].choices = [
+        cast(forms.MultipleChoiceField, self.fields["audience"]).choices = [
             (c["key"], c.get("label", c["key"])) for c in setting("member_categories", []) or []
         ]
         if current:
             del self.fields["credential"]  # a version's credential is the agreement's
         else:
-            self.fields["credential"].queryset = club_credential_types().filter(
-                established_by="agreement"
-            )
+            cast(
+                forms.ModelChoiceField, self.fields["credential"]
+            ).queryset = club_credential_types().filter(established_by="agreement")
             del self.fields["resign_by"]  # a first version has nothing earlier to re-sign
 
     def clean_html(self):

@@ -94,7 +94,7 @@ def _standing(user) -> dict:
         .select_related("template", "approver")
         .order_by("template__title", "-id")
     )
-    latest = {}
+    latest: dict[int | None, SignedAgreement] = {}
     for a in agreements:
         latest.setdefault(a.template_id, a)
     # FR-103: inside the window the expiry notices use (FR-17's 90 days for a license, the
@@ -102,15 +102,16 @@ def _standing(user) -> dict:
     today = timezone.now().date()  # the same day the notice jobs count from
     if lic:
         expiry = lic.effective_expiry
-        lic.days_left = (expiry - today).days if expiry else None
-        if lic.days_left is not None and not 0 <= lic.days_left <= 90:
-            lic.days_left = None
+        days_left = (expiry - today).days if expiry else None
+        if days_left is not None and not 0 <= days_left <= 90:
+            days_left = None
+        lic.days_left = days_left  # type: ignore[attr-defined]  # for the page; not stored
     notice_days = int(setting("defaults.agreement_expiry_notice_days", 30))
     for a in latest.values():
-        a.days_left = None
-        if a.state == SignedAgreement.State.APPROVED and a.expires_on:
-            days = (a.expires_on - today).days
-            a.days_left = days if 0 <= days <= notice_days else None
+        approved = a.state == SignedAgreement.State.APPROVED
+        days = (a.expires_on - today).days if approved and a.expires_on else None
+        in_window = days is not None and 0 <= days <= notice_days
+        a.days_left = days if in_window else None  # type: ignore[attr-defined]  # for the page
     return {"license": lic, "agreements": list(latest.values())}
 
 

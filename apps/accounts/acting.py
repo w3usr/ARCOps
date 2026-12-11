@@ -74,7 +74,7 @@ def available_views(user) -> list[dict]:
 
     configured = setting("access_groups", []) or []
     held = full_capabilities(user)
-    views = []
+    views: list[dict] = []
     for group in Group.objects.order_by("name"):
         capabilities = {p.codename for p in group.permissions.all()}
         if capabilities <= held:

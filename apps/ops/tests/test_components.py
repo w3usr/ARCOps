@@ -4,9 +4,11 @@ page around it but what it is handed."""
 
 import re
 from pathlib import Path
+from typing import cast
 
 import pytest
 from django.template import Context, Engine, TemplateSyntaxError, engines
+from django.template.backends.django import DjangoTemplates
 from django_cotton.compiler_regex import CottonCompiler
 
 from apps.ops.templatetags.components import VARIANTS
@@ -16,7 +18,7 @@ TEMPLATES = Path(__file__).resolve().parents[3] / "templates"
 
 def render(source: str, **context) -> str:
     """A page fragment written with <c-...> tags, compiled as the loader compiles a template."""
-    engine: Engine = engines["django"].engine
+    engine: Engine = cast(DjangoTemplates, engines["django"]).engine
     return engine.from_string(CottonCompiler().process(source)).render(Context(context))
 
 

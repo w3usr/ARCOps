@@ -676,7 +676,7 @@ def send_digest(now: datetime | None = None) -> dict:
         rows.append(
             {
                 "title": e.title,
-                "when": mail_when(start, end, e, " to "),
+                "when": mail_when(start, end, e, " to ") if start and end else "",
                 "open": open_n,
                 "needs": needs_n,
                 "link": dj.SITE_URL + reverse("event_detail", args=[e.pk]),

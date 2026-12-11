@@ -1,5 +1,7 @@
 """My messages (FR-82, FR-108), the officer outbox (FR-105), and template editing (FR-78)."""
 
+from datetime import timedelta
+
 from django import forms
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -82,7 +84,7 @@ class TemplateForm(forms.ModelForm):
 SAMPLE_CONTEXT = {
     "link": "https://example.org/me/invite/abc123/",
     "reset_link": "https://example.org/accounts/password/reset/",
-    "expires": timezone.now() + timezone.timedelta(days=14),
+    "expires": timezone.now() + timedelta(days=14),
     "days": 7,
     "via": "an example course link",
     "reason": "example reason",

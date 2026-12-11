@@ -10,7 +10,9 @@ differing FCC name is asked about afterwards (FR-16).
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from functools import cached_property
+from typing import TYPE_CHECKING
 
 from django import forms
 from django.shortcuts import render
@@ -22,6 +24,11 @@ TRUE = ("on", "true", "1", True)
 class CallsignFirst:
     """Mixed into a form that has `callsign` and the three name fields; `lookup_url` is where
     the callsign field asks for the name block."""
+
+    if TYPE_CHECKING:  # the form's it is mixed into; at run time the form's own come first
+        fields: dict[str, forms.Field]
+
+        def order_fields(self, field_order: Iterable[str] | None) -> None: ...
 
     NAMES = NAMES
     # The words, addressed to whoever fills the form in; a guardian's form says "they".

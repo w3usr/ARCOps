@@ -225,7 +225,7 @@ def set_seats(user, slot, seats: dict[str, int]) -> None:
             RoleCapacity.objects.filter(slot=slot, role=key).delete()
     for key, n in seats.items():
         if n:  # after the save: a change undone must not have offered anyone a place
-            transaction.on_commit(lambda key=key: waitlist.on_place_opened(slot, key))
+            transaction.on_commit(partial(waitlist.on_place_opened, slot, key))
     record(user, "slot.capacities", slot, after=seats)
 
 

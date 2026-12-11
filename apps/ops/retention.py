@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import datetime as dt
 
-from django.db.models import Q
+from django.db.models import Q, QuerySet
 from django.utils import timezone
 
 from .audit import record
@@ -55,7 +55,7 @@ def apply(now=None) -> dict:
 
     # Responsible adults named for a slot: a year after the event.
     cutoff = now - _days("defaults.retention_responsible_adult_days", 365)
-    qs = ResponsibleAdult.objects.filter(signup__slot__end__lt=cutoff).exclude(
+    qs: QuerySet = ResponsibleAdult.objects.filter(signup__slot__end__lt=cutoff).exclude(
         signup__user__legal_hold=True
     )
     counts["responsible_adults_deleted"] = qs.count()

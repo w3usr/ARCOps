@@ -6419,3 +6419,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Code generation, test first: the new test failed before the fix (B left pending). All events tests pass; tools/check.sh quick clear.
 - **Human Review Status**: Pending review
 - **Git Hash**: eeadf90
+
+## [2026-12-11 10:57 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: mypy widened from the service layer to the whole application (technical addendum A40, SK 2026-12-11): `strict_optional = false` dropped, and the 71 findings that remained fixed. Two were defects: approving an agreement with no template failed writing the approval message (the credential's name now stands in), and the weekly digest failed on an event with a start and no end (listed without its time). The mentor list skips an event with no start, which failed the same way.
+- **Sections/Files Affected**: pyproject.toml, requirements-dev.txt, tools/check.sh, .github/workflows/ci.yml, CLAUDE.md, docs/TECHNICAL_REQUIREMENTS.md (addendum A40, trailer dates); 28 files under apps/ and config/ (annotations, casts, None guards, page-only attributes kept with type: ignore); tests: apps/credentials/tests/test_notices.py and apps/events/tests/test_notify.py (one new test each), test_directory.py, test_badges.py, test_components.py
+- **Nature of Contribution**: Code generation and edit; draft (addendum A40). The two defect tests were written after their fixes, not test first. mypy clean on 328 files; tools/check.sh passes except three Firefox accessibility tests, which need Firefox (run in CI).
+- **Human Review Status**: Pending review
+- **Git Hash**: [after commit]

@@ -71,12 +71,9 @@ def day(d: date | datetime | str | None) -> str:
     got = _instant(d)
     if got is None:
         return str(d)  # not a date at all: shown as it is, never a page that fails
-    d = got
-    if isinstance(d, datetime) and d.tzinfo is None:
-        d = d.replace(tzinfo=UTC)
-    if isinstance(d, datetime):
-        d = d.astimezone(UTC).date()
-    return f"{d.day} {d:%b %Y}"
+    if isinstance(got, datetime):
+        got = (got if got.tzinfo else got.replace(tzinfo=UTC)).astimezone(UTC).date()
+    return f"{got.day} {got:%b %Y}"
 
 
 def twelve_hour(t) -> str:

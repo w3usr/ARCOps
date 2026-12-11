@@ -406,6 +406,17 @@ def test_digest_lists_events_open_slots_and_own_commitments():
     call_command("digest_weekly", "--now", now.isoformat())
 
 
+def test_digest_lists_an_event_with_no_end_without_its_time():
+    """An event with a start and no end failed the digest where its time was written."""
+    now = timezone.now()
+    mem = _user("mem@example.org", first_name="Mo", last_name="Member")
+    e, slots = _event(now + timedelta(days=3), title="Open Ended")
+    Event.objects.filter(pk=e.pk).update(end=None)
+    SignUp.objects.create(slot=slots[0], user=mem, role="observer")
+    assert notify.send_digest(now)["events"] == 1
+    assert "Open Ended" in _msgs(mem, "digest").get().body_html
+
+
 def test_keep_it_from_the_reminder_says_nothing_changed_without_a_sign_in():
     """Signed out, Keep it on Cannot make it? led to My schedule, which asks for a sign-in, so a
     member who only wanted their slot was never told that nothing changed."""

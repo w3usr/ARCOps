@@ -120,7 +120,7 @@ class AccountForm(NoColon, forms.ModelForm):
         # on the page (<c-field> draws the reveal).
         for name in STUDENT_FIELDS:
             if name in self.fields:
-                self.fields[name].reveal = ("#id_category", "student")
+                self.fields[name].reveal = ("#id_category", "student")  # type: ignore[attr-defined]  # read by <c-field>
 
         if "category" in self.fields:
             cats = setting("member_categories", []) or []
@@ -160,7 +160,7 @@ class AccountForm(NoColon, forms.ModelForm):
                 "account: both of those record a reason.",
             )
             configured = setting("access_groups", []) or []
-            self.fields["groups"].label_from_instance = lambda g: label_of(g, configured)
+            self.fields["groups"].label_from_instance = lambda g: label_of(g, configured)  # type: ignore[attr-defined]
             self.initial["groups"] = self.instance.groups.first() if self.instance.pk else None
 
         if "is_superuser" in self.fields:

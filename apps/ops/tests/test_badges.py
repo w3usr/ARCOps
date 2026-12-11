@@ -16,10 +16,14 @@ def _value(block: str, name: str) -> str:
     """A token's color in a theme: the dark block's own value, else the light one, with any
     var() in it resolved in the theme, as the browser does."""
     found = re.search(rf"{name}: ([^;]+);", block) or re.search(rf"{name}: ([^;]+);", LIGHT)
+    assert found, name
     raw = found[1].strip()
     if raw.startswith("color-mix"):  # the club's color mixed, as config.py measures it
-        share, other = re.search(r"var\(--brand\) (\d+)%, (#[0-9a-f]{6})", raw).groups()
-        return mix_oklab(re.search(r"--brand: (#[0-9a-f]{6})", LIGHT)[1], other, int(share) / 100)
+        mixed = re.search(r"var\(--brand\) (\d+)%, (#[0-9a-f]{6})", raw)
+        brand = re.search(r"--brand: (#[0-9a-f]{6})", LIGHT)
+        assert mixed and brand, raw
+        share, other = mixed.groups()
+        return mix_oklab(brand[1], other, int(share) / 100)
     if raw.startswith("var("):
         return _value(block, raw[4:-1])
     return raw

@@ -315,11 +315,11 @@ class ResponsibleAdult(models.Model):
 
     @property
     def contact_email(self) -> str:
-        return self.member.email if self.member_id else self.email
+        return self.member.email if self.member else self.email
 
     @property
     def contact_phone(self) -> str:
-        return self.member.cell_phone if self.member_id else self.phone
+        return self.member.cell_phone if self.member else self.phone
 
 
 class Captaincy(models.Model):

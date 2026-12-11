@@ -4,6 +4,7 @@ mentor-needs pages (FR-119, FR-120, FR-123)."""
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
+from typing import cast
 
 from django import forms
 from django.contrib import messages
@@ -189,9 +190,9 @@ class JoinForm(OwnDetails, CallsignFirst, PrivacyConsentMixin, forms.Form):
                 for c in (setting("member_categories", []) or [])
                 if c.get("key") in ("student", "faculty", "staff")
             ]
-            self.fields["category"].choices = [(c["key"], c["label"]) for c in cats] or [
-                ("student", "Student")
-            ]
+            cast(forms.ChoiceField, self.fields["category"]).choices = [
+                (c["key"], c["label"]) for c in cats
+            ] or [("student", "Student")]
             self.fields["category"].initial = "student"
             self.fields["email"].help_text = f"Your {link.required_domain} address."
         else:

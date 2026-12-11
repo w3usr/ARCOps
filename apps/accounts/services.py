@@ -528,7 +528,7 @@ def restore_member(actor: User, user: User) -> None:
     account comes out of the archive exactly as it went in, Closed or Suspended, and somebody
     gives it access back as a separate, deliberate act. Nothing was lost while it was away.
     """
-    if not user.is_archived:
+    if user.archived_at is None:  # not archived
         return
     before = {"archived_at": user.archived_at.isoformat(), "reason": user.archived_reason}
     user.archived_at = None

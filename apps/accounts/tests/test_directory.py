@@ -58,14 +58,18 @@ def directory():
 
 def _member_names(body: str) -> list[str]:
     """The redacted Name column, in the order a member sees it."""
-    rows = re.search(r"<tbody>(.*?)</tbody>", body, re.S).group(1)
+    found = re.search(r"<tbody>(.*?)</tbody>", body, re.S)
+    assert found, "no table body"
+    rows = found.group(1)
     return [t.strip() for t in re.findall(r'<th scope="row">(.*?)</th>', rows, re.S)]
 
 
 def _names(body: str) -> list[str]:
     """The surnames, in the order an officer's table shows them: the last word of each row's
     Name link: one Name column, the club's name and the surname."""
-    rows = re.search(r"<tbody>(.*?)</tbody>", body, re.S).group(1)
+    found = re.search(r"<tbody>(.*?)</tbody>", body, re.S)
+    assert found, "no table body"
+    rows = found.group(1)
     return [
         n.split()[-1]
         for n in re.findall(r'<th scope="row" data-label="Name"><a [^>]*>([^<]*)</a>', rows)

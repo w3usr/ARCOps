@@ -497,7 +497,7 @@ def build(
     for day in days.values():
         _fold_runs(day, lead_zone, None if one_zone else other_zone, open_fold)
         for row in day.rows:
-            for item in (row, row.fold) if row.fold_head else (row,):
+            for item in (row, row.fold) if row.fold_head and row.fold else (row,):
                 item.lead_hours = _unlabelled(item.lead_range, lead_label)
                 item.other_hours = _unlabelled(item.other_range, other_label)
     by_start: dict[datetime, Row] = {}

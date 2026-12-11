@@ -276,6 +276,8 @@ class SeatFields:
     """Seats per role (FR-49), starting from each role's configured default. In a group whose
     legend says what they are, each is named by its role alone."""
 
+    cleaned_data: dict  # the form's it is mixed into
+
     def add_seat_fields(self, roles, label="{}"):
         for r in roles:
             self.fields[f"cap_{r['key']}"] = forms.IntegerField(

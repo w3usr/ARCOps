@@ -34,7 +34,7 @@ def new_calendar_key() -> str:
     return secrets.token_urlsafe(32)
 
 
-class UserManager(BaseUserManager):
+class UserManager(BaseUserManager["User"]):
     use_in_migrations = True
 
     def create_user(self, email: str = "", password: str | None = None, **extra):
