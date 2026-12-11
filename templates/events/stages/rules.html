@@ -17,10 +17,7 @@
             <div class="row fit">
               <c-field set label="Categories" help="None ticked: any category.">
                 {% for c in categories %}
-                  <div class="check">
-                    <input type="checkbox" name="cat_{{ r.key }}" value="{{ c.key }}" id="cat-{{ r.key }}-{{ c.key }}"{% if c.key in r.rule.categories %} checked{% endif %}>
-                    <label for="cat-{{ r.key }}-{{ c.key }}">{{ c.label }}</label>
-                  </div>
+                  <c-check id="cat-{{ r.key }}-{{ c.key }}" name="cat_{{ r.key }}" value="{{ c.key }}" checked="{% if c.key in r.rule.categories %}1{% endif %}">{{ c.label }}</c-check>
                 {% endfor %}
               </c-field>
               <c-field label="Minimum license class" for="class-{{ r.key }}">
@@ -32,17 +29,11 @@
               </c-field>
               <c-field set label="Required credentials">
                 {% for ct in credential_types %}
-                  <div class="check">
-                    <input type="checkbox" name="cred_{{ r.key }}" value="{{ ct.key }}" id="cred-{{ r.key }}-{{ ct.key }}"{% if ct.key in r.rule.credentials %} checked{% endif %}>
-                    <label for="cred-{{ r.key }}-{{ ct.key }}">{{ ct.label }}</label>
-                  </div>
+                  <c-check id="cred-{{ r.key }}-{{ ct.key }}" name="cred_{{ r.key }}" value="{{ ct.key }}" checked="{% if ct.key in r.rule.credentials %}1{% endif %}">{{ ct.label }}</c-check>
                 {% endfor %}
               </c-field>
               <c-field set label="Minors">
-                <div class="check">
-                  <input type="checkbox" name="minors_{{ r.key }}" id="minors-{{ r.key }}"{% if r.rule.minors_allowed %} checked{% endif %}>
-                  <label for="minors-{{ r.key }}">May sign up</label>
-                </div>
+                <c-check id="minors-{{ r.key }}" name="minors_{{ r.key }}" checked="{% if r.rule.minors_allowed %}1{% endif %}">May sign up</c-check>
               </c-field>
             </div>
           </fieldset>

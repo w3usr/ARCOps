@@ -1,0 +1,12 @@
+{# djlint:off #}{% comment %}A tick box or a radio button with its label beside it (docs/INTERFACE.md, "Components").
+
+  <c-check :f="form.is_minor" />                                   a form's field: box, label, errors, help
+  <c-check :f="form.remember" label="Remember me on this device" />
+  <c-check id="pub-announce" name="announce" value="yes">Announce to members</c-check>
+  <c-check id="v-x" type="radio" name="view" value="x" checked="{% if current %}1{% endif %}">Words</c-check>
+
+id: the box's, which its label names. The label is the slot, so it may carry a link or words for a
+screen reader only; label="…" says it instead. checked: any non-empty value ticks it. help: one
+line under the words. wrap: a class for the wrapper (the roster's .daysel). after: a slot for what follows
+the label, a tag. Every other attribute (name, value, required, form, data-…, aria-label) is passed
+to the input as written.{% endcomment %}{# djlint:on #}{% load components %}<c-vars f="" type="checkbox" label="" help="" checked="" wrap="" after="" /><div class="check{% if wrap %} {{ wrap }}{% endif %}">{% if f %}{{ f }}<label for="{{ f.id_for_label }}">{% if label %}{{ label }}{% else %}{{ f.label }}{% endif %}</label>{{ f.errors }}{% if f.help_text %}<span class="helptext" id="{{ f.auto_id }}_helptext">{{ f.help_text }}</span>{% endif %}{% else %}<input type="{{ type }}" {{ attrs }}{% if checked %} checked{% endif %}><label for="{{ id }}">{% if label %}{{ label }}{% else %}{{ slot|trim }}{% endif %}</label>{{ after }}{% if help %}<span class="helptext">{{ help|trim }}</span>{% endif %}{% endif %}</div>

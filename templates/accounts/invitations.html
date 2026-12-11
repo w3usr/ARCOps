@@ -30,9 +30,7 @@
     {{ form.non_field_errors }}
     <div class="field">{{ form.email.label_tag }}{{ form.email }}<span class="helptext">{{ form.email.help_text }}</span>{{ form.email.errors }}</div>
     <div class="field">{{ form.category.label_tag }}{{ form.category }}{{ form.category.errors }}</div>
-    <div class="check">
-      {{ form.is_minor }}<label for="{{ form.is_minor.id_for_label }}">{{ form.is_minor.label }}</label>
-    </div>
+    <c-check :f="form.is_minor" />
     {# Shown only once "under 18" is ticked; the form enforces the rule server-side either way. #}
     <div class="field" data-reveal-when="#{{ form.is_minor.id_for_label }}">
       {{ form.guardian_email.label_tag }}{{ form.guardian_email }}

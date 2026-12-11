@@ -17,11 +17,10 @@
       <ul class="levels">
         {% for view in views %}
           <li{% if view.current %} class="current"{% endif %}>
-            <div class="check">
-              <input type="radio" id="v-{{ view.key }}" name="view" value="{{ view.key }}"{% if view.current %} checked{% endif %}>
-              <label for="v-{{ view.key }}">{{ view.label }}{% if view.current %}<span class="sr-only"> (where you are now)</span>{% endif %}</label>
-              {% if view.raises %}<span class="tag warn">asks you to confirm</span>{% endif %}
-            </div>
+            <c-check id="v-{{ view.key }}" type="radio" name="view" value="{{ view.key }}" checked="{% if view.current %}1{% endif %}">
+              {{ view.label }}{% if view.current %}<span class="sr-only"> (where you are now)</span>{% endif %}
+              <c-slot name="after">{% if view.raises %}<span class="tag warn">asks you to confirm</span>{% endif %}</c-slot>
+            </c-check>
             <p class="helptext">{{ view.summary }}</p>
             <details>
               <summary>Everything this level can do</summary>

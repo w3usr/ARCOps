@@ -10,7 +10,7 @@ attribute simply allows both, which is what it did before.{% endcomment %}
   <fieldset>
     <legend class="sr-only">{{ label }}</legend>
     {% for key, text in choices %}
-      <div class="check"><input type="checkbox" id="f-{{ name }}-{{ key }}" name="{{ name }}" value="{{ key }}"{% if key in ticked %} checked{% endif %}><label for="f-{{ name }}-{{ key }}">{{ text }}</label></div>
+      <c-check id="f-{{ name }}-{{ key }}" name="{{ name }}" value="{{ key }}" checked="{% if key in ticked %}1{% endif %}">{{ text }}</c-check>
     {% endfor %}
   </fieldset>
 </details>

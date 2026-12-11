@@ -15,9 +15,7 @@
       {{ form.password }}{{ form.password.errors }}
     </div>
     {% if form.remember %}
-      <div class="check">
-        {{ form.remember }}<label for="{{ form.remember.id_for_label }}">Remember me on this device</label>
-      </div>
+      <c-check :f="form.remember" label="Remember me on this device" />
     {% endif %}
     {{ redirect_field }}
     <button type="submit" class="wide">Sign in</button>

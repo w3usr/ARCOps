@@ -13,7 +13,7 @@
       {% comment %}While it cannot be published, the line saying why stands in place of the form
       (functional addendum A17).{% endcomment %}
       <p><strong>Draft.</strong> Only officers and captains can see this event. {% if missing %}Not ready to publish: {{ missing }} <a href="{% url 'event_manage' event.pk %}">Finish it on Manage.</a>{% else %}Publish when the grid is ready.{% endif %}</p>
-      {% if not missing %}<form method="post" autocomplete="off" action="{% url 'event_publish' event.pk %}" class="inline">{% csrf_token %}<label class="check"><input type="checkbox" name="announce" value="yes"> Announce to members</label> <button type="submit">Publish</button></form>{% endif %}
+      {% if not missing %}<form method="post" autocomplete="off" action="{% url 'event_publish' event.pk %}" class="inline">{% csrf_token %}<c-check id="publish-announce" name="announce" value="yes">Announce to members</c-check> <button type="submit">Publish</button></form>{% endif %}
     </div>
   {% elif event.state == "locked" %}
     <div class="banner"><p><strong>Locked.</strong> {% if is_captain %}Members cannot change their sign-ups; you can, from each slot. <a href="{% url 'event_manage' event.pk %}">Unlock on Manage.</a>{% else %}The roster is frozen; to change a sign-up, contact a captain.{% endif %}</p></div>
@@ -56,7 +56,7 @@
       {% csrf_token %}
       <section class="panel roster-panel" aria-labelledby="roster-h">
         <div class="panel-head rosterhead">
-          <div><h2 id="roster-h">Roster</h2>{% if is_captain and roster.selectable %}<label class="check daysel"><input type="checkbox" data-select-all aria-label="Select every slot"><span>Select every slot</span></label>{% endif %}</div>
+          <div><h2 id="roster-h">Roster</h2>{% if is_captain and roster.selectable %}<c-check id="select-all-slots" wrap="daysel" data-select-all><span>Select every slot</span></c-check>{% endif %}</div>
           {% comment %}Every slot or Problems only as a switch with counts: two links, the same
           addresses as before, so it works without JavaScript; the Key's ? an icon button.{% endcomment %}
           <p class="zones muted"><span>Times in <strong>{{ roster.lead_label }}</strong>{% if roster.other_label %}, then {{ roster.other_label }}{% endif %}.</span>
@@ -109,7 +109,7 @@ the pointer, so it is hidden from screen readers and takes no tab stops: the ros
           {% endif %}
           {% for day in roster.days %}
             <div class="r-day" role="rowgroup">
-              <div class="r-dayhead" role="row"><div role="rowheader" aria-colspan="{{ roster.columns }}">{% if roster.selectable %}<label class="check daysel"><input type="checkbox" data-select-day="{{ day.key }}" aria-label="Select every slot on {{ day.heading }}"><span>{{ day.heading }}</span></label>{% else %}{{ day.heading }}{% endif %}</div></div>
+              <div class="r-dayhead" role="row"><div role="rowheader" aria-colspan="{{ roster.columns }}">{% if roster.selectable %}<c-check id="select-day-{{ day.key }}" wrap="daysel" data-select-day="{{ day.key }}" aria-label="Select every slot on {{ day.heading }}"><span>{{ day.heading }}</span></c-check>{% else %}{{ day.heading }}{% endif %}</div></div>
               {% for row in day.rows %}
                 {% if row.fold_head and not row.fold.open %}
                   {% with f=row.fold %}

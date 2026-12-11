@@ -286,9 +286,9 @@ once the account is already closed or suspended, because it is the second step.{
           <div class="field">
             <label for="del-reason">Reason <span class="req" aria-hidden="true">*</span></label><input id="del-reason" name="reason" maxlength="500" required><span class="helptext">Kept in the audit log.</span>
           </div>
-          <div class="check">
-            <input type="checkbox" name="confirm" value="yes" id="del-confirm"><label for="del-confirm">I understand this cannot be undone</label>
-          </div>
+          <c-check id="del-confirm" name="confirm" value="yes">
+            I understand this cannot be undone
+          </c-check>
           <div class="confirm-actions">
             <button type="button" class="secondary" commandfor="dz-delete" command="close">Keep the account</button>
             <button type="submit" class="danger">Delete this account</button>
@@ -354,7 +354,7 @@ page that reads holds none. What it is, and whether the club requires it, is
     <h2>Browser notifications</h2>
     <form method="post" autocomplete="off" action="{% url 'push_toggle' %}" class="inline">
       {% csrf_token %}
-      <div class="check"><input type="checkbox" name="push_enabled" id="push_enabled"{% if user.push_enabled %} checked{% endif %}><label for="push_enabled">Show my messages as browser notifications on devices where I have allowed it</label></div>
+      <c-check id="push_enabled" name="push_enabled" checked="{% if user.push_enabled %}1{% endif %}">Show my messages as browser notifications on devices where I have allowed it</c-check>
       <button type="submit">Save</button>
     </form>
     <p class="helptext">Each device asks once for permission. On iPhone and iPad this works only after adding the site to the home screen. Notifications carry the subject and a link, never the computer password or anyone's contact details.</p>
@@ -376,7 +376,7 @@ page that reads holds none. What it is, and whether the club requires it, is
     <h2 id="lb">Leaderboard</h2>
     <form method="post" autocomplete="off" action="{% url 'leaderboard_listed' %}" class="inline">
       {% csrf_token %}
-      <div class="check"><input type="checkbox" name="on_leaderboard" id="on_leaderboard"{% if user.on_leaderboard %} checked{% endif %}><label for="on_leaderboard">Show my hours and QSOs on the <a href="{% url 'leaderboard' %}">leaderboard</a></label></div>
+      <c-check id="on_leaderboard" name="on_leaderboard" checked="{% if user.on_leaderboard %}1{% endif %}">Show my hours and QSOs on the <a href="{% url 'leaderboard' %}">leaderboard</a></c-check>
       <c-button type="submit">
         Save
       </c-button>
@@ -400,9 +400,9 @@ page that reads holds none. What it is, and whether the club requires it, is
     <p>Your access ends at once and your record is archived. Your name, callsign, contact details, signed agreements, and what you took part in are kept as the club's record of its members, where the faculty advisor and the people who administer this site can read them. If you would rather it were deleted outright than archived, say so and an administrator can do that.</p>
     <form method="post" autocomplete="off" action="{% url 'request_closure' %}" class="stack">
       {% csrf_token %}
-      <div class="check">
-        <input type="checkbox" name="confirm" value="yes" id="close-confirm"><label for="close-confirm">I want my account closed</label>
-      </div>
+      <c-check id="close-confirm" name="confirm" value="yes">
+        I want my account closed
+      </c-check>
       <div class="confirm-actions">
         <button type="button" class="secondary" commandfor="dz-leave" command="close">Keep my account</button>
         <button type="submit" class="danger">Close my account</button>

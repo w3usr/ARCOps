@@ -79,6 +79,7 @@ A34). Each part lives once, in `templates/components/`, and a template calls it 
 |---|---|---|
 | `<c-button>` | a button, or with `href` a link drawn as one | `variant`: primary (default), secondary, ghost, ghost-danger, danger-outline, danger, as Controls below; `size="small"`; `icon`; `icon_only` with `aria-label`. Any other attribute passes through. An unknown variant is an error, not a plain button. |
 | `<c-field>` | label, input, help, error, in that order | `:f="form.x"` for a Django form's field; otherwise the input goes in the slot with `label`, `for`, `help` (or `<c-slot name="help">`), `error`, `required`, `tag`, `default_tag`. `set` draws a set of tick boxes as a fieldset, its label the legend (a form's multiple-choice field is drawn so too). On the form field: `default_tag_under` puts the default's tag under the box, and `reveal` (a selector and a value) shows the field only while that control holds it. Short fields share a row: `.row.fit` side by side at their own widths, `.row.pairs` in two columns that line up across rows. |
+| `<c-check>` | a tick box or radio button with its label beside it | `:f="form.x"` for a Django form's field (`label` overrides its words); otherwise `id`, the label in the slot (a link or `sr-only` words may sit in it), `type="radio"`, `checked` (any non-empty value), `help`, `wrap`, a class for the wrapper, slot `after` for a tag. Any other attribute goes to the input. A set of them goes in `<c-field set>`. |
 | `<c-panel>` | a `section.panel`, its header and footer | `heading` and `id`, or `label` for a panel with no heading; `help`; slots `actions` and `foot`. |
 | `<c-page-head>` | the page's h1 with its actions at the right | slot `actions`. |
 | `<c-menu>` | a ⋮ menu: its button and the popover list under it (Menus, below) | `id`, unique on the page; `label`, the ⋮'s name read aloud; or `text`, words on the button with its `icon` before and a chevron after; `variant` and `size`, ghost and small unless given. The entries go in the slot: links, `<c-button>`s, forms. |
@@ -95,7 +96,7 @@ it showed. A part a page needs that no component draws becomes a component, and 
 kit page, before the page uses it.
 
 `tools/check_interface.sh` refuses a hand-written `<button>`, `<dialog>`, `class="button"`,
-`class="field"`, `class="panel"` or `class="page-head"` in any template outside
+`class="field"`, `class="panel"`, `class="page-head"` or `class="check"` in any template outside
 `templates/components/`. The templates written before the components are listed in
 `tools/interface_debt.txt` with how many such parts each still holds; the number may only fall,
 and a template converted in full leaves the list.

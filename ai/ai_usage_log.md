@@ -6459,3 +6459,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Edit; draft (the amendment). The message fix's assertion was written with the fix, not before it.
 - **Human Review Status**: Pending review
 - **Git Hash**: 87b17af
+
+## [2026-12-11 14:24 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: The Settings page's "remove" tick box sat misaligned with its word, which a later code review (/code-review, at SK's request) traced to tick boxes being hand-written on each page. At SK's request: a tick-box component, every page moved onto it, and the review's Settings findings fixed.
+- **Sections/Files Affected**: templates/components/check.html (new <c-check>); 19 templates moved onto it (accounts, account/login, comms/announce, credentials/agreements and approvals, events detail, _slot_body, my_schedule, stages/publish and rules, ops/components, ops/settings, _member_pick); templates/ops/settings.html (remove box named for its image, preview alt text, the privacy notice drawn with <c-field>, Save at the right); apps/ops/views_settings.py (remove plus a new file refused, not the upload dropped); tools/check_interface.sh (a hand-written tick box refused); docs/INTERFACE.md (<c-check> row); apps/ops/tests/test_settings_and_privacy.py (the remove box's markup; remove plus upload refused)
+- **Nature of Contribution**: Code generation and edit. The component and the Settings image row, privacy section and kit section were screenshotted in Chromium (WebKit for the first fix only); the roster's and Approvals' select-all boxes were not seen on screen, since the demo has neither. The guard was seen refusing a hand-written tick box. tools/check.sh passes except three Firefox accessibility tests, which need Firefox (run in CI). Not fixed: a ticked remove box comes back unticked after a validation error.
+- **Human Review Status**: Pending review
+- **Git Hash**: [after commit]

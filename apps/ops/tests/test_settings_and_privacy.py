@@ -196,6 +196,13 @@ def test_accent_uses_the_color_picker_and_images_upload(settings, tmp_path):
     )
     assert r.status_code == 302 and setting("branding.logo") == "media/branding/logo.png"
     assert (tmp_path / "branding" / "logo.png").read_bytes() == png
+    # The remove box is the tick-box component: box and words side by side, named for its image.
+    body = c.get("/ops/settings/").content.decode()
+    box = re.search(
+        r'<div class="check"><input type="checkbox" id="([^"]+)" name="branding.logo__clear"><label for="\1">Remove<span class="sr-only"> the (.+?)</span></label></div>',
+        body,
+    )
+    assert box and box.group(2) == "logo"
     r = c.get("/branding/logo.png")
     assert (
         r.status_code == 200
@@ -210,6 +217,16 @@ def test_accent_uses_the_color_picker_and_images_upload(settings, tmp_path):
         {"branding.logo": SimpleUploadedFile("x.txt", b"hi", content_type="text/plain")},
     )
     assert setting("branding.logo") == "media/branding/logo.png"  # refused, unchanged
+    r = c.post(
+        "/ops/settings/",
+        {
+            "branding.logo": SimpleUploadedFile("new.png", png, content_type="image/png"),
+            "branding.logo__clear": "on",
+        },
+    )
+    assert (
+        "not both" in r.content.decode() and setting("branding.logo") == "media/branding/logo.png"
+    )
     c.post("/ops/settings/", {"branding.logo__clear": "on"})
     assert setting("branding.logo") is None
 

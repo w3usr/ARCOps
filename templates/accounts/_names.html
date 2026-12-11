@@ -2,9 +2,7 @@
 {% with record=form.fcc_record %}
   {% if record %}
     <p>The FCC's record for <strong>{{ record.callsign }}</strong>: <strong>{{ record.licensee }}</strong>, {{ record.class_label }}, {{ record.status_label }}{% if record.expiry_date %}, expires {{ record.expiry_date|plain_day }}{% endif %}.</p>
-    <div class="check">
-      {{ form.is_me }}<label for="{{ form.is_me.id_for_label }}">{{ form.is_me.label }}</label>{{ form.is_me.errors }}
-    </div>
+    <c-check :f="form.is_me" />
     <span class="helptext">{{ form.record_help }}</span>
   {% else %}
     {% if form.missing_callsign %}

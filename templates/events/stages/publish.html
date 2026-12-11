@@ -28,7 +28,7 @@
     (functional addendum A17). Until then a line saying why stands in place of the form;
         each step has its Change link in the Summary above.{% endcomment %}
       {% if missing %}<footer class="panel-foot"><p class="not-ready">Not ready to publish: {{ missing }}</p></footer>
-{% else %}<footer class="panel-foot"><div class="check"><input type="checkbox" id="pub-announce" name="announce" value="yes"><label for="pub-announce">Announce to members</label></div><button type="submit">Publish</button></footer>{% endif %}
+{% else %}<footer class="panel-foot"><c-check id="pub-announce" name="announce" value="yes">Announce to members</c-check><button type="submit">Publish</button></footer>{% endif %}
   </form>
   </section>
 {% else %}
@@ -116,9 +116,9 @@ or canceled.{% endcomment %}
         <p>“{{ event.title }}” is deleted with its locations and slots. Nobody is told, because no member has seen it. It cannot be undone.</p>
         <form method="post" autocomplete="off" action="{% url 'event_delete' event.pk %}" class="stack">
           {% csrf_token %}
-          <div class="check">
-            <input type="checkbox" id="dc" name="confirm" value="yes" required><label for="dc">I understand this cannot be undone</label>
-          </div>
+          <c-check id="dc" name="confirm" value="yes" required>
+            I understand this cannot be undone
+          </c-check>
           <div class="confirm-actions">
             <button type="button" class="secondary" commandfor="dz-delete" command="close">Keep the draft</button>
             <button type="submit" class="danger">Delete the draft</button>
@@ -141,9 +141,9 @@ or canceled.{% endcomment %}
         <div class="field">
           <label for="cancel-reason">Reason <span class="req" aria-hidden="true">*</span></label><input id="cancel-reason" name="reason" maxlength="300" required><span class="helptext">Sent to everyone signed up.</span>
         </div>
-        <div class="check">
-          <input type="checkbox" id="cc" name="confirm" value="yes"><label for="cc">I understand this cannot be undone</label>
-        </div>
+        <c-check id="cc" name="confirm" value="yes">
+          I understand this cannot be undone
+        </c-check>
         <div class="confirm-actions">
           <button type="button" class="secondary" commandfor="dz-cancel" command="close">Keep the event</button>
           <button type="submit" class="danger">Cancel the event</button>
