@@ -6443,3 +6443,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Code generation (bug fixes) and review. Each new test was seen failing before its fix, except the POST half of the archived-credit fix, found by reading. tools/check.sh passes except three Firefox accessibility tests, which need Firefox (run in CI).
 - **Human Review Status**: Pending review
 - **Git Hash**: 10834bb
+
+## [2026-12-11 12:51 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: Findings of a second review (/ponytail-review, run by a subagent at SK's request) of the leaderboard (functional addendum A61). Fixed test first by a subagent: a callsign held by two accounts is left for the captain, and stays changeable once credited; an OPERATOR longer than 20 characters is cut to what the column holds (Postgres refuses longer); crediting a log's QSOs is written to the audit log. Then by the main session: a log is refused until its event has a start, since the board finds a log by it; LogImport's unused file hash dropped; the log page's unmatched rows computed once.
+- **Sections/Files Affected**: apps/events/services/qso_log.py; apps/events/views_member.py (event_log, _to_credit); apps/events/models.py (LogImport.sha256 removed) and migration 0017; apps/events/tests/test_leaderboard_review.py (new, 5 tests) and test_leaderboard.py (1 test)
+- **Nature of Contribution**: Code generation (bug fixes) and review. Each new test was seen failing before its fix. The length bug is shown with full_clean(), not on Postgres. tools/check.sh passes except three Firefox accessibility tests, which need Firefox (run in CI).
+- **Human Review Status**: Pending review
+- **Git Hash**: [after commit]

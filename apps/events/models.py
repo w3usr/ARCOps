@@ -383,7 +383,6 @@ class LogImport(models.Model):
         settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+"
     )
     uploaded_at = models.DateTimeField(auto_now=True)
-    sha256 = models.CharField(max_length=64)
     qsos = models.PositiveIntegerField()  # counted, dupes left out
     dupes = models.PositiveIntegerField()
 

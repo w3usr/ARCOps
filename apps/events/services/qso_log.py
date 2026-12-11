@@ -8,7 +8,6 @@ captain to credit to someone or set aside."""
 
 from __future__ import annotations
 
-import hashlib
 import re
 
 from django.db import transaction
@@ -42,8 +41,8 @@ def parse_adif(text: str) -> list[dict[str, str]]:
 
 
 def qsos_by_operator(records: list[dict[str, str]]) -> tuple[dict[str, int], int]:
-    """QSOs per operator callsign (uppercase, "" for none), and the dupes left out: a second QSO
-    with the same callsign on the same band and mode counts once (A61)."""
+    """QSOs per operator callsign (uppercase, at most 20 characters, "" for none), and the dupes
+    left out: a second QSO with the same callsign on the same band and mode counts once (A61)."""
     seen: set[tuple[str, str, str]] = set()
     counts: dict[str, int] = {}
     dupes = 0
@@ -54,7 +53,8 @@ def qsos_by_operator(records: list[dict[str, str]]) -> tuple[dict[str, int], int
             dupes += 1
             continue
         seen.add(key)
-        op = r.get("operator", "").strip().upper()
+        # N1MM+ takes any text here; no callsign is this long, so it is left for the captain
+        op = r.get("operator", "").strip().upper()[:20]
         counts[op] = counts.get(op, 0) + 1
     return counts, dupes
 
@@ -73,19 +73,18 @@ def import_log(event: Event, actor, data: bytes) -> LogImport:
         event=event,
         defaults={
             "uploaded_by": actor,
-            "sha256": hashlib.sha256(data).hexdigest(),
             "qsos": sum(counts.values()),
             "dupes": dupes,
         },
     )
     log.counts.all().delete()
-    members = {
-        u.callsign.upper(): u
-        for u in User.objects.filter(deleted_at__isnull=True).exclude(callsign="")
-    }
+    members: dict[str, User | None] = {}
+    for u in User.objects.filter(deleted_at__isnull=True).exclude(callsign=""):
+        # a callsign two accounts hold is nobody's for certain: the captain chooses
+        members[u.callsign.upper()] = None if u.callsign.upper() in members else u
     for call, n in counts.items():
         user, ignored = earlier.get(call, (None, False))
-        if call in members:
+        if members.get(call):
             user, ignored = members[call], False
         OperatorCount.objects.create(log=log, callsign=call, user=user, ignored=ignored, qsos=n)
     return log

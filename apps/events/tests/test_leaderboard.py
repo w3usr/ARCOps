@@ -212,3 +212,19 @@ def test_a_member_leaves_the_board_from_their_profile():
     c.post(reverse("leaderboard_listed"), {"on_leaderboard": "on"})
     ann.refresh_from_db()
     assert ann.on_leaderboard
+
+
+def test_a_log_waits_for_the_events_dates():
+    """With no start, a log would count in no academic year, so it is refused until there is one."""
+    cap = _member("cap")
+    ev = Event.objects.create(title="Field Day", state="draft")
+    Captaincy.objects.create(event=ev, user=cap)
+    c = Client()
+    c.force_login(cap)
+    page = c.post(
+        reverse("event_log", args=[ev.pk]),
+        {"log": SimpleUploadedFile("fd.adi", ADIF.encode())},
+        follow=True,
+    )
+    assert "start and end first, then upload its log" in page.content.decode()
+    assert not LogImport.objects.filter(event=ev).exists()

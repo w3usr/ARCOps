@@ -3,6 +3,7 @@ and for captains and officers the roster CSV (FR-85) and the cross-event view (F
 
 from __future__ import annotations
 
+from collections import Counter
 from datetime import timedelta
 
 from django.contrib import messages
@@ -483,6 +484,9 @@ def event_log(request, pk):
     log = LogImport.objects.filter(event=event).first()
     if request.method == "POST" and request.FILES.get("log"):
         upload = request.FILES["log"]
+        if event.start is None:  # the board finds a log by its event's start
+            messages.error(request, "Set the event's start and end first, then upload its log.")
+            return redirect("event_log", pk=pk)
         if upload.size > 20 * 1024 * 1024:
             messages.error(request, "That file is too large for a station log (20 MB at most).")
             return redirect("event_log", pk=pk)
@@ -502,31 +506,50 @@ def event_log(request, pk):
             choice = request.POST.get(f"who-{row.pk}")
             if choice is None:  # a row the form never showed: the log was re-uploaded since
                 continue
+            before = {"user": row.user_id, "ignored": row.ignored}
             row.ignored = choice == "ignore"
             # a member credited before being archived or removed stays, though no longer offered
             row.user = row.user if choice == str(row.user_id) else people.get(choice)
-            row.save(update_fields=["ignored", "user"])
+            after = {"user": row.user_id, "ignored": row.ignored}
+            if after != before:
+                row.save(update_fields=["ignored", "user"])
+                record(request.user, "event.log_credit", row, before=before, after=after)
         messages.success(request, "Saved who made those QSOs.")
         return redirect("event_log", pk=pk)
     counts = list(log.counts.select_related("user")) if log else []
+    open_ = _to_credit(counts)
     return render(
         request,
         "events/log.html",
         {
             "event": event,
             "log": log,
-            "credited": [c for c in counts if c not in _to_credit(counts)],
-            "open": _to_credit(counts),
+            "credited": [c for c in counts if c not in open_],
+            "open": open_,
             "people": _creditable(),
         },
     )
 
 
 def _to_credit(counts) -> list:
-    """The rows a captain decides: every callsign that is not a member's own, including those
-    already credited or set aside, so a choice can be changed."""
+    """The rows a captain decides: every callsign that is not one member's own, including those
+    already credited or set aside, so a choice can be changed. A callsign two accounts hold is
+    the captain's to decide (A61)."""
+    held = Counter(
+        call.upper()
+        for call in User.objects.filter(deleted_at__isnull=True)
+        .exclude(callsign="")
+        .values_list("callsign", flat=True)
+    )
     return [
-        c for c in counts if not (c.user and c.callsign and c.callsign == c.user.callsign.upper())
+        c
+        for c in counts
+        if not (
+            c.user
+            and c.callsign
+            and c.callsign == c.user.callsign.upper()
+            and held[c.callsign] == 1
+        )
     ]
 
 
