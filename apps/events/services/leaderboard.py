@@ -1,7 +1,8 @@
 """The leaderboard (functional addendum A61): hours and QSOs per member over an academic year,
 which starts on 1 August on the club's clock. Hours are credited as course hours are (FR-124),
 so the two can never disagree; QSOs come from each event's uploaded log (services/qso_log.py).
-A member who switched it off, an archived member and a deleted one are left off."""
+It lists members only, and of them leaves off one who switched it off, an archived member and
+a deleted one."""
 
 from __future__ import annotations
 
@@ -12,6 +13,7 @@ from django.db.models import Sum
 
 from apps.accounts.models import User
 from apps.ops.config import setting
+from apps.ops.groups import people_who_may
 
 from ..models import OperatorCount, SignUp
 from .hours import _credited_seconds
@@ -48,6 +50,8 @@ def board(year: int) -> dict:
         "user__on_leaderboard": True,
         "user__archived_at__isnull": True,
         "user__deleted_at__isnull": True,
+        # members only (A61): a Provisional account who checked in is not one
+        "user__in": people_who_may("view_directory"),
     }
     seconds: dict = {}
     signups = SignUp.objects.filter(

@@ -675,9 +675,11 @@ def delete_account(actor: User, user: User, reason: str) -> dict:
 def _erase(actor: User, user: User, reason: str, effects: dict, withdrawn: int) -> None:
     """Every identifying field off the account, in one transaction (FR-118, A39)."""
     from apps.accounts.models import NotificationPreference, PushSubscription
-    from apps.events.models import ResponsibleAdult
+    from apps.events.models import OperatorCount, ResponsibleAdult
 
     ResponsibleAdult.objects.filter(signup__user=user).delete()
+    # An imported log's row keeps the callsign as the log has it, tied to the account (A61).
+    OperatorCount.objects.filter(user=user).delete()
     # Where they were someone else's responsible adult, the row stays, so the minor's slot reads
     # as it did, but nothing in it names them (A39).
     ResponsibleAdult.objects.filter(member=user).update(

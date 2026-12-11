@@ -439,7 +439,10 @@ def leaderboard(request):
         raise Http404
     this_year = academic_year(timezone.now())
     first = Slot.objects.order_by("start").values_list("start", flat=True).first()
-    years = list(range(this_year, (academic_year(first) if first else this_year) - 1, -1))
+    # min(): a club whose first event is still ahead, in a later year, still has this year
+    years = list(
+        range(this_year, min(academic_year(first) if first else this_year, this_year) - 1, -1)
+    )
     try:
         year = int(request.GET.get("year", this_year))
     except ValueError:
@@ -496,9 +499,12 @@ def event_log(request, pk):
     if request.method == "POST" and log and request.POST.get("assign"):
         people = {str(u.pk): u for u in _creditable()}
         for row in _to_credit(log.counts.select_related("user")):
-            choice = request.POST.get(f"who-{row.pk}", "")
+            choice = request.POST.get(f"who-{row.pk}")
+            if choice is None:  # a row the form never showed: the log was re-uploaded since
+                continue
             row.ignored = choice == "ignore"
-            row.user = people.get(choice)
+            # a member credited before being archived or removed stays, though no longer offered
+            row.user = row.user if choice == str(row.user_id) else people.get(choice)
             row.save(update_fields=["ignored", "user"])
         messages.success(request, "Saved who made those QSOs.")
         return redirect("event_log", pk=pk)
@@ -519,7 +525,9 @@ def event_log(request, pk):
 def _to_credit(counts) -> list:
     """The rows a captain decides: every callsign that is not a member's own, including those
     already credited or set aside, so a choice can be changed."""
-    return [c for c in counts if not (c.user and c.callsign == c.user.callsign.upper())]
+    return [
+        c for c in counts if not (c.user and c.callsign and c.callsign == c.user.callsign.upper())
+    ]
 
 
 def _creditable():

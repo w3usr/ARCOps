@@ -49,6 +49,7 @@
                 <select id="who-{{ c.pk }}" name="who-{{ c.pk }}">
                   <option value=""{% if not c.user and not c.ignored %} selected{% endif %}>Not decided</option>
                   <option value="ignore"{% if c.ignored %} selected{% endif %}>Nobody: leave them off</option>
+                  {% if c.user and c.user not in people %}<option value="{{ c.user.pk }}" selected>{{ c.user.full_name }}{% if c.user.callsign %} {{ c.user.callsign }}{% endif %}</option>{% endif %}
                   {% for p in people %}<option value="{{ p.pk }}"{% if c.user_id == p.pk %} selected{% endif %}>{{ p.full_name }}{% if p.callsign %} {{ p.callsign }}{% endif %}</option>{% endfor %}
                 </select>
               </c-field>

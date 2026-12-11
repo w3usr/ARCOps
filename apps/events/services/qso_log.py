@@ -85,7 +85,7 @@ def import_log(event: Event, actor, data: bytes) -> LogImport:
     }
     for call, n in counts.items():
         user, ignored = earlier.get(call, (None, False))
-        OperatorCount.objects.create(
-            log=log, callsign=call, user=members.get(call, user), ignored=ignored, qsos=n
-        )
+        if call in members:
+            user, ignored = members[call], False
+        OperatorCount.objects.create(log=log, callsign=call, user=user, ignored=ignored, qsos=n)
     return log
