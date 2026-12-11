@@ -6434,4 +6434,4 @@ carries the actual running model ID.
 - **Sections/Files Affected**: apps/events/services/leaderboard.py and qso_log.py (new); apps/events/models.py (LogImport, OperatorCount) and migration 0016; apps/accounts/models.py (on_leaderboard) and migration 0029; apps/events/views_member.py, urls.py, templatetags/workspace.py; templates/events/leaderboard.html and log.html (new), _event_header.html (Log tab), base.html (nav link), accounts/member_edit.html (the switch), help/index.html, slots.html, publishing.html; docs/REQUIREMENTS.md (addendum A61, trailer dates); tools/a11y/test_axe.py (two pages in the sweep); apps/events/tests/test_leaderboard.py (new, 10 tests)
 - **Nature of Contribution**: Code generation; draft (addendum A61, help text). Tests written first. tools/check.sh passes except three Firefox accessibility tests, which need Firefox (run in CI). Both pages looked at in Chromium at 1280 and 390 px. Not checked: an export from N1MM Logger+ itself; the parser is tested on made-up logs only.
 - **Human Review Status**: Pending review
-- **Git Hash**: [after commit]
+- **Git Hash**: bd5195f
