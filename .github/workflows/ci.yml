@@ -69,3 +69,23 @@ jobs:
       - name: Accessibility (axe-core) and phone-width check
         # One worker per role: each is mostly waiting on a browser, not computing.
         run: pytest tools/a11y -o addopts="" -p no:cacheprovider -q -n auto -k "${{ matrix.only }}"
+  image:
+    # The container image (Dockerfile) builds, starts with nothing but the environment, migrates
+    # a fresh database and answers /healthz. Built, not published: where it goes is not decided.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -t arcops .
+      - name: The image starts and answers /healthz
+        run: |
+          key=$(python3 -c 'import base64, os; print(base64.urlsafe_b64encode(os.urandom(32)).decode())')
+          docker run -d --name arcops -p 8000:8000 -e SECRET_KEY=ci-only \
+            -e FIELD_ENCRYPTION_KEY="$key" -e ALLOWED_HOSTS=localhost arcops \
+            sh -c 'python manage.py migrate --noinput && exec gunicorn config.wsgi:application'
+          for _ in $(seq 1 30); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8000/healthz) || true
+            [ "$code" = 200 ] && exit 0
+            sleep 2
+          done
+          docker logs arcops
+          echo "healthz answered ${code:-nothing}" && exit 1

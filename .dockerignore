@@ -1,0 +1,14 @@
+# What the image never needs: history, local state, caches, and any secrets file.
+.git
+.venv
+var
+staticfiles
+node_modules
+**/__pycache__
+.pytest_cache
+.mypy_cache
+.ruff_cache
+.coverage*
+htmlcov
+.env
+.env.*
