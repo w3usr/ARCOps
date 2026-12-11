@@ -6451,3 +6451,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Code generation (bug fixes) and review. Each new test was seen failing before its fix. The length bug is shown with full_clean(), not on Postgres. tools/check.sh passes except three Firefox accessibility tests, which need Firefox (run in CI).
 - **Human Review Status**: Pending review
 - **Git Hash**: c15cb25
+
+## [2026-12-11 12:57 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: Reconciliation after the leaderboard and its two reviews (/reconcile, SK's request): addendum A61 amended with what the reviews changed; the upload message's singular ("1 dupe", "1 QSO"), found while checking the test plan against the code.
+- **Sections/Files Affected**: docs/REQUIREMENTS.md (A61's amendment); apps/events/views_member.py (the upload message); apps/events/tests/test_leaderboard.py (asserts it)
+- **Nature of Contribution**: Edit; draft (the amendment). The message fix's assertion was written with the fix, not before it.
+- **Human Review Status**: Pending review
+- **Git Hash**: [after commit]

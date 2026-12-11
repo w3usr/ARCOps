@@ -10,6 +10,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.template.defaultfilters import pluralize
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
@@ -498,7 +499,11 @@ def event_log(request, pk):
         record(
             request.user, "event.log_import", event, after={"qsos": log.qsos, "dupes": log.dupes}
         )
-        messages.success(request, f"Log read: {log.qsos} QSOs, {log.dupes} dupes left out.")
+        messages.success(
+            request,
+            f"Log read: {log.qsos} QSO{pluralize(log.qsos)}, "
+            f"{log.dupes} dupe{pluralize(log.dupes)} left out.",
+        )
         return redirect("event_log", pk=pk)
     if request.method == "POST" and log and request.POST.get("assign"):
         people = {str(u.pk): u for u in _creditable()}

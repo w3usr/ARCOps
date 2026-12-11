@@ -189,7 +189,8 @@ def test_a_captain_uploads_the_log_and_assigns_a_call():
     assert c.get(reverse("event_log", args=[ev.pk])).status_code == 404  # not their event
     c.force_login(cap)
     url = reverse("event_log", args=[ev.pk])
-    c.post(url, {"log": SimpleUploadedFile("fd.adi", ADIF.encode())})
+    read = c.post(url, {"log": SimpleUploadedFile("fd.adi", ADIF.encode())}, follow=True)
+    assert "Log read: 5 QSOs, 1 dupe left out." in read.content.decode()
     stray = ev.log_import.counts.get(callsign="N0ZZZ")
     nobody = ev.log_import.counts.get(callsign="")
     page = c.get(url).content.decode()
