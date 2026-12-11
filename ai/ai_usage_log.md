@@ -6475,3 +6475,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Code generation. The six existing tests were seen failing on PostgreSQL before the trigger and passing after (strict xfail turned XPASS). On PostgreSQL 17: 939 passed, 2 expected failures (the nightly backup); SQLite all 941 pass; the migration reversed and re-applied on PostgreSQL. TRUNCATE is not blocked (not row-level). tools/check.sh passes except three Firefox accessibility tests, which need Firefox (run in CI).
 - **Human Review Status**: Pending review
 - **Git Hash**: a9fcbb3
+
+## [2026-12-11 13:46 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: Concurrency on PostgreSQL (#25, at SK's request): proving with two real connections that the last seat cannot be taken twice, that a freed seat goes to the waitlist offer or to a direct sign-up but not both (FR-57), and that the shared cache's add lets exactly one caller take allauth's sign-in lock (FR-99).
+- **Sections/Files Affected**: apps/ops/tests/test_concurrency.py (new, 3 tests; threads on their own connections, a barrier at the seat count; skipped on SQLite)
+- **Nature of Contribution**: Code generation (tests only; no application code changed). Each test was seen failing against a deliberately broken version (the slot's row lock taken out; a non-atomic get-then-set in place of add) and passing against the real code; five repeat runs passed. Found while writing them: a transactional test empties the migrations' groups, so serialized_rollback is on. Not covered: a sign-in lock left expired by a crashed request can be taken by two callers at once on PostgreSQL (Django's add updates an expired row without a lock). On PostgreSQL 17: 942 passed, 2 expected failures (the nightly backup); SQLite 941 passed, 3 skipped. tools/check.sh passes except three Firefox accessibility tests, which need Firefox (run in CI).
+- **Human Review Status**: Pending review
+- **Git Hash**: [filled in after committing]
