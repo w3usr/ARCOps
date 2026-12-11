@@ -6450,4 +6450,4 @@ carries the actual running model ID.
 - **Sections/Files Affected**: apps/events/services/qso_log.py; apps/events/views_member.py (event_log, _to_credit); apps/events/models.py (LogImport.sha256 removed) and migration 0017; apps/events/tests/test_leaderboard_review.py (new, 5 tests) and test_leaderboard.py (1 test)
 - **Nature of Contribution**: Code generation (bug fixes) and review. Each new test was seen failing before its fix. The length bug is shown with full_clean(), not on Postgres. tools/check.sh passes except three Firefox accessibility tests, which need Firefox (run in CI).
 - **Human Review Status**: Pending review
-- **Git Hash**: [after commit]
+- **Git Hash**: c15cb25
