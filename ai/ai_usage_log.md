@@ -6474,4 +6474,4 @@ carries the actual running model ID.
 - **Sections/Files Affected**: apps/factories.py (pyright file directive); apps/ops/views.py (healthz, status), apps/comms/views.py (outbox), apps/accounts/tests/test_returning_members.py (_link): timezone.timedelta replaced
 - **Nature of Contribution**: Analysis and edit. ruff and mypy pass; the 83 tests covering the changed files pass; tools/check.sh not run. The remaining pyright findings were left as they are.
 - **Human Review Status**: Pending review
-- **Git Hash**: [after commit]
+- **Git Hash**: 1aaf71f
