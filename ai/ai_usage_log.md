@@ -6482,4 +6482,4 @@ carries the actual running model ID.
 - **Sections/Files Affected**: apps/factories.py (invitation, entry-link, event, location, position, slot, role-capacity, sign-up, waitlist and captain factories removed; docstring); apps/ops/tests/test_factories.py (their cases removed); docs/TECHNICAL_REQUIREMENTS.md (addendum A41, the addendum footer's dates)
 - **Nature of Contribution**: Analysis (usage of each factory across the tests); edit; draft (A41). tools/check.sh quick passes; the accessibility sweep was not run (no page changed).
 - **Human Review Status**: Pending review
-- **Git Hash**: pending
+- **Git Hash**: 1c5812e
