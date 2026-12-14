@@ -6475,3 +6475,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Analysis and edit. ruff and mypy pass; the 83 tests covering the changed files pass; tools/check.sh not run. The remaining pyright findings were left as they are.
 - **Human Review Status**: Pending review
 - **Git Hash**: 1aaf71f
+
+## [2026-12-14 13:13 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: A repository audit found ten of the twelve model factories used only by the factories' own test. At SK's request they are removed, keeping the account and guardian-link factories that tests use, and the change is recorded as technical addendum A41.
+- **Sections/Files Affected**: apps/factories.py (invitation, entry-link, event, location, position, slot, role-capacity, sign-up, waitlist and captain factories removed; docstring); apps/ops/tests/test_factories.py (their cases removed); docs/TECHNICAL_REQUIREMENTS.md (addendum A41, the addendum footer's dates)
+- **Nature of Contribution**: Analysis (usage of each factory across the tests); edit; draft (A41). tools/check.sh quick passes; the accessibility sweep was not run (no page changed).
+- **Human Review Status**: Pending review
+- **Git Hash**: pending
