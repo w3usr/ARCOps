@@ -1,3 +1,5 @@
+# factory_boy ships py.typed but re-exports its declarations without __all__.
+# pyright: reportPrivateImportUsage=false
 """Model factories for tests (TR-35): each builds a saved row with what the model needs, so a
 test names only what it is about. `SignUpFactory()` makes the member, the event, its location,
 position and slot along the way; `SignUpFactory(user=ada, role="mentor")` fixes the two that

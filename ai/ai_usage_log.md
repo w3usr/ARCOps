@@ -6467,3 +6467,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Code generation and edit. The component and the Settings image row, privacy section and kit section were screenshotted in Chromium (WebKit for the first fix only); the roster's and Approvals' select-all boxes were not seen on screen, since the demo has neither. The guard was seen refusing a hand-written tick box. tools/check.sh passes except three Firefox accessibility tests, which need Firefox (run in CI). Not fixed: a ticked remove box comes back unticked after a validation error.
 - **Human Review Status**: Pending review
 - **Git Hash**: fc8262b
+
+## [2026-12-14 12:29 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: Pylance's errors in apps/factories.py (factory_boy is py.typed but re-exports without `__all__`), silenced for that file; then, at SK's request, a pyright check (basic mode) of apps/ and config/. Its 634 findings are Django typing gaps that mypy's Django plugin covers. The one real finding was `timezone.timedelta`, which isn't a public Django API; it's replaced with `datetime.timedelta`.
+- **Sections/Files Affected**: apps/factories.py (pyright file directive); apps/ops/views.py (healthz, status), apps/comms/views.py (outbox), apps/accounts/tests/test_returning_members.py (_link): timezone.timedelta replaced
+- **Nature of Contribution**: Analysis and edit. ruff and mypy pass; the 83 tests covering the changed files pass; tools/check.sh not run. The remaining pyright findings were left as they are.
+- **Human Review Status**: Pending review
+- **Git Hash**: [after commit]

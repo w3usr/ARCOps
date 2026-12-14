@@ -148,7 +148,7 @@ def _link(officer, kind):
         kind=kind,
         required_domain="example.org" if kind == EntryLink.Kind.CLASS else "",
         created_by=officer,
-        expires_at=timezone.now() + timezone.timedelta(days=30),
+        expires_at=timezone.now() + dt.timedelta(days=30),
     )
 
 
