@@ -6490,4 +6490,4 @@ carries the actual running model ID.
 - **Sections/Files Affected**: apps/events/services/slots.py (plan_slots reads every position's slot times in one query; empty_hours takes them as an argument); apps/events/tests/test_query_counts.py (the generator page and its preview at 1 and 5 positions)
 - **Nature of Contribution**: Analysis (ORM usage map; query counts of every page views_manage serves at two sizes, from a temporary test since removed); code generation (the fix and the test). The new test fails without the fix (17 against 21 queries); tools/check.sh quick passes; the accessibility sweep was not run (no page changed).
 - **Human Review Status**: Pending review
-- **Git Hash**: [after commit]
+- **Git Hash**: a76305d
