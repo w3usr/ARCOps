@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import time
+
 from allauth.account import forms as allauth_forms
 from allauth.account.forms import default_token_generator  # the library's email-aware one
 from allauth.account.internal import flows
 from django import forms
+from django.conf import settings
 from django.contrib.auth.password_validation import (
     password_validators_help_text_html,
     validate_password,
@@ -22,6 +25,7 @@ class ResetPasswordForm(allauth_forms.ResetPasswordForm):
     same thing either way."""
 
     def clean_email(self) -> str:
+        self.started = time.monotonic()
         email = self.cleaned_data["email"].lower().strip()
         # The same addresses that sign a member in, so the two doors match: an address merely
         # typed into a profile moves nobody's password.
@@ -40,6 +44,13 @@ class ResetPasswordForm(allauth_forms.ResetPasswordForm):
             # after this form first shipped with Django's generator here).
             token_generator = kwargs.get("token_generator", default_token_generator)
             flows.password_reset.request_password_reset(request, email, self.users, token_generator)
+        # Mailing a known address takes longer than skipping an unknown one, so both answers wait
+        # out the same floor (FR-107). shortcut: a send slower than the floor still shows; queue
+        # the mail off the request if that is ever measured.
+        floor = getattr(settings, "PASSWORD_RESET_FLOOR_SECONDS", 0.5)
+        time.sleep(
+            max(0.0, floor - (time.monotonic() - getattr(self, "started", time.monotonic())))
+        )
         return email
 
 

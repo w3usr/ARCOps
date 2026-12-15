@@ -1,7 +1,7 @@
 """URL configuration. The API (TR-8) is mounted at /api/v1/; everything else is server-rendered."""
 
 from django.contrib import admin
-from django.urls import include, path
+from django.urls import include, path, re_path
 from django.views.generic import RedirectView, TemplateView
 
 from apps.accounts import impersonate, views_entry, views_members, views_mfa
@@ -40,6 +40,21 @@ urlpatterns = [
     # Confirm Access offers the passkey on the page that asks, rather than behind a link to a
     # second page of the same name (apps.accounts.views_mfa).
     path("accounts/reauthenticate/", views_mfa.confirm_access, name="account_reauthenticate"),
+    # Addresses belong to apps.accounts.addresses, which mirrors them into the library's table;
+    # the library's own pages wrote that table directly, skipping the refusals and the log
+    # there, so they send people to the profile, where the addresses are. The names stay, so
+    # anything the library reverses still resolves.
+    path("accounts/email/", RedirectView.as_view(url="/me/edit/"), name="account_email"),
+    path(
+        "accounts/confirm-email/",
+        RedirectView.as_view(url="/me/edit/"),
+        name="account_email_verification_sent",
+    ),
+    re_path(
+        r"^accounts/confirm-email/(?P<key>[-:\w]+)/$",
+        RedirectView.as_view(url="/me/edit/"),
+        name="account_confirm_email",
+    ),
     path("accounts/", include("allauth.urls")),
     path("api/v1/", api.urls),
     path("events/", include("apps.events.urls")),

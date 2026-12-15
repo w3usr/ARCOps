@@ -728,6 +728,7 @@ def _erase(actor: User, user: User, reason: str, effects: dict, withdrawn: int) 
     # copies go with the rows, or a deleted account would still answer to its old address.
     from .addresses import mirror
 
+    user.joined_with, user.verification_deadline = "", None  # the joined address goes too
     user.addresses.all().delete()
     mirror(user)
     user.cell_phone = user.callsign = ""

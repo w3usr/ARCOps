@@ -382,3 +382,34 @@ def test_marking_verified_names_a_clash_instead_of_failing_and_changes_nothing(w
     assert r.status_code == 200
     assert "Another account has already confirmed that address." in r.content.decode()
     assert not u.addresses.filter(address="a-free@example.org", confirmed=True).exists()
+
+
+def test_a_class_link_window_vouches_only_for_the_address_joined_with(world):
+    from allauth.account.models import EmailAddress
+
+    from apps.accounts import addresses
+
+    link = _link(world["off"], "class", required_domain="uni.example")
+    Client().post(
+        f"/join/{link.token}/form/", {**FORM, "email": "kid@uni.example", "category": "student"}
+    )
+    kid = User.objects.by_address("kid@uni.example").get()
+    # Another person's address, typed in during the window, neither signs in nor holds the address.
+    addresses.add(kid, "other@uni.example", actor=kid)
+    assert addresses.sign_in_addresses(kid) == {"kid@uni.example"}
+    assert not EmailAddress.objects.filter(email="other@uni.example").exists()
+    addresses.remove(kid, "kid@uni.example", actor=kid)
+    assert addresses.sign_in_addresses(kid) == set()
+    # Once the window closes, the joined address no longer keeps its true owner out.
+    addresses.add(kid, "kid@uni.example", actor=kid)
+    kid.verification_deadline = timezone.now() - timedelta(hours=1)
+    kid.save()
+    owner = User.objects.create_user("kid@uni.example", "pw-Testing-123", groups=["member"])
+    assert EmailAddress.objects.get(email="kid@uni.example").user == owner
+
+
+def test_signing_in_by_joining_is_not_remembered_on_the_device(world):
+    link = _link(world["off"], "class", required_domain="uni.example")
+    c = Client()
+    c.post(f"/join/{link.token}/form/", {**FORM, "email": "kid@uni.example", "category": "student"})
+    assert "_auth_user_id" in c.session and c.session.get_expire_at_browser_close()

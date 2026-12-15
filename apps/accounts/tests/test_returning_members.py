@@ -326,3 +326,55 @@ def test_a_minors_invitation_is_refused_at_an_address_an_account_holds(people):
     )
     assert r.status_code == 200 and "restore their account from Members" in r.content.decode()
     assert not Invitation.objects.filter(email="rae@example.org").exists()
+
+
+def test_a_return_link_leaves_an_enrolled_second_factor_to_the_sign_in_page(people):
+    from allauth.mfa.models import Authenticator
+
+    from apps.accounts import entry
+
+    officer, advisor, member = people
+    Authenticator.objects.create(
+        user=member, type=Authenticator.Type.WEBAUTHN, data={"name": "Key", "credential": {}}
+    )
+    member.two_factor_enabled = True
+    member.save(update_fields=["two_factor_enabled"])
+    _left(advisor, member)
+    link = _link(officer, EntryLink.Kind.COMMUNITY)
+    c = Client()
+    r = c.post(
+        f"/join/return/{entry.return_token(member, link)}/",
+        {"new_password1": NEW_PASSWORD, "new_password2": NEW_PASSWORD},
+    )
+    member.refresh_from_db()
+    assert not member.is_archived, "the record still comes back"
+    assert r.status_code == 302 and "/accounts/login/" in r["Location"]
+    assert "_auth_user_id" not in c.session, "only the mailbox spoke; the second factor still asks"
+
+
+def test_an_invitation_back_leaves_an_enrolled_second_factor_to_the_sign_in_page(people):
+    from allauth.mfa.models import Authenticator
+
+    officer, advisor, member = people
+    Authenticator.objects.create(
+        user=member, type=Authenticator.Type.WEBAUTHN, data={"name": "Key", "credential": {}}
+    )
+    member.two_factor_enabled = True
+    member.save(update_fields=["two_factor_enabled"])
+    _left(advisor, member)
+    inv = create_invitation(officer, "rae@example.org", "student", False, "")
+    c = Client()
+    r = c.post(
+        f"/me/invite/{inv.token}/",
+        {
+            "first_name": "Rae",
+            "last_name": "Turner",
+            "callsign": "",
+            "password1": NEW_PASSWORD,
+            "password2": NEW_PASSWORD,
+            "consent": "on",
+        },
+    )
+    member.refresh_from_db()
+    assert not member.is_archived and "/accounts/login/" in r["Location"]
+    assert "_auth_user_id" not in c.session, "the invitation link alone does not answer it"

@@ -61,7 +61,13 @@ def sign_in_addresses(user: User) -> set[str]:
     from django.utils import timezone
 
     within_window = bool(user.verification_deadline and user.verification_deadline > timezone.now())
-    return {a.address.lower() for a in user.addresses.all() if a.confirmed or within_window}
+    # Only the address joined with: one added later is somebody's word for it, nothing more.
+    joined = user.joined_with.lower() if within_window else ""
+    return {
+        a.address.lower()
+        for a in user.addresses.all()
+        if a.confirmed or a.address.lower() == joined
+    }
 
 
 def for_delivery(user: User) -> list[str]:
@@ -186,6 +192,10 @@ def mirror(user: User) -> None:
         with transaction.atomic():
             EmailAddress.objects.filter(user=user).exclude(email__in=want).delete()
             for address in want:
+                # A row another account kept from a window that has since closed holds nothing.
+                for stale in EmailAddress.objects.filter(email=address).exclude(user=user):
+                    if address not in sign_in_addresses(stale.user):
+                        stale.delete()
                 EmailAddress.objects.get_or_create(
                     user=user, email=address, defaults={"verified": True}
                 )

@@ -9,11 +9,15 @@ that reads a form and says what happened.
 
 from __future__ import annotations
 
+from urllib.parse import urlencode
+
 from django.contrib import messages
+from django.shortcuts import redirect
+from django.urls import reverse
 
 from apps.ops.groups import outranks
 
-from . import addresses
+from . import addresses, reauth
 from .models import Address, User
 
 # A confirmed address may only have been vouched for when the account was made. Its owner can
@@ -54,9 +58,10 @@ def may_correct(actor: User, subject: User) -> bool:
     )  # taking a sysadmin's address off could shut them out
 
 
-def handle(request, subject: User) -> bool:
+def handle(request, subject: User):
     """Act on an address control. Returns whether this request was one, so the page can fall
-    through to its own form when it was not."""
+    through to its own form when it was not, or the redirect to Confirm Access when adding or
+    taking off one's own address needs it first."""
     action = request.POST.get("action", "")
     if action not in ACTIONS:
         return False
@@ -68,6 +73,18 @@ def handle(request, subject: User) -> bool:
     who = "you" if is_self else subject.display_first
     address = request.POST.get("address", "").strip().lower()
     base_url = f"{request.scheme}://{request.get_host()}"
+
+    # A confirmed address receives the password reset, so a session left open on a shared
+    # computer must not be able to move it: the person confirms it is them first. A guardian
+    # acting for a ward is answered for by their own sign-in, and has no ward's password to give.
+    guarded = action in ("address_add", "address_remove") and is_self
+    if guarded and getattr(request, "acting_guardian", None) is None:
+        if not reauth.is_confirmed(request, reauth.OWN_ADDRESSES):
+            reauth.ask(request, reauth.OWN_ADDRESSES)
+            messages.info(request, "Confirm it is you, then make the change again.")
+            back = urlencode({"next": request.path})
+            return redirect(f"{reverse('account_reauthenticate')}?{back}")
+        reauth.spend(request, reauth.OWN_ADDRESSES)
 
     if action == "address_add":
         if not address:

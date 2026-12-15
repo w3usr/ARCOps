@@ -135,6 +135,7 @@ def join_through_link(
             groups=["member"] if is_class else [],
             joined_via=link,
             verification_deadline=now + timedelta(days=verification_days()) if is_class else None,
+            joined_with=email if is_class else "",
             confirmed=False,  # they typed it; the link they are sent proves it
             **profile,
         )

@@ -90,7 +90,17 @@ def test_turning_it_off_leaves_the_keys_alone():
     member.save(update_fields=["two_factor_enabled"])
     client = Client()
     client.force_login(member)
+    r = client.post("/me/two-step/", {"state": "off"})
+    member.refresh_from_db()
+    assert "/accounts/reauthenticate/" in r["Location"] and member.two_factor_enabled, (
+        "a session alone does not take the second factor away"
+    )
+    assert client.get("/me/two-step/").status_code == 302, "nor does coming back unconfirmed"
+    member.refresh_from_db()
+    assert member.two_factor_enabled
     client.post("/me/two-step/", {"state": "off"})
+    client.post("/accounts/reauthenticate/", {"password": PASSWORD})
+    client.get("/me/two-step/")
     member.refresh_from_db()
     assert not member.two_factor_enabled
     assert Authenticator.objects.filter(user=member).count() == 1, "the key is still there"
@@ -240,9 +250,28 @@ def test_turning_it_off_and_later_being_required_still_gets_the_grace_period():
         two_factor_enabled_at=timezone.now() - dt.timedelta(days=60)
     )
     client.post("/me/two-step/", {"state": "off"})
+    client.post("/accounts/reauthenticate/", {"password": PASSWORD})
+    client.get("/me/two-step/")
     Authenticator.objects.filter(user=member).delete()
 
     set_setting(None, "security.two_factor_required_groups", ["member"])
     set_setting(None, "security.two_factor_grace_days", 14)
     response = client.get("/", follow=True)
     assert response.request["PATH_INFO"] != "/accounts/2fa/", "told, not stopped, on the first day"
+
+
+def test_switching_it_on_again_does_not_restart_a_required_accounts_grace_period():
+    import datetime as dt
+
+    from django.utils import timezone
+
+    member = _member()
+    set_setting(None, "security.two_factor_required_groups", ["member"])
+    started = timezone.now() - dt.timedelta(days=10)
+    User.objects.filter(pk=member.pk).update(two_factor_enabled_at=started)
+    _key(member)
+    client = Client()
+    client.force_login(member)
+    client.post("/me/two-step/", {"state": "on"})
+    member.refresh_from_db()
+    assert member.two_factor_enabled and member.two_factor_enabled_at == started

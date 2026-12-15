@@ -631,8 +631,8 @@ def member_edit(request, pk):
                     # Saving returns to the page that reads (docs/INTERFACE.md); the other
                     # actions on this page stay here, because they are usually done in a run.
                     return redirect("member_detail", pk=member.pk)
-        elif views_addresses.handle(request, member):
-            return redirect("member_edit", pk=member.pk)
+        elif handled := views_addresses.handle(request, member):
+            return handled if handled is not True else redirect("member_edit", pk=member.pk)
         elif action == "license_lookup" and actor.may("override_license"):
             # FR-14: the nightly import refreshes every licensed member, so a lookup by hand is
             # for when somebody cannot wait for it, and only a sysadmin forces one. The

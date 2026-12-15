@@ -32,3 +32,13 @@ def spend_a_temporary_password(sender, request, user, **kwargs):
         user.save(update_fields=["password"])
         request.session[HASH_SESSION_KEY] = user.get_session_auth_hash()  # this sign-in stays
         record(user, "password.temporary_spent", user)
+
+
+@receiver(user_logged_in)
+def forget_unless_remembered(sender, request, user, **kwargs):
+    """TR-17: only the password form asks "remember this device", and it sets the session's
+    expiry itself (before a second step, or just after this signal). A passkey, an invitation or
+    an entry link asked nobody, so the session ends with the browser and the 12-hour idle rule
+    holds, as an unremembered one should on the station PC."""
+    if request is not None and request.session.get("_session_expiry") is None:
+        request.session.set_expiry(0)

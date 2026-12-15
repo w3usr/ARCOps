@@ -111,6 +111,12 @@ class AccountAdapter(DefaultAccountAdapter):
             )
             raise
 
+    def _get_login_attempts_cache_key(self, request, **credentials) -> str:
+        """The per-account lock is per account. The library's key starts with the request's host,
+        which the client writes (Host, X-Forwarded-Host), so each spelling of it was a fresh
+        budget of guesses; an installation is one site, so the address alone is the key."""
+        return credentials.get("email", credentials.get("username", "")).lower()
+
     def get_client_ip(self, request) -> str:
         """allauth's rate limiter (TR-18) keys on the client IP and refuses the request when it
         cannot find one, so an unknown address is a sentinel here."""
@@ -255,4 +261,7 @@ def _tell_the_owner(request, cache_key: str, address: str) -> None:
             "minutes": round(seconds / 60),
             "reset_link": dj.SITE_URL + reverse("account_reset_password"),
         },
+        # Mail and push wait for outbox:send: sent here, a locked-out answer took visibly longer
+        # for an address that has an account than for one that has none.
+        queued=True,
     )

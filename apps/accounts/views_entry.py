@@ -359,6 +359,12 @@ def return_through(request, token):
     if request.method == "POST" and form.is_valid():
         user = bring_back(link.created_by or user, user, form.cleaned_data["new_password1"])
         entry.returned_through(link, user)
+        from .mfa import asks_second_step
+
+        if asks_second_step(user):
+            # The mailbox brought them back; the second factor they enrolled still signs them in.
+            messages.success(request, "Welcome back. Sign in with your new password to continue.")
+            return redirect("account_login")
         login(request, user, backend="django.contrib.auth.backends.ModelBackend")
         messages.success(request, "Welcome back. Your record is as you left it.")
         if link.landing_event_id:

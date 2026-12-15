@@ -57,6 +57,12 @@ def has_factor(user) -> bool:
     ).exists()
 
 
+def asks_second_step(user) -> bool:
+    """Whether signing in asks this account for a second factor, as `TwoFactorStage` decides.
+    A path that signs a browser in by itself must send such an account to the sign-in page."""
+    return bool(user.two_factor_enabled or is_required(user)) and has_factor(user)
+
+
 def deadline(user):
     """When a required account that has not enrolled stops being let in. Counted from the date
     the club's requirement first met this account, which is when they last signed in without it;

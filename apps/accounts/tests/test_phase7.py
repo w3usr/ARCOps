@@ -556,3 +556,16 @@ def test_a_reset_filed_while_club_mail_is_off_says_not_sent(settings):
     filed = Outbox.objects.get(user=minor, category="security")
     assert len(mail.outbox) == 0
     assert filed.state == Outbox.State.NOT_SENT and filed.sent_at is None
+
+
+def test_a_guardian_cannot_act_for_a_ward_whose_access_was_removed():
+    from apps.accounts.services import suspend
+
+    officer, guardian, minor = _family()
+    c = _as(guardian)
+    assert c.post(f"/me/wards/{minor.pk}/act/").status_code == 302
+    assert c.get("/").context["user"] == minor
+    suspend(officer, minor, "conduct")
+    assert c.get("/").context["user"] == guardian, "a session already acting stops"
+    assert c.post(f"/me/wards/{minor.pk}/act/").status_code == 403, "and none starts"
+    assert c.get("/").context["user"] == guardian

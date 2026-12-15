@@ -1484,3 +1484,19 @@ def test_rotating_the_password_queues_each_holders_message_rather_than_sending_i
     told = Outbox.objects.filter(user__in=holders, subject__contains="password has changed")
     assert told.count() == 3
     assert set(told.values_list("state", flat=True)) == {Outbox.State.QUEUED}
+
+
+def test_an_approver_adding_an_address_to_their_own_account_is_sent_to_confirm_access():
+    call_command("club_import")
+    _, _, t_st, _ = _setup()
+    advisor = _user("adv7@example.org", "advisor", category="faculty")
+    signed = SignedAgreement.objects.create(
+        user=advisor, template=t_st, credential=t_st.credential, signer_name="Ad Visor"
+    )
+    c = Client()
+    c.force_login(advisor)
+    r = c.post(
+        f"/credentials/approvals/{signed.pk}/decide/",
+        {"action": "address_add", "address": "mine@example.edu"},
+    )
+    assert r.status_code == 302 and "/accounts/reauthenticate/" in r["Location"]

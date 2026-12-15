@@ -48,15 +48,20 @@ def profile_edit(request):
 
 
 @login_required
-@require_http_methods(["POST"])
+@require_http_methods(["GET", "POST"])
 def two_factor(request):
     """Turn two-step verification on or off, which is a deliberate act rather than a side effect
     of enrolling a key (§2.6). Turning it on needs something that can
-    answer the second step; turning it off is refused where the club requires it."""
-    from . import mfa
+    answer the second step; turning it off is refused where the club requires it, and elsewhere
+    asks for Confirm Access first, which comes back here by GET to finish."""
+    from urllib.parse import urlencode
+
+    from . import mfa, reauth
 
     user = request.user
-    wanted = request.POST.get("state") == "on"
+    if request.method == "GET" and not reauth.is_confirmed(request, reauth.TWO_FACTOR_OFF):
+        return redirect("profile")
+    wanted = request.method == "POST" and request.POST.get("state") == "on"
     if wanted:
         if not mfa.has_factor(user):
             messages.error(
@@ -66,7 +71,10 @@ def two_factor(request):
             )
             return redirect("mfa_index")
         user.two_factor_enabled = True
-        user.two_factor_enabled_at = timezone.now()
+        # Where the club requires it, this date is the grace period's start (mfa.deadline), so
+        # switching on again never restarts it: add a key, switch on, delete it, repeat.
+        if not (mfa.is_required(user) and user.two_factor_enabled_at):
+            user.two_factor_enabled_at = timezone.now()
         user.save(update_fields=["two_factor_enabled", "two_factor_enabled_at"])
         record(user, "two_factor.enabled", user)
         messages.success(request, "Two-step verification is on. Sign-in will ask for it.")
@@ -74,7 +82,12 @@ def two_factor(request):
         messages.error(
             request, "Your access level requires two-step verification, so it cannot be turned off."
         )
+    elif not reauth.is_confirmed(request, reauth.TWO_FACTOR_OFF):
+        reauth.ask(request, reauth.TWO_FACTOR_OFF)
+        back = urlencode({"next": reverse("two_factor")})
+        return redirect(f"{reverse('account_reauthenticate')}?{back}")
     else:
+        reauth.spend(request, reauth.TWO_FACTOR_OFF)
         user.two_factor_enabled = False
         user.two_factor_enabled_at = None  # the grace period must start afresh if it is required
         user.save(update_fields=["two_factor_enabled", "two_factor_enabled_at"])
@@ -493,6 +506,13 @@ def accept_invitation(request, token):
             # thing again here as a flash message put two warnings about one fact on the
             # first page a new member ever sees, and INTERFACE.md already says a standing
             # fact is a banner rather than a message, and to say nothing the page says.
+            from .mfa import asks_second_step
+
+            if asks_second_step(user):
+                # A returning account keeps its enrolled factor; whoever completed the link,
+                # the sign-in page still asks for it.
+                messages.success(request, "Welcome back. Sign in with your new password.")
+                return redirect("account_login")
             login(request, user, backend="django.contrib.auth.backends.ModelBackend")
             messages.success(request, "Welcome. Your account is ready.")
             return redirect("dashboard")

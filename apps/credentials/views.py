@@ -478,8 +478,9 @@ def decide(request, pk):
         # FR-126 from the row FR-27 blocks: an approver who knows the address is theirs confirms
         # it there, rather than finding the member's Edit page to do it. The same handler as that
         # page, so who may add or confirm an address stays decided in one place.
-        views_addresses.handle(request, a.user)
-        return redirect("approvals")
+        handled = views_addresses.handle(request, a.user)
+        # Adding to one's own account first goes by Confirm Access, which `handled` leads to.
+        return handled if handled not in (True, False) else redirect("approvals")
     was_declined = a.state == SignedAgreement.State.DECLINED
     if was_declined and request.POST.get("decision") != "approve":
         messages.error(request, "That agreement is already declined.")
