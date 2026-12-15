@@ -6483,3 +6483,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Analysis (usage of each factory across the tests); edit; draft (A41). tools/check.sh quick passes; the accessibility sweep was not run (no page changed).
 - **Human Review Status**: Pending review
 - **Git Hash**: 1c5812e
+
+## [2026-12-15 09:40 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: At SK's request, a map of how ARCOps uses the Django ORM, then a check of apps/events/views_manage.py for N+1 queries. Every Manage step and dialog reads a fixed number of queries; the slot generator and its preview read one query per position when filling empty hours. Fixed in the shared slot service, with a query-count test.
+- **Sections/Files Affected**: apps/events/services/slots.py (plan_slots reads every position's slot times in one query; empty_hours takes them as an argument); apps/events/tests/test_query_counts.py (the generator page and its preview at 1 and 5 positions)
+- **Nature of Contribution**: Analysis (ORM usage map; query counts of every page views_manage serves at two sizes, from a temporary test since removed); code generation (the fix and the test). The new test fails without the fix (17 against 21 queries); tools/check.sh quick passes; the accessibility sweep was not run (no page changed).
+- **Human Review Status**: Pending review
+- **Git Hash**: [after commit]

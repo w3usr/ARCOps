@@ -72,6 +72,33 @@ def test_a_participation_report_reads_the_same_queries_however_many_people(offic
     assert counts[20] == counts[5], counts
 
 
+def test_the_slot_generator_reads_the_same_queries_however_many_positions(officer):
+    """Once slots exist the generator fills the empty hours, which reads every position's slots:
+    in one query, not one per position, on the page and in the preview beside its fields."""
+    form = {"minutes": "60", "setup_slots": "0", "breakdown_slots": "0"}
+    form |= {"cap_operator": "1", "cap_mentor": "0"}
+    c = Client()
+    c.force_login(officer)
+    counts = {}
+    for n in (1, 5):
+        ev, _ = _event(officer, 3, title=f"Contest {n}")
+        loc = ev.locations.get()
+        for i in range(1, n):
+            generate_slots(ev, [Position.objects.create(location=loc, name=f"P{i}")], minutes=60)
+        counts[n] = []
+        for method, url, data in (
+            (c.get, f"/events/{ev.pk}/slots/generate/", None),
+            (c.post, f"/events/{ev.pk}/slots/preview/", form),
+        ):
+            method(url, data)  # warm caches (content types)
+            with CaptureQueriesContext(connection) as q:
+                r = method(url, data)
+            assert r.status_code == 200
+            counts[n].append(len(q))
+        assert b"nothing would be added" in r.content  # the preview filled, not refused the form
+    assert counts[5] == counts[1], counts
+
+
 def test_an_officers_events_list_reads_the_same_queries_however_many_events(officer):
     counts = {}
     for n in (5, 20):

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections import defaultdict
 from datetime import timedelta
 
 from django.template.defaultfilters import pluralize
@@ -68,8 +69,13 @@ def plan_slots(
     before = timedelta(minutes=setup_minutes or minutes)
     after = timedelta(minutes=breakdown_minutes or minutes)
     spans = windows or on_air(event)
+    taken = defaultdict(list)  # every position's slot times in one query, not one per position
+    if fill:
+        rows = Slot.objects.filter(position__in=positions).values_list("position", "start", "end")
+        for pos_id, a, b in rows:
+            taken[pos_id].append((a, b))
     for pos in positions:
-        for start, end in empty_hours(pos, spans) if fill else spans:
+        for start, end in empty_hours(taken[pos.pk], spans) if fill else spans:
             for a, b in _cut(start, end, step):
                 yield pos, a, b, "operating"
         if fill or not spans:
@@ -121,11 +127,12 @@ def _cut(start, end, step):
 SHORTEST = timedelta(minutes=15)  # the generator form's minimum slot length
 
 
-def empty_hours(position, spans) -> list[tuple]:
-    """The parts of `spans` that no slot of `position` covers. A canceled slot still covers its
-    time: a cancellation is a decision a bulk fill should not undo. Pieces
-    shorter than SHORTEST are left out, so a grid of other lengths does not leave slivers."""
-    taken = sorted(position.slots.values_list("start", "end"))
+def empty_hours(taken, spans) -> list[tuple]:
+    """The parts of `spans` that none of one position's slots, `taken` as (start, end), covers.
+    A canceled slot still covers its time: a cancellation is a decision a bulk fill should not
+    undo. Pieces shorter than SHORTEST are left out, so a grid of other lengths does not leave
+    slivers."""
+    taken = sorted(taken)
     out = []
     for start, end in spans:
         t = start
