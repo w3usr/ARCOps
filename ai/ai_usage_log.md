@@ -6491,3 +6491,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Analysis (ORM usage map; query counts of every page views_manage serves at two sizes, from a temporary test since removed); code generation (the fix and the test). The new test fails without the fix (17 against 21 queries); tools/check.sh quick passes; the accessibility sweep was not run (no page changed).
 - **Human Review Status**: Pending review
 - **Git Hash**: a76305d
+
+## [2026-12-15 14:36 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: At SK's request, reword the event log's Operators line (A61), which ended in two full stops when the uploader's name ends in an initial ("by Test C.."). It now reads "Uploaded by <name> on <date>.", and counts one QSO in the singular.
+- **Sections/Files Affected**: templates/events/log.html (the Operators panel's line); apps/events/tests/test_leaderboard.py (an assertion on the line, for a name ending in an initial)
+- **Nature of Contribution**: Code generation (the template change and the assertion). The assertion fails before the change and passes after; tools/check.sh quick passes; the accessibility sweep was not run (only the line's words changed).
+- **Human Review Status**: Pending review
+- **Git Hash**: [pending]

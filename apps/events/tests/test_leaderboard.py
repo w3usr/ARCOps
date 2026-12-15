@@ -195,6 +195,8 @@ def test_a_captain_uploads_the_log_and_assigns_a_call():
     nobody = ev.log_import.counts.get(callsign="")
     page = c.get(url).content.decode()
     assert "N0ZZZ" in page and "5 QSOs" in page and ann.short_name in page
+    # a name ending in an initial ("cap T.") is not followed by the sentence's full stop
+    assert f"Uploaded by {cap.short_name} on {timezone.localdate():%b} " in page
     c.post(url, {"assign": "1", f"who-{stray.pk}": str(bo.pk), f"who-{nobody.pk}": "ignore"})
     stray.refresh_from_db()
     nobody.refresh_from_db()
