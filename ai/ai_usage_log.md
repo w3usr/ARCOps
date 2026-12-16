@@ -6650,4 +6650,4 @@ carries the actual running model ID.
 - **Sections/Files Affected**: compose.yaml (new); .github/workflows/ci.yml (image job); docs/TECHNICAL_REQUIREMENTS.md (A44)
 - **Nature of Contribution**: Code generation and decision record, at SK's direction. The image job's steps were run locally under Docker (OrbStack): build, migrate and club_import as a one-off container, compose up, /healthz answered 200, the app runs as the non-root user.
 - **Human Review Status**: Pending review
-- **Git Hash**: [pending]
+- **Git Hash**: c27adf4
