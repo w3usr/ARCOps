@@ -498,6 +498,9 @@ fieldset .helptext {
   gap: var(--space-1);
   align-items: center;
 }
+.copyrow.tight input {
+  min-width: 8rem;
+} /* enough of the link to recognize it; the table scrolls before it shrinks to nothing */
 .copyrow.tight .iconbtn {
   flex: none;
   color: var(--muted);

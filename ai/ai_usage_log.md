@@ -6563,3 +6563,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Code generation. The new test fails without the change and passes with it in Chromium and WebKit; tools/check.sh passes apart from three Firefox tests, Firefox not being installed on this machine (CI runs them).
 - **Human Review Status**: Pending review
 - **Git Hash**: 2496265
+
+## [2026-12-16 13:19 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: At SK's request, after SK saw Make a new link and Revoke stacked in the Invitations table: its Actions cell was the only one without the row-actions class, so its buttons wrapped and did not stay pinned. The cell takes the class; the invitation link box, which then shrank to two letters, keeps a minimum width.
+- **Sections/Files Affected**: templates/accounts/invitations.html (the Actions cell's class); static/css/forms.css (.copyrow.tight input, min-width 8rem)
+- **Nature of Contribution**: Code generation. Measured locally in Chromium with three invitations: the buttons sit on one line at 1024, 1280 and 1440 px; the table fits at 1440 and scrolls 67 px at 1280, the actions pinned. tools/check.sh passes apart from three Firefox tests, Firefox not being installed on this machine (CI runs them). No test was added.
+- **Human Review Status**: Pending review
+- **Git Hash**: [pending]
