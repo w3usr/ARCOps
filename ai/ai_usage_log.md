@@ -6507,3 +6507,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Analysis (the scan and its verified report); code generation (the fixes, the migration and its data step, the tests). tools/check.sh quick passes; the accessibility sweep was not run. The fixes were not reviewed by the scan's independent verifier panel. Open: an address typed into a class-link join can still keep its owner from confirming it for up to seven days, and a reset mail slower than the reset page's timing floor still shows.
 - **Human Review Status**: Reviewed and verified
 - **Git Hash**: 511a0f6
+
+## [2026-12-15 23:02 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: At SK's request, a security scan (Claude Security plugin, medium effort) of the acting-for, guardian, impersonation, capability and permission-level code reported 5 findings (2 medium, 3 low). The plugin then drafted a fix for each, reviewed by a panel of agents; one passed and is applied here: a deactivated account ranked as holding no capabilities, so an officer outranked a deactivated advisor. The other four findings remain open.
+- **Sections/Files Affected**: apps/ops/groups.py (capabilities_held reads an inactive, non-superuser account's rank from its groups and its own permissions); apps/accounts/tests/test_appointments.py (test_a_deactivated_account_keeps_its_rank)
+- **Nature of Contribution**: Analysis (the scan and its verified report); code generation (the fix and its test). tools/check.sh passes, apart from three Firefox accessibility tests that could not start because Playwright's Firefox is not installed; the same tests pass in Chromium.
+- **Human Review Status**: Pending review
+- **Git Hash**: [filled in after committing]

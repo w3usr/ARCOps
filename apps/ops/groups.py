@@ -30,6 +30,14 @@ def capabilities_held(user) -> set[str]:
     acting = getattr(user, "acting_capabilities", None)
     if acting is not None:
         return set(acting)
+    if not user.is_active and not user.is_superuser:
+        # Django answers no permissions for a deactivated account, but it keeps its groups and
+        # so its rank: read them directly, or an officer would outrank a deactivated advisor.
+        return set(
+            Permission.objects.filter(
+                Q(group__user=user) | Q(user=user), content_type__app_label=APP_LABEL
+            ).values_list("codename", flat=True)
+        )
     from apps.accounts.acting import full_capabilities
 
     return full_capabilities(user)
