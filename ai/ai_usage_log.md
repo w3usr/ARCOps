@@ -6562,4 +6562,4 @@ carries the actual running model ID.
 - **Sections/Files Affected**: static/css/components.css (the pinned cell takes --under, the canvas by default; .card, .section and .panel set it to the panel's white); static/css/pages.css (.eventcard sets it too); docs/INTERFACE.md (the surfaces table: what --under is for); tools/a11y/test_kit.py (the pinned cell matches the ground under its table on the components page and Messages, light and dark)
 - **Nature of Contribution**: Code generation. The new test fails without the change and passes with it in Chromium and WebKit; tools/check.sh passes apart from three Firefox tests, Firefox not being installed on this machine (CI runs them).
 - **Human Review Status**: Pending review
-- **Git Hash**: [pending]
+- **Git Hash**: 2496265
