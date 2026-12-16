@@ -1,8 +1,12 @@
-"""Test settings: in-memory SQLite, fast hashing, no email."""
+"""Test settings: in-memory SQLite (or PostgreSQL when PGDATABASE is set), fast hashing, no
+email."""
+
+import os
 
 from .dev import *  # noqa: F403
 
-DATABASES = {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:"}}
+if not os.environ.get("PGDATABASE"):
+    DATABASES = {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:"}}
 PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
 EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
 # One cache per test process, cleared by conftest before every test, database or not; the shared

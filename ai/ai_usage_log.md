@@ -6460,6 +6460,30 @@ carries the actual running model ID.
 - **Human Review Status**: Pending review
 - **Git Hash**: 87b17af
 
+## [2026-12-11 13:28 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: The first groundwork for a shared, many-club installation (#25), at SK's request: ARCOps runs on PostgreSQL when PGDATABASE is set, SQLite otherwise (production unchanged), and CI runs the application tests on PostgreSQL 17 as well, to show what rests on SQLite alone.
+- **Sections/Files Affected**: config/settings/base.py and test.py (PostgreSQL when PGDATABASE is set; connection details from libpq's own PG* variables); requirements.in and requirements.txt (psycopg[binary] 3.3.10, the two pins added by hand, no other package moved); .github/workflows/ci.yml (new postgres job); apps/ops/tests/test_audit_log.py and test_backup.py (five tests marked xfail(strict) on PostgreSQL: the append-only triggers and the nightly backup are SQLite's)
+- **Nature of Contribution**: Code generation and analysis. On PostgreSQL 17 (local container): 933 passed, 8 expected failures; on SQLite all 941 pass. tools/check.sh passes except three Firefox accessibility tests, which need Firefox (run in CI). pip-audit finds nothing. The new CI job has not run on GitHub yet.
+- **Human Review Status**: Pending review
+- **Git Hash**: 5031b22
+
+## [2026-12-11 13:36 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: The audit log's append-only rule (TR-21) on PostgreSQL (#25, at SK's request): migration 0010 makes SQLite's triggers only, so on PostgreSQL the log took updates and deletes.
+- **Sections/Files Affected**: apps/ops/migrations/0016_auditlog_append_only_on_postgresql.py (new: one row trigger refusing any delete and any update except clearing actor_id, comparing the row whole; does nothing on SQLite); apps/ops/tests/test_audit_log.py (the xfail marks of 5031b22 removed, back to its earlier text)
+- **Nature of Contribution**: Code generation. The six existing tests were seen failing on PostgreSQL before the trigger and passing after (strict xfail turned XPASS). On PostgreSQL 17: 939 passed, 2 expected failures (the nightly backup); SQLite all 941 pass; the migration reversed and re-applied on PostgreSQL. TRUNCATE is not blocked (not row-level). tools/check.sh passes except three Firefox accessibility tests, which need Firefox (run in CI).
+- **Human Review Status**: Pending review
+- **Git Hash**: a9fcbb3
+
+## [2026-12-11 13:46 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: Concurrency on PostgreSQL (#25, at SK's request): proving with two real connections that the last seat cannot be taken twice, that a freed seat goes to the waitlist offer or to a direct sign-up but not both (FR-57), and that the shared cache's add lets exactly one caller take allauth's sign-in lock (FR-99).
+- **Sections/Files Affected**: apps/ops/tests/test_concurrency.py (new, 3 tests; threads on their own connections, a barrier at the seat count; skipped on SQLite)
+- **Nature of Contribution**: Code generation (tests only; no application code changed). Each test was seen failing against a deliberately broken version (the slot's row lock taken out; a non-atomic get-then-set in place of add) and passing against the real code; five repeat runs passed. Found while writing them: a transactional test empties the migrations' groups, so serialized_rollback is on. Not covered: a sign-in lock left expired by a crashed request can be taken by two callers at once on PostgreSQL (Django's add updates an expired row without a lock). On PostgreSQL 17: 942 passed, 2 expected failures (the nightly backup); SQLite 941 passed, 3 skipped. tools/check.sh passes except three Firefox accessibility tests, which need Firefox (run in CI).
+- **Human Review Status**: Pending review
+- **Git Hash**: a677f5d
+
 ## [2026-12-11 14:24 EST]
 - **Tool**: Claude (Anthropic), claude-opus-5-5
 - **Session Purpose**: The Settings page's "remove" tick box sat misaligned with its word, which a later code review (/code-review, at SK's request) traced to tick boxes being hand-written on each page. At SK's request: a tick-box component, every page moved onto it, and the review's Settings findings fixed.
@@ -6603,3 +6627,27 @@ carries the actual running model ID.
 - **Nature of Contribution**: Configuration. A full-history scan finds nothing beyond the three ignored findings; the hook refused a planted fake token, which was never committed. The CI job has not run yet.
 - **Human Review Status**: Pending review
 - **Git Hash**: 567c0be
+
+## [2026-12-16 16:24 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: Bring the PostgreSQL branch (#40) up to date with main, at SK's request: main merged in, its conflicts resolved, and the branch's migration renumbered after main's.
+- **Sections/Files Affected**: .github/workflows/ci.yml (main's secrets job and the branch's postgres job both kept); ai/ai_usage_log.md (both sides' entries kept, in date order); apps/ops/migrations/0016_auditlog_append_only_on_postgresql.py renamed 0017_auditlog_append_only_on_postgresql.py, now after main's 0016_deleting_accounts_is_sysadmin_only (main's 0016 is already applied where deployed, so the branch's took the next number). The older log entry naming the migration's first name is left as it was written.
+- **Nature of Contribution**: Merge and conflict resolution. makemigrations --check finds no changes and the ops app has one leaf. tools/check.sh quick passes on SQLite. Nothing was run on PostgreSQL, which is not installed here; the postgres CI job runs the suite on it after a push.
+- **Human Review Status**: Pending review
+- **Git Hash**: c3ad4d1
+
+## [2026-12-16 16:28 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: Review of the PostgreSQL branch (#40) against today's main, at SK's request: the PGDATABASE settings switch, the audit-log trigger migration (TR-21), the concurrency tests, and whether main's changes since 11 December behave differently on PostgreSQL. The one fix: the audit log's model still said its triggers were SQLite's alone.
+- **Sections/Files Affected**: apps/ops/models.py (AuditLog's docstring names both trigger migrations, 0010 on SQLite and 0017 on PostgreSQL)
+- **Nature of Contribution**: Review and edit. Read on SQLite only: the trigger allows exactly what migration 0010 allows (clearing actor_id) and is reversed by its own drop; the concurrency tests' fixtures and calls were run one after another on SQLite against today's waitlist code and still hold; main's new code adds no raw SQL, PRAGMA or vendor-specific lookup, and no ops migration depends on the migrations other tests roll back. Nothing was run on PostgreSQL, which is not installed here; TR-21's own text still names SQLite triggers alone, left for an addendum.
+- **Human Review Status**: Pending review
+- **Git Hash**: d95e197
+
+## [2026-12-16 16:54 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: The PostgreSQL test job failed after main was merged in: the two migration tests leave the database at an old migration, so the transactional tests after them met old tables, and the concurrency tests' reload of a saved database collided with the content types the emptying recreates. Each migration test now migrates back to the latest afterwards; the concurrency tests make the one group they need instead of reloading.
+- **Sections/Files Affected**: apps/events/tests/test_migration_one_span.py, apps/accounts/tests/test_migration_joined_with.py, apps/ops/tests/test_concurrency.py
+- **Nature of Contribution**: Code generation (test fixes), reproduced and verified on a local PostgreSQL 17 container: 956 passed, 2 xfailed, in three parallel and one serial run, random order
+- **Human Review Status**: Pending review
+- **Git Hash**: 8c571b8

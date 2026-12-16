@@ -160,6 +160,12 @@ DATABASES = {
         },
     }
 }
+# PostgreSQL instead when PGDATABASE is set; libpq reads the host, port, user and password from
+# its own PGHOST, PGPORT, PGUSER and PGPASSWORD (or ~/.pgpass), so none of them is a setting here.
+if os.environ.get("PGDATABASE"):
+    DATABASES = {
+        "default": {"ENGINE": "django.db.backends.postgresql", "NAME": os.environ["PGDATABASE"]}
+    }
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 
