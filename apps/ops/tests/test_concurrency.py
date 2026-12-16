@@ -10,6 +10,7 @@ import threading
 from datetime import timedelta
 
 import pytest
+from django.contrib.auth.models import Group
 from django.core.cache import cache
 from django.core.management import call_command
 from django.db import connection
@@ -22,9 +23,10 @@ from apps.events.services import waitlist
 from config.settings import base
 
 pytestmark = [
-    # Each thread must see what the others committed; serialized_rollback brings back the groups
-    # the migrations made, which the emptying after a transactional test removes.
-    pytest.mark.django_db(transaction=True, serialized_rollback=True),
+    # Each thread must see what the others committed. No serialized_rollback: reloading the saved
+    # database collides with the content types the emptying after any other transactional test
+    # (the migration tests) puts back, so these tests make the one group they need themselves.
+    pytest.mark.django_db(transaction=True),
     pytest.mark.skipif(connection.vendor == "sqlite", reason="one writer at a time on SQLite"),
 ]
 
@@ -84,6 +86,7 @@ def slot():
 
 
 def _member(email):
+    Group.objects.get_or_create(name="member")  # the emptying took the migrations' groups away
     return User.objects.create_user(email, "pw-Testing-123", groups=["member"], first_name="M")
 
 

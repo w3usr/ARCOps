@@ -15,6 +15,14 @@ BEFORE, AFTER = (
 T, H = datetime(2027, 3, 13, 16, 0, tzinfo=UTC), timedelta(hours=1)
 
 
+@pytest.fixture(autouse=True)
+def _back_to_the_latest():
+    """Each test migrates backwards; the tests after it need today's tables."""
+    yield
+    ex = MigrationExecutor(connection)
+    ex.migrate(ex.loader.graph.leaf_nodes())
+
+
 def test_periods_become_one_span_and_the_breaks_stay_off_the_air():
     ex = MigrationExecutor(connection)
     ex.migrate(BEFORE)

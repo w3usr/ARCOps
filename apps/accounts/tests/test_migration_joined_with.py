@@ -12,6 +12,14 @@ pytestmark = pytest.mark.django_db(transaction=True)
 BEFORE, AFTER = [("accounts", "0029_user_on_leaderboard")], [("accounts", "0030_user_joined_with")]
 
 
+@pytest.fixture(autouse=True)
+def _back_to_the_latest():
+    """Each test migrates backwards; the tests after it need today's tables."""
+    yield
+    ex = MigrationExecutor(connection)
+    ex.migrate(ex.loader.graph.leaf_nodes())
+
+
 def test_addresses_added_inside_a_window_stop_signing_in():
     ex = MigrationExecutor(connection)
     ex.migrate(BEFORE)

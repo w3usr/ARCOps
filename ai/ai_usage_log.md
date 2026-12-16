@@ -6643,3 +6643,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Review and edit. Read on SQLite only: the trigger allows exactly what migration 0010 allows (clearing actor_id) and is reversed by its own drop; the concurrency tests' fixtures and calls were run one after another on SQLite against today's waitlist code and still hold; main's new code adds no raw SQL, PRAGMA or vendor-specific lookup, and no ops migration depends on the migrations other tests roll back. Nothing was run on PostgreSQL, which is not installed here; TR-21's own text still names SQLite triggers alone, left for an addendum.
 - **Human Review Status**: Pending review
 - **Git Hash**: d95e197
+
+## [2026-12-16 16:54 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: The PostgreSQL test job failed after main was merged in: the two migration tests leave the database at an old migration, so the transactional tests after them met old tables, and the concurrency tests' reload of a saved database collided with the content types the emptying recreates. Each migration test now migrates back to the latest afterwards; the concurrency tests make the one group they need instead of reloading.
+- **Sections/Files Affected**: apps/events/tests/test_migration_one_span.py, apps/accounts/tests/test_migration_joined_with.py, apps/ops/tests/test_concurrency.py
+- **Nature of Contribution**: Code generation (test fixes), reproduced and verified on a local PostgreSQL 17 container: 956 passed, 2 xfailed, in three parallel and one serial run, random order
+- **Human Review Status**: Pending review
+- **Git Hash**: [pending]
