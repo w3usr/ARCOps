@@ -1548,7 +1548,26 @@ confirmation completed it. A security scan on 2026-12-15 reported it.
 
 **Decided** by SK on 2026-12-15. *Record:* this addendum.
 
+### A44. Section 9, A4: ARCOps ships as a container image
+
+**Original (A4).** Docker Compose was deferred, and section 9's "no Docker" stood: the servers were
+built with scripts that install the application straight onto the machine.
+
+**Decision.** A4 is reversed.
+- **ARCOps ships as a container image**, whatever hosting is chosen: the image is what a
+  deployment runs. The `Dockerfile` builds it, and CI builds it, migrates a fresh database in it
+  and checks that `/healthz` answers, on every change.
+- **Local development is unchanged.** Section 9's six commands still need no Docker.
+- **Not decided here**: the hosting platform, and what runs the image there (Compose, a deploy
+  tool, or the platform's own). An installation runs on its scripts until it moves to the image.
+- **Behind a proxy**, the installation names the header that carries the visitor's address
+  (`CLIENT_IP_HEADER`); the image reads none unless told, so the sign-in limit and a signature's
+  record (FR-22) see the real visitor. A container runtime is not an orchestrator, so the hardware
+  constraint in section 1 is unaffected.
+
+**Decided** by SK on 2026-12-16, reversing A4 (NAF, 2026-10-16). *Record:* this addendum.
+
 <sub>Addendum drafted by Claude (Anthropic), `claude-opus-5-5`, at SK's direction on 2026-10-19
-(A1 to A4), 2026-10-20 (A5), 2026-10-26 (A6), 2026-10-28 (A7), 2026-10-30 (A8), 2026-11-03 (A9), 2026-11-06 (A10), 2026-11-12 (A11), 2026-11-16 (A12, A13), 2026-11-19 (A14, A15), 2026-11-23 (A16 to A19), 2026-11-24 (A20), 2026-11-25 (A21 to A27), 2026-11-27 (A28 and its amendment, A29), 2026-11-30 (A30 to A33), 2026-12-03 (A34, A35), 2026-12-04 (their merge and adoption) 2026-12-08 (A36), 2026-12-09 (A37) 2026-12-10 (A38, A39), 2026-12-11 (A40), 2026-12-14 (A41) and 2026-12-15 (A42, A43), from the dated decision records named in each entry; the
+(A1 to A4), 2026-10-20 (A5), 2026-10-26 (A6), 2026-10-28 (A7), 2026-10-30 (A8), 2026-11-03 (A9), 2026-11-06 (A10), 2026-11-12 (A11), 2026-11-16 (A12, A13), 2026-11-19 (A14, A15), 2026-11-23 (A16 to A19), 2026-11-24 (A20), 2026-11-25 (A21 to A27), 2026-11-27 (A28 and its amendment, A29), 2026-11-30 (A30 to A33), 2026-12-03 (A34, A35), 2026-12-04 (their merge and adoption) 2026-12-08 (A36), 2026-12-09 (A37) 2026-12-10 (A38, A39), 2026-12-11 (A40), 2026-12-14 (A41), 2026-12-15 (A42, A43) and 2026-12-16 (A44), from the dated decision records named in each entry; the
 technical requirements above are unchanged.<br>Co-Authored-By: Claude Opus 5.5
 &lt;noreply@anthropic.com&gt;</sub>

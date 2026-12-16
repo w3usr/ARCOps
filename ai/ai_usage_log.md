@@ -6635,3 +6635,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Review and code generation. The new assertions were seen failing before the fix. tools/check.sh quick passes. The image was not built and hadolint was not run: no container daemon or hadolint was available; the CI image job builds and starts the image after a push.
 - **Human Review Status**: Pending review
 - **Git Hash**: 13624f6
+
+## [2026-12-16 17:06 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: Record SK's decision reversing technical addendum A4 ("no Docker; Compose deferred"): ARCOps ships as a container image whatever the hosting, local development stays Docker-free, and the platform and what runs the image stay open.
+- **Sections/Files Affected**: docs/TECHNICAL_REQUIREMENTS.md (new addendum A44; the addenda footer's dates)
+- **Nature of Contribution**: Draft of a decision record, at SK's direction
+- **Human Review Status**: Pending review
+- **Git Hash**: [pending]
