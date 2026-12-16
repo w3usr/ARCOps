@@ -6626,7 +6626,7 @@ carries the actual running model ID.
 - **Sections/Files Affected**: apps/accounts/tests/test_flows.py (both sides' tests kept: the branch's client-address test and main's reset-floor, sign-in-lock, lockout-notice and escaping tests); ai/ai_usage_log.md (every entry from both sides kept, in date order). Merged without conflict: apps/accounts/adapter.py (main's confirmed-only owner lookup, queued lockout notice and per-account lock key beside the branch's client_ip), config/settings/base.py (main's cache MAX_ENTRIES beside the branch's CLIENT_IP_HEADER and mail settings), .github/workflows/ci.yml (main's secrets job beside the branch's image job).
 - **Nature of Contribution**: Merge and conflict resolution. tools/check.sh quick passes on the merged tree. The image was not built: no container daemon was available; the CI image job builds and starts it after a push.
 - **Human Review Status**: Pending review
-- **Git Hash**: 
+- **Git Hash**: 8b35b7c
 
 ## [2026-12-16 16:28 EST]
 - **Tool**: Claude (Anthropic), claude-opus-5-5
@@ -6634,4 +6634,4 @@ carries the actual running model ID.
 - **Sections/Files Affected**: apps/accounts/adapter.py (client_ip keeps the header's value only when it is an IP address, else the connection's, else nothing); apps/accounts/tests/test_flows.py (the client-address test: a value that is not an address); .dockerignore (CLAUDE-SECURITY-* folders, any *.sqlite3 file, .claude/settings.local.json, CLAUDE.local.md); .gitignore (.venv as a file or a link, not only a directory)
 - **Nature of Contribution**: Review and code generation. The new assertions were seen failing before the fix. tools/check.sh quick passes. The image was not built and hadolint was not run: no container daemon or hadolint was available; the CI image job builds and starts the image after a push.
 - **Human Review Status**: Pending review
-- **Git Hash**: 
+- **Git Hash**: 13624f6
