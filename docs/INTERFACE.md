@@ -509,6 +509,9 @@ be the one a design system ships as its default still looks like itself.
 | `--panel` | A panel, a card, a dialog, a menu, a field: white in the light theme. |
 | `--panel-head` | A panel's header and footer band, the sidebar, a table's header row. |
 
+A part drawn over others, such as a data table's actions pinned to its right edge, takes `--under`:
+the surface the table stands on, `--canvas` unless a panel, section or card sets it to `--panel`.
+
 - **A state is a word with a colored edge or a colored word**, not a club-tinted fill: an info
   message and a banner take a neutral tint, with the club's color on the icon and the word (SK,
   2026-11-11); an **Open** tag and an open slot take it on the word. Where you are takes it as the navigation draws it: the

@@ -96,6 +96,7 @@ th .when1 {
   border-radius: var(--r-card);
   padding: var(--space-3) var(--space-4);
   background: var(--panel);
+  --under: var(--panel);
 }
 .eventcard-head {
   display: flex;
