@@ -99,7 +99,7 @@ def test_turning_it_off_leaves_the_keys_alone():
     member.refresh_from_db()
     assert member.two_factor_enabled
     client.post("/me/two-step/", {"state": "off"})
-    client.post("/accounts/reauthenticate/", {"password": PASSWORD})
+    client.post("/accounts/reauthenticate/", {"password": PASSWORD, "next": "/me/two-step/"})
     client.get("/me/two-step/")
     member.refresh_from_db()
     assert not member.two_factor_enabled
@@ -250,7 +250,7 @@ def test_turning_it_off_and_later_being_required_still_gets_the_grace_period():
         two_factor_enabled_at=timezone.now() - dt.timedelta(days=60)
     )
     client.post("/me/two-step/", {"state": "off"})
-    client.post("/accounts/reauthenticate/", {"password": PASSWORD})
+    client.post("/accounts/reauthenticate/", {"password": PASSWORD, "next": "/me/two-step/"})
     client.get("/me/two-step/")
     Authenticator.objects.filter(user=member).delete()
 

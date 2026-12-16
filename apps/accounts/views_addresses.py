@@ -9,11 +9,8 @@ that reads a form and says what happened.
 
 from __future__ import annotations
 
-from urllib.parse import urlencode
-
 from django.contrib import messages
 from django.shortcuts import redirect
-from django.urls import reverse
 
 from apps.ops.groups import outranks
 
@@ -79,11 +76,9 @@ def handle(request, subject: User):
     # acting for a ward is answered for by their own sign-in, and has no ward's password to give.
     guarded = action in ("address_add", "address_remove") and is_self
     if guarded and getattr(request, "acting_guardian", None) is None:
-        if not reauth.is_confirmed(request, reauth.OWN_ADDRESSES):
-            reauth.ask(request, reauth.OWN_ADDRESSES)
+        if not reauth.is_confirmed(request, reauth.OWN_ADDRESSES, request.path):
             messages.info(request, "Confirm it is you, then make the change again.")
-            back = urlencode({"next": request.path})
-            return redirect(f"{reverse('account_reauthenticate')}?{back}")
+            return redirect(reauth.ask(request, reauth.OWN_ADDRESSES, request.path))
         reauth.spend(request, reauth.OWN_ADDRESSES)
 
     if action == "address_add":

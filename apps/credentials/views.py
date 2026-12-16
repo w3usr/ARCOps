@@ -13,7 +13,6 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.html import format_html
-from django.utils.http import urlencode
 from django.views.decorators.http import require_POST
 
 from apps.accounts import views_addresses
@@ -595,10 +594,8 @@ def computer_password(request):
     today = timezone.now().date()
     if request.user.under_18 or not holds(request.user, "it_access", today):
         return render(request, "credentials/password_denied.html", status=403)
-    if not is_confirmed(request, COMPUTER_PASSWORD):
-        ask(request, COMPUTER_PASSWORD)
-        back = request.get_full_path()
-        return redirect(f"{reverse('account_reauthenticate')}?{urlencode({'next': back})}")
+    if not is_confirmed(request, COMPUTER_PASSWORD, request.get_full_path()):
+        return redirect(ask(request, COMPUTER_PASSWORD, request.get_full_path()))
     try:
         secret = reveal_shared_secret(request.user)
     except RuntimeError:

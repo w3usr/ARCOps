@@ -54,12 +54,12 @@ def two_factor(request):
     of enrolling a key (§2.6). Turning it on needs something that can
     answer the second step; turning it off is refused where the club requires it, and elsewhere
     asks for Confirm Access first, which comes back here by GET to finish."""
-    from urllib.parse import urlencode
 
     from . import mfa, reauth
 
     user = request.user
-    if request.method == "GET" and not reauth.is_confirmed(request, reauth.TWO_FACTOR_OFF):
+    back = reverse("two_factor")
+    if request.method == "GET" and not reauth.is_confirmed(request, reauth.TWO_FACTOR_OFF, back):
         return redirect("profile")
     wanted = request.method == "POST" and request.POST.get("state") == "on"
     if wanted:
@@ -82,10 +82,8 @@ def two_factor(request):
         messages.error(
             request, "Your access level requires two-step verification, so it cannot be turned off."
         )
-    elif not reauth.is_confirmed(request, reauth.TWO_FACTOR_OFF):
-        reauth.ask(request, reauth.TWO_FACTOR_OFF)
-        back = urlencode({"next": reverse("two_factor")})
-        return redirect(f"{reverse('account_reauthenticate')}?{back}")
+    elif not reauth.is_confirmed(request, reauth.TWO_FACTOR_OFF, back):
+        return redirect(reauth.ask(request, reauth.TWO_FACTOR_OFF, back))
     else:
         reauth.spend(request, reauth.TWO_FACTOR_OFF)
         user.two_factor_enabled = False

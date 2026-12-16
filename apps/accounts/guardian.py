@@ -44,8 +44,11 @@ def guardians_of(minor, active_only: bool = True):
 
 def _may_act_for(minor: User) -> bool:
     """Suspension, closure and archive take a ward's access away; acting for them must not give
-    it back (FR-91), so a guardian acts only for an account that could sign in by itself."""
-    return minor.is_active and minor.has_access
+    it back (FR-91), so a guardian acts only for an account that could sign in by itself. Nor
+    for a ward above Member, a level from before A37: acting would hand the guardian that level."""
+    from apps.ops.groups import within_minor_levels
+
+    return minor.is_active and minor.has_access and within_minor_levels(minor)
 
 
 class ActingForMiddleware:

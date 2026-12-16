@@ -188,7 +188,7 @@ def test_losing_access_leaves_every_waitlist_and_each_place_freed_is_offered(off
     SignUp.objects.create(slot=slot, user=holder, role="operator")  # the one Operator seat
     for u in (gone, lost, nxt):
         waitlist.join(u, slot, "operator")
-    delete_account(officer, gone, "testing")
+    delete_account(_user("root@example.org", is_superuser=True), gone, "testing")
     assert Waitlist.objects.get(user=gone).state == Waitlist.State.WITHDRAWN
     lost.groups.clear()  # no access, though still pending: passed over
     suspend(officer, holder, "testing")

@@ -165,7 +165,15 @@ class AccountAdapter(DefaultAccountAdapter):
                 alts[i] = type(alt)(html, mimetype) if hasattr(alt, "content") else (html, mimetype)
         # The club's own path, which this mail does not take: a minor is never written to
         # without the guardians (FR-70), and a reply goes to the club (FR-69).
-        msg.to = sorted({*msg.to, *_guardian_addresses(context.get("user"))})
+        # Not a reset link for a ward above Member, though: it would hand the guardian that level,
+        # which acting for the ward does not (guardian._may_act_for). The minor still gets it.
+        ward = context.get("user")
+        guardians = _guardian_addresses(ward)
+        if guardians and context.get("password_reset_url"):
+            from apps.ops.groups import within_minor_levels
+
+            guardians = guardians if within_minor_levels(ward) else []
+        msg.to = sorted({*msg.to, *guardians})
         if setting("club.contact_email", ""):
             msg.reply_to = [setting("club.contact_email", "")]
         return msg

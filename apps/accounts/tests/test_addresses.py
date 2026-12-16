@@ -56,7 +56,7 @@ def _confirm_it_is_them(c, user):
     """Adding or taking off one's own address asks for Confirm Access first."""
     r = c.post(f"/members/{user.pk}/edit/", {"action": "address_add", "address": ""})
     assert "/accounts/reauthenticate/" in r["Location"]
-    c.post("/accounts/reauthenticate/", {"password": PASSWORD})
+    c.post("/accounts/reauthenticate/", {"password": PASSWORD, "next": f"/members/{user.pk}/edit/"})
 
 
 def test_a_session_alone_cannot_add_or_remove_its_own_addresses():

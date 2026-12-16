@@ -702,11 +702,18 @@ def member_edit(request, pk):
         elif (
             action == "link_guardian" and actor.may("edit_member_privileges") and member.under_18
         ):  # §2.4
-            g = User.objects.by_address(request.POST.get("guardian_email", "")).first()
+            # Only an account that has confirmed the address, and only one: anyone can put an
+            # address on their own account unconfirmed.
+            held = list(
+                User.objects.by_address(
+                    request.POST.get("guardian_email", ""), confirmed_only=True
+                )[:2]
+            )
+            g = held[0] if len(held) == 1 else None
             if g is None or g.under_18 or g == member:
                 messages.error(
                     request,
-                    "No adult account holds that address. Guardians without an account join through the minor's invitation.",
+                    "No adult account has confirmed that address. Guardians without an account join through the minor's invitation.",
                 )
             else:
                 link_guardian(actor, member, g, request.POST.get("relationship", "").strip()[:40])

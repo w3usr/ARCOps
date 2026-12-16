@@ -80,10 +80,14 @@ class UserManager(BaseUserManager["User"]):
     def by_address(self, address: str, confirmed_only: bool = False):
         """Accounts holding this address. Sign-in and reset ask for confirmed ones only; a
         lookup by contact details (an officer searching) does not care."""
-        qs = self.filter(addresses__address__iexact=(address or "").strip())
+        address = (address or "").strip()
         if confirmed_only:
-            qs = qs.filter(addresses__confirmed=True)
-        return qs.distinct()
+            # One filter() call, so both conditions are on the same address row: chained calls
+            # would match an account holding this address unconfirmed and another one confirmed.
+            return self.filter(
+                addresses__address__iexact=address, addresses__confirmed=True
+            ).distinct()
+        return self.filter(addresses__address__iexact=address).distinct()
 
     def create_superuser(self, email: str, password: str | None = None, **extra):
         """A sysadmin: every capability, without being in any group (apps.ops.capabilities)."""
