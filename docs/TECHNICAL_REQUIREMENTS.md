@@ -1558,8 +1558,12 @@ built with scripts that install the application straight onto the machine.
   deployment runs. The `Dockerfile` builds it, and CI builds it, migrates a fresh database in it
   and checks that `/healthz` answers, on every change.
 - **Local development is unchanged.** Section 9's six commands still need no Docker.
-- **Not decided here**: the hosting platform, and what runs the image there (Compose, a deploy
-  tool, or the platform's own). An installation runs on its scripts until it moves to the image.
+- **Docker Compose runs the image on a single machine**, as on the interim larger server:
+  `compose.yaml` starts the web server behind the machine's own proxy, and a release and each
+  scheduled job run as one-off containers from the same image. A deploy restarts the web server,
+  a few seconds without it, accepted for now.
+- **Not decided here**: the hosting platform. An installation runs on its scripts until it moves
+  to the image.
 - **Behind a proxy**, the installation names the header that carries the visitor's address
   (`CLIENT_IP_HEADER`); the image reads none unless told, so the sign-in limit and a signature's
   record (FR-22) see the real visitor. A container runtime is not an orchestrator, so the hardware

@@ -1,0 +1,22 @@
+# ARCOps on one machine, from its image (technical addendum A44). Beside this file, .env holds
+# what the Dockerfile's header lists (SECRET_KEY, FIELD_ENCRYPTION_KEY, ALLOWED_HOSTS, the mail
+# relay and the rest) and ARCOPS_IMAGE, the image and tag to run. Behind a proxy that sets the
+# visitor's address, as nginx sets X-Real-IP, .env also names it: CLIENT_IP_HEADER=X-Real-IP.
+#
+#   docker compose run --rm web python manage.py migrate   # a release, before the new web server
+#   docker compose up -d                                   # start, or move to a new ARCOPS_IMAGE
+#   docker compose run --rm web python manage.py <job>     # a scheduled job, from a timer
+#
+# The web server answers on this machine's own address only; a proxy on it serves the world.
+services:
+  web:
+    image: ${ARCOPS_IMAGE:-arcops}
+    env_file: .env
+    volumes:
+      - var:/app/var # the database and uploads: they outlive the container
+    ports:
+      - "127.0.0.1:${PORT:-8000}:8000"
+    restart: unless-stopped
+
+volumes:
+  var:
