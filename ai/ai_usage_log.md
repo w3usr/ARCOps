@@ -6570,4 +6570,4 @@ carries the actual running model ID.
 - **Sections/Files Affected**: templates/accounts/invitations.html (the Actions cell's class); static/css/forms.css (.copyrow.tight input, min-width 8rem)
 - **Nature of Contribution**: Code generation. Measured locally in Chromium with three invitations: the buttons sit on one line at 1024, 1280 and 1440 px; the table fits at 1440 and scrolls 67 px at 1280, the actions pinned. tools/check.sh passes apart from three Firefox tests, Firefox not being installed on this machine (CI runs them). No test was added.
 - **Human Review Status**: Pending review
-- **Git Hash**: [pending]
+- **Git Hash**: bb9089e
