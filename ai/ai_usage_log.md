@@ -6578,4 +6578,4 @@ carries the actual running model ID.
 - **Sections/Files Affected**: apps/ops/templatetags/labels.py (job_detail and its labels for the keys the jobs report; an unlisted key reads as its own words); templates/ops/status.html (the Detail cell); apps/ops/tests/test_labels.py (the filter)
 - **Nature of Contribution**: Code generation. The label tests pass; the page was looked at locally with four sample runs. tools/check.sh passes apart from three Firefox tests, Firefox not being installed on this machine (CI runs them).
 - **Human Review Status**: Pending review
-- **Git Hash**: [pending]
+- **Git Hash**: 33e52d4
