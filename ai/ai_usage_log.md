@@ -6538,4 +6538,4 @@ carries the actual running model ID.
 - **Sections/Files Affected**: apps/accounts/views.py (two_factor), views_addresses.py (handle), guardian.py (_confirmed_first); tests in apps/accounts/tests/ (test_two_factor, test_addresses, test_members, test_phase7) and apps/credentials/tests/test_phase4.py follow Confirm Access's redirect, which names the page; this log (both sides' entries kept)
 - **Nature of Contribution**: Edit (the merge resolution). tools/check.sh quick passes; the accessibility sweep was not run.
 - **Human Review Status**: Pending review
-- **Git Hash**: 
+- **Git Hash**: 4a22d6c
