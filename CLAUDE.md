@@ -96,7 +96,7 @@ models, services, views, and tests, `templates/`, `static/`.
 migration check, the application tests and the accessibility sweep. It is everything CI runs
 and takes about two minutes, because both suites fan out across cores (`pytest-xdist`) and run at
 the same time as each other. `tools/check.sh quick` skips the browser and takes about twenty
-seconds. `pre-commit install`, once per clone, runs the quick check before every commit. While iterating on one page, `pytest tools/a11y -k sysadmin` checks a single role in
+seconds. `pre-commit install`, once per clone, runs gitleaks on what is staged and the quick check before every commit; CI also scans the whole history for secrets, and `.gitleaksignore` lists the known false positives. While iterating on one page, `pytest tools/a11y -k sysadmin` checks a single role in
 about ninety seconds instead of all eight.
 
 Anything that changes a page follows [`docs/INTERFACE.md`](docs/INTERFACE.md): plain nouns for

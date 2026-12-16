@@ -2,6 +2,11 @@
 # application tests and the coverage floor; about thirty seconds). `pre-commit install` once per
 # clone. The full check, with the accessibility sweep, stays a deliberate run before a push.
 repos:
+  # Secrets first: gitleaks reads only what is staged. Pre-commit builds it on first use.
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks
   - repo: local
     hooks:
       - id: check-quick
