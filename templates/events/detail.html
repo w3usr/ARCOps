@@ -13,7 +13,7 @@
       {% comment %}While it cannot be published, the line saying why stands in place of the form
       (functional addendum A17).{% endcomment %}
       <p><strong>Draft.</strong> Only officers and captains can see this event. {% if missing %}Not ready to publish: {{ missing }} <a href="{% url 'event_manage' event.pk %}">Finish it on Manage.</a>{% else %}Publish when the grid is ready.{% endif %}</p>
-      {% if not missing %}<form method="post" autocomplete="off" action="{% url 'event_publish' event.pk %}" class="inline">{% csrf_token %}<c-check id="publish-announce" name="announce" value="yes">Announce to members</c-check> <button type="submit">Publish</button></form>{% endif %}
+      {% if not missing %}<form method="post" autocomplete="off" action="{% url 'event_publish' event.pk %}" class="inline">{% csrf_token %}<c-check id="publish-announce" name="announce" value="yes">Announce to members</c-check> <c-button type="submit">Publish</c-button></form>{% endif %}
     </div>
   {% elif event.state == "locked" %}
     <div class="banner"><p><strong>Locked.</strong> {% if is_captain %}Members cannot change their sign-ups; you can, from each slot. <a href="{% url 'event_manage' event.pk %}">Unlock on Manage.</a>{% else %}The roster is frozen; to change a sign-up, contact a captain.{% endif %}</p></div>
@@ -61,7 +61,7 @@
           addresses as before, so it works without JavaScript; the Key's ? an icon button.{% endcomment %}
           <p class="zones muted"><span>Times in <strong>{{ roster.lead_label }}</strong>{% if roster.other_label %}, then {{ roster.other_label }}{% endif %}.</span>
             <span class="switch" role="group" aria-label="Show"><a href="?"{% if roster.filter != 'problems' %} aria-current="true"{% endif %}>Every slot <span class="n">{{ roster.counts.total }}</span></a><a href="?filter=problems"{% if roster.filter == 'problems' %} aria-current="true"{% endif %}>Problems only <span class="n">{{ roster.counts.attention }}</span></a></span>
-            <button type="button" class="secondary small icon-only keybtn" popovertarget="roster-key-pop" aria-label="Key">{% icon 'help' 'small' %}</button>
+            <c-button variant="secondary" size="small" icon="help" icon_only class="keybtn" popovertarget="roster-key-pop" aria-label="Key" />
           </p>
         </div>
         <div class="panel-body overview">
@@ -93,7 +93,9 @@ the pointer, so it is hidden from screen readers and takes no tab stops: the ros
               <li><span class="mk" aria-hidden="true">✓</span> <span class="what">confirmed, <span class="mk ok" aria-hidden="true">in</span> checked in</span></li>
               <li><span class="mk" aria-hidden="true">(E)</span> <span class="what">after a name, the license class: E Extra, A Advanced, G General, T Technician, N Novice; C a club station; U no license on file</span></li>
             </ul>
-            <button type="button" class="secondary keyclose" popovertarget="roster-key-pop" popovertargetaction="hide">Close</button>
+            <c-button variant="secondary" class="keyclose" popovertarget="roster-key-pop" popovertargetaction="hide">
+              Close
+            </c-button>
           </div>
         </div>
 
@@ -138,13 +140,23 @@ the pointer, so it is hidden from screen readers and takes no tab stops: the ros
               <select id="bulk-role" name="role">{% for r in roles %}<option value="{{ r.key }}">{{ r.label }}</option>{% endfor %}</select>
               <label class="sr-only" for="bulk-note">Note to the captains (optional)</label>
               <input id="bulk-note" name="note" placeholder="Note to the captains">
-              <button type="submit" name="action" value="signup">Sign up for these</button>
+              <c-button type="submit" name="action" value="signup">
+                Sign up for these
+              </c-button>
             {% endif %}
             {% if is_captain %}
-              <button type="submit" name="action" value="seats" class="secondary">Change seats</button>
-              <button type="submit" name="action" value="close" class="secondary">Close</button>
-              <button type="submit" name="action" value="reopen" class="secondary">Reopen</button>
-              <button type="submit" name="action" value="cancel" class="danger">Cancel slots</button>
+              <c-button type="submit" name="action" value="seats" variant="secondary">
+                Change seats
+              </c-button>
+              <c-button type="submit" name="action" value="close" variant="secondary">
+                Close
+              </c-button>
+              <c-button type="submit" name="action" value="reopen" variant="secondary">
+                Reopen
+              </c-button>
+              <c-button type="submit" name="action" value="cancel" variant="danger">
+                Cancel slots
+              </c-button>
             {% endif %}
           </div>
         {% endif %}

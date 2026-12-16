@@ -303,7 +303,7 @@ form label,
 /* Fields that are only a label and an input keep their inputs level when a label wraps: the text
    in each input sits on one line, whatever height an engine draws a select or a date. With help
    or checkboxes under a field, the row stays top-aligned, or the inputs would rise. */
-.row:not(:has(.helptext, .check, .errorlist)) {
+.row:not(:has(.helptext, .check, .errorlist, .fielderror)) {
   align-items: last baseline;
 }
 /* A field whose whole content is one checkbox sits beside fields that have a label above their
@@ -499,8 +499,6 @@ fieldset .helptext {
   align-items: center;
 }
 .copyrow.tight .iconbtn {
-  width: 2rem;
-  height: 2rem;
   flex: none;
   color: var(--muted);
 }

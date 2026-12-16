@@ -7,7 +7,9 @@
   <form method="post" autocomplete="off" action="{% url 'signup_change_role' signup.pk %}">
     {% csrf_token %}
     <input type="hidden" name="role" value="{{ new_role }}"><input type="hidden" name="confirmed" value="yes">
-    <a class="button" href="{% url 'slot_detail' signup.slot.event.pk signup.slot.pk %}">Stay as {{ signup.role|role_label }}</a>
-    <button type="submit" class="secondary">Change to {{ new_role|role_label }}</button>
+    <c-button href="{% url 'slot_detail' signup.slot.event.pk signup.slot.pk %}">Stay as {{ signup.role|role_label }}</c-button>
+    <c-button type="submit" variant="secondary">
+      Change to {{ new_role|role_label }}
+    </c-button>
   </form>
 {% endblock %}

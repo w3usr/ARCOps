@@ -3,6 +3,7 @@ summaries (FR-28), revocation (FR-29), re-sign policy on a new version (FR-30), 
 (FR-23), access rosters (FR-31, FR-84), participation (FR-86), and the member roster (FR-87)."""
 
 import datetime as dt
+import re
 
 import pytest
 from django.contrib.auth.models import Group
@@ -260,7 +261,9 @@ def test_revoke_tells_the_member_and_access_rosters_filter_and_export():
 
     # Contact details are on the roster, and the Status panel opens on Active.
     body = c.get("/credentials/access-rosters/").content.decode()
-    assert "Institution email" in body and "Personal email" in body and "Phone" in body
+    # On screen they share one column, the personal address and phone under the institution's;
+    # the CSV keeps each as its own (below).
+    assert ">Contact<" in body and "Personal email" not in body
     assert "Days</a>" not in body, "the Days column is gone"
     assert "mem@example.org" in body
     lapsed = _approved(mem, t_st, today - dt.timedelta(days=5))
@@ -285,11 +288,17 @@ def test_revoke_tells_the_member_and_access_rosters_filter_and_export():
     first = c.get("/credentials/access-rosters/?sort=expires&dir=asc").content.decode()
     last = c.get("/credentials/access-rosters/?sort=expires&dir=desc").content.decode()
     assert first != last, "reversing a column reverses the page"
+    # A column folded under another on the screen does not sort: the page says what it is sorted by.
+    folded = c.get("/credentials/access-rosters/?sort=approver").content.decode()
+    assert folded.count('aria-sort="ascending"') == 1 and re.search(
+        r'sortlink here"[^>]*>Last<', folded
+    )
 
     csv_body = c.get("/credentials/access-rosters/?format=csv").content.decode()
     assert (
         "Station access" in csv_body
         and "Computer access" in csv_body
+        and ",personal_email,phone," in csv_body
         and AuditLog.objects.filter(action="report.access_rosters_exported").exists()
     )
     # The download is what is on the screen: it follows the filters.

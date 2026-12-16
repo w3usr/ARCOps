@@ -9,14 +9,14 @@
   <form method="post" autocomplete="off" action="{% url 'cancel_signup' signup.pk %}" class="stack section">
     {% csrf_token %}
     <input type="hidden" name="confirmed" value="yes">
-    <div class="field">
-      <label for="reason">Reason</label>
+    <c-field label="Reason" for="reason" help="{{ signup.user.display_first }} is told they have been removed, and this is what they are told.">
       <input id="reason" name="reason" maxlength="300" required placeholder="Station closed for the storm">
-      <span class="helptext">{{ signup.user.display_first }} is told they have been removed, and this is what they are told.</span>
-    </div>
+    </c-field>
     <div class="actions">
-      <a class="button" href="{% url 'event_detail' event.pk %}">Keep them in the slot</a>
-      <button type="submit" class="danger">Remove and tell them</button>
+      <c-button href="{% url 'event_detail' event.pk %}">Keep them in the slot</c-button>
+      <c-button type="submit" variant="danger">
+        Remove and tell them
+      </c-button>
     </div>
   </form>
 {% endblock %}

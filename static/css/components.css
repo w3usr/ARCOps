@@ -399,6 +399,26 @@ button:disabled {
   text-align: right;
   white-space: nowrap;
 }
+/* A table wider than its panel scrolls inside .table-wrap; its row's actions (Revoke, ⋮) stay at
+   the right edge in view, over the columns sliding under them, rather than scrolled out of it.
+   Opaque, so the columns pass under; the row's hover tint is laid over again. A phone stacks the
+   table into cards (tables.css), where nothing scrolls. */
+@media not (max-width: 40rem) {
+  .table.data td.row-actions,
+  .table.data:has(td.row-actions) thead th:last-child {
+    position: sticky;
+    right: 0;
+    background: var(--panel);
+  }
+  .table.data:has(td.row-actions) thead th:last-child {
+    background: var(--panel-head);
+  }
+  .table.data tbody tr:hover td.row-actions {
+    background-image: linear-gradient(
+      color-mix(in srgb, var(--fg) 3%, transparent) 0 0
+    );
+  }
+}
 /* nowrap does not reach into a flex row: a form of buttons wrapped there, the table having
    narrowed the column to its widest button (Entry links). */
 .table.data td.row-actions form.inline {

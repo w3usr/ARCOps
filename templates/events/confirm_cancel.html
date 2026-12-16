@@ -8,7 +8,9 @@
   <form method="post" autocomplete="off" action="{% url 'cancel_signup' signup.pk %}">
     {% csrf_token %}
     <input type="hidden" name="confirmed" value="yes">
-    <a class="button" href="{% url 'my_schedule' %}">Keep the slot</a>
-    <button type="submit" class="danger">Give it up</button>
+    <c-button href="{% url 'my_schedule' %}">Keep the slot</c-button>
+    <c-button type="submit" variant="danger">
+      Give it up
+    </c-button>
   </form>
 {% endblock %}

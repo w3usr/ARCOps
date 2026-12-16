@@ -240,6 +240,12 @@
   background: var(--surface);
   color: var(--muted);
 }
+/* In the strip a mark is a link to its slot, so it is a target a finger can hit: 24 px square, the
+   floor WCAG 2.5.8 sets when the marks stand closer than that (2px apart). The key's keep their size. */
+.strip-marks > .sm {
+  width: 1.5rem;
+  height: 1.5rem;
+}
 .sm-open {
   border-color: var(--accent);
   color: var(--accent);

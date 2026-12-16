@@ -23,9 +23,13 @@ SIZES = {"": "", "small": "small"}
 
 @register.simple_tag
 def button_class(
-    variant: str = "primary", size: str = "", icon_only: object = False, link: object = False
+    variant: str = "primary",
+    size: str = "",
+    icon_only: object = False,
+    link: object = False,
+    extra: str = "",
 ) -> str:
-    """The class attribute's value for one button or a link drawn as one."""
+    """The class attribute's value for one button or a link drawn as one; extra is the page's own."""
     if variant not in VARIANTS:
         raise template.TemplateSyntaxError(
             f"<c-button variant={variant!r}>: use one of {', '.join(VARIANTS)} (docs/INTERFACE.md, Controls)"
@@ -37,6 +41,7 @@ def button_class(
         VARIANTS[variant],
         SIZES[size],
         "icon-only" if icon_only else "",
+        extra,
     ]
     return " ".join(p for p in parts if p)
 

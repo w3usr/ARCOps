@@ -5,17 +5,13 @@
   {% comment %}The events list: each event a row with a date tile, its title, its state as a
 badge, its span, a captain's coverage counts and Manage; New event as the page's primary
   action; past events in a quieter panel.{% endcomment %}
-  <div class="page-head">
-    <h1>Events</h1>
-    {% if perms.ops.manage_events %}<div class="actions"><a class="button secondary" href="{% url 'health_overview' %}">{% icon 'activity' %}Upcoming coverage</a> <a class="button" href="{% url 'event_create' %}">{% icon 'plus' %}New event</a></div>{% endif %}
-  </div>
+  <c-page-head heading="Events">
+    <c-slot name="actions">
+      {% if perms.ops.manage_events %}<c-button href="{% url 'health_overview' %}" variant="secondary" icon="activity">Upcoming coverage</c-button> <c-button href="{% url 'event_create' %}" icon="plus">New event</c-button>{% endif %}
+    </c-slot>
+  </c-page-head>
 
-  <section class="panel" aria-labelledby="u">
-    <header class="panel-head">
-      <div>
-        <h2 id="u">Upcoming</h2>
-      </div>
-    </header>
+  <c-panel heading="Upcoming" id="u">
     {% if upcoming %}
       <ul class="eventcards rows">
         {% for e in upcoming %}
@@ -28,33 +24,22 @@ badge, its span, a captain's coverage counts and Manage; New event as the page's
               {% endif %}
               {% if e.cov and e.cov.total %}<p class="covline">{% if e.cov.covered %}<span class="tag ok">{{ e.cov.covered }} covered</span> {% endif %}{% if e.cov.needs %}<span class="tag warn">{{ e.cov.needs }} need someone</span> {% endif %}{% if e.cov.open %}<span class="tag open">{{ e.cov.open }} open</span>{% endif %}</p>{% endif %}
             </div>
-            {% if e.captain %}<a class="button secondary small" href="{% url 'event_manage' e.pk %}">{% icon 'settings' 'small' %}Manage<span class="sr-only"> {{ e.title }}</span></a>{% endif %}
+            {% if e.captain %}<c-button href="{% url 'event_manage' e.pk %}" variant="secondary" size="small" icon="settings">Manage<span class="sr-only"> {{ e.title }}</span></c-button>{% endif %}
           </li>
         {% endfor %}
       </ul>
 {% else %}<div class="panel-body"><p class="empty">Nothing is coming up.{% if perms.ops.create_events %} <a href="{% url 'event_create' %}">Put an event on the calendar.</a>{% endif %}</p></div>{% endif %}
-  </section>
+  </c-panel>
 
   {% if regular %}
-    <section class="panel" aria-labelledby="r">
-      <header class="panel-head">
-        <div>
-          <h2 id="r">Regular meetings and nets</h2>
-          <p>On the calendar, with no roster.</p>
-        </div>
-      </header>
+    <c-panel heading="Regular meetings and nets" id="r" help="On the calendar, with no roster.">
       <ul class="eventcards rows">{% for e in regular %}<li class="eventcard"><span class="row-ic">{% icon 'calendar' 'small' %}</span><div class="grow"><div class="eventcard-head"><a class="eventcard-title" href="{% url 'event_detail' e.pk %}">{{ e.title }}</a>{% if e.state != "published" %}<span class="tag {{ e.state|tone:'event' }}">{{ e.get_state_display }}</span>{% endif %}</div><p class="when">{{ e|meets_line|default:e.meeting_note }}</p>{% if e|meets_line and e.meeting_note %}<p class="muted">{{ e.meeting_note }}</p>{% endif %}</div></li>{% endfor %}</ul>
-    </section>
+    </c-panel>
   {% endif %}
 
   {% if past %}
-    <section class="panel quiet" aria-labelledby="p">
-      <header class="panel-head">
-        <div>
-          <h2 id="p">Past</h2>
-        </div>
-      </header>
+    <c-panel heading="Past" id="p" class="quiet">
       <ul class="eventcards rows">{% for e in past %}<li class="eventcard">{% if e.tile %}<span class="datetile" aria-hidden="true"><span class="d">{{ e.tile|date:"j" }}</span><span class="m">{{ e.tile|date:"M" }}</span></span>{% endif %}<div class="grow"><div class="eventcard-head"><a class="eventcard-title" href="{% url 'event_detail' e.pk %}">{{ e.title }}</a>{% if e.state == "cancelled" %}<span class="tag bad">Canceled</span>{% endif %}</div>{% if e.start %}<p class="when">{% when e.start e.end e year=True %}</p>{% endif %}</div></li>{% endfor %}</ul>
-    </section>
+    </c-panel>
   {% endif %}
 {% endblock %}

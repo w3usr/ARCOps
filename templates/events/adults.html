@@ -9,7 +9,7 @@
   <section class="section" aria-labelledby="named">
     <h2 id="named">Named for this slot</h2>
     {% if adults %}<ul class="list">{% for a in adults %}<li><strong>{{ a.name }}</strong>{% if a.phone %}, {{ a.phone|phone }}{% endif %}{% if a.email %}, {{ a.email }}{% endif %}{% if a.member %}, a member{% endif %}{% if a.present_at %} <span class="tag ok">present at check-in</span>{% endif %}
-    <form method="post" autocomplete="off" class="inline">{% csrf_token %}<input type="hidden" name="action" value="remove"><input type="hidden" name="adult" value="{{ a.pk }}"><button type="submit" class="secondary small">Remove</button></form></li>{% endfor %}</ul>
+    <form method="post" autocomplete="off" class="inline">{% csrf_token %}<input type="hidden" name="action" value="remove"><input type="hidden" name="adult" value="{{ a.pk }}"><c-button type="submit" variant="secondary" size="small">Remove</c-button></form></li>{% endfor %}</ul>
 {% else %}<p class="msg warning"><span class="lvl">Careful:</span> nobody is named yet. A member under 18 needs a responsible adult named for the slot before they can be checked in.</p>{% endif %}
 </section>
 
@@ -19,17 +19,19 @@
     <form method="post" autocomplete="off" class="stack">
       {% csrf_token %}
       <input type="hidden" name="action" value="add">
-      <div class="field">
-        <label for="a-name">Name</label><input id="a-name" name="name" maxlength="120" required>
-      </div>
-      <div class="field">
-        <label for="a-phone">Mobile number</label><input id="a-phone" name="phone" maxlength="30" required>
-      </div>
-      <div class="field">
-        <label for="a-email">Email (optional)</label><input id="a-email" name="email" type="email" maxlength="254">
-      </div>
+      <c-field label="Name" for="a-name">
+        <input id="a-name" name="name" maxlength="120" required>
+      </c-field>
+      <c-field label="Mobile number" for="a-phone">
+        <input id="a-phone" name="phone" maxlength="30" required>
+      </c-field>
+      <c-field label="Email (optional)" for="a-email">
+        <input id="a-email" name="email" type="email" maxlength="254">
+      </c-field>
       <div>
-        <button type="submit">Add</button>
+        <c-button type="submit">
+          Add
+        </c-button>
       </div>
     </form>
   </section>
@@ -40,7 +42,9 @@
       <input type="hidden" name="action" value="pick">
       <label for="a-saved">Pick</label>
       <select id="a-saved" name="saved">{% for s in saved %}<option value="{{ s.name }}|{{ s.email }}|{{ s.phone }}|{{ s.member_id|default_if_none:'' }}">{{ s.name }}{% if s.phone %}, {{ s.phone|phone }}{% endif %}</option>{% endfor %}</select>
-      <button type="submit" class="secondary">Add</button>
+      <c-button type="submit" variant="secondary">
+        Add
+      </c-button>
     </form>
   </section>
 {% endif %}
@@ -52,7 +56,9 @@
     {% url 'signup_adults' su.pk as pick_url %}
     {% include "_member_pick.html" with pick_id="a-member" label="Member" name="member" url=pick_url q=pick.q found=pick.found more=pick.more %}
     <div>
-      <button type="submit" class="secondary">Add</button>
+      <c-button type="submit" variant="secondary">
+        Add
+      </c-button>
     </div>
   </form>
 </section>

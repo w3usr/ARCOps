@@ -9,8 +9,12 @@
   {% if broken %}<p class="msg warning"><span class="lvl">Careful:</span> without you the slot {{ broken.needs }}.</p>{% endif %}
   <form method="post" autocomplete="off">
     {% csrf_token %}
-    <a class="button" href="?kept=1">Keep it</a>
-    <button type="submit" class="danger">Cancel my sign-up</button>
+    <c-button href="?kept=1">
+      Keep it
+    </c-button>
+    <c-button type="submit" variant="danger">
+      Cancel my sign-up
+    </c-button>
   </form>
   <p class="muted">The captains are told either way.</p>
 {% endblock %}

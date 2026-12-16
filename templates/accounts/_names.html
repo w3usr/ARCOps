@@ -12,7 +12,7 @@
     {% endif %}
     {% for f in form %}
       {% if f.name in form.NAMES %}
-        <div class="field">{{ f.label_tag }}{{ f }}{% if f.help_text %}<span class="helptext">{{ f.help_text }}</span>{% endif %}{{ f.errors }}</div>
+        <c-field :f="f" />
       {% endif %}
     {% endfor %}
   {% endif %}

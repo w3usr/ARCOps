@@ -6,7 +6,9 @@ is the form's first button, so Enter in the box finds rather than submits.{% end
   <label for="{{ pick_id }}-q">{{ label }}</label>
   <div class="pick-q">
     <input id="{{ pick_id }}-q" type="search" name="q" value="{{ q }}" autocomplete="off" aria-describedby="{{ pick_id }}-help" hx-get="{{ url }}" hx-trigger="input changed delay:300ms, search" hx-select="#{{ pick_id }}-found" hx-target="#{{ pick_id }}-found" hx-swap="outerHTML"{% if include %} hx-include="{{ include }}"{% endif %}>
-    <button type="submit" name="find" value="1" class="secondary" formnovalidate>Find</button>
+    <c-button type="submit" name="find" value="1" variant="secondary" formnovalidate>
+      Find
+    </c-button>
   </div>
   <span class="helptext" id="{{ pick_id }}-help">Any part of a name or callsign.</span>
   <div id="{{ pick_id }}-found" aria-live="polite">

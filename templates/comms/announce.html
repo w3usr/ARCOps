@@ -18,28 +18,34 @@
       <legend>Who gets it</legend>
       <div class="row">
         {% if event %}
-          <div class="field"><label for="f-day">Day</label><select id="f-day" name="day"><option value="">Any day</option>{% for key, label in days %}<option value="{{ key }}"{% if filters.day == key %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
-          <div class="field"><label for="f-role">Role</label><select id="f-role" name="role"><option value="">Any role</option>{% for r in roles %}<option value="{{ r.key }}"{% if filters.role == r.key %} selected{% endif %}>{{ r.label }}</option>{% endfor %}</select></div>
-          <div class="field"><label for="f-status">How the slot stands</label><select id="f-status" name="status"><option value="">However it stands</option>{% for key, label in statuses %}<option value="{{ key }}"{% if filters.status == key %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
-          <div class="field"><label for="f-conf">Confirmation</label><select id="f-conf" name="confirmation"><option value="">Confirmed or not</option><option value="unconfirmed"{% if filters.confirmation == 'unconfirmed' %} selected{% endif %}>Not yet confirmed</option><option value="confirmed"{% if filters.confirmation == 'confirmed' %} selected{% endif %}>Confirmed or checked in</option></select></div>
+          <c-field label="Day" for="f-day"><select id="f-day" name="day"><option value="">Any day</option>{% for key, label in days %}<option value="{{ key }}"{% if filters.day == key %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></c-field>
+          <c-field label="Role" for="f-role"><select id="f-role" name="role"><option value="">Any role</option>{% for r in roles %}<option value="{{ r.key }}"{% if filters.role == r.key %} selected{% endif %}>{{ r.label }}</option>{% endfor %}</select></c-field>
+          <c-field label="How the slot stands" for="f-status"><select id="f-status" name="status"><option value="">However it stands</option>{% for key, label in statuses %}<option value="{{ key }}"{% if filters.status == key %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></c-field>
+          <c-field label="Confirmation" for="f-conf"><select id="f-conf" name="confirmation"><option value="">Confirmed or not</option><option value="unconfirmed"{% if filters.confirmation == 'unconfirmed' %} selected{% endif %}>Not yet confirmed</option><option value="confirmed"{% if filters.confirmation == 'confirmed' %} selected{% endif %}>Confirmed or checked in</option></select></c-field>
         {% endif %}
-        <fieldset class="field checkset"><legend>Category</legend>{% for c in categories %}<c-check id="f-cat-{{ c.key }}" name="categories" value="{{ c.key }}" checked="{% if c.key in filters.categories %}1{% endif %}">{{ c.label }}</c-check>{% endfor %}<span class="helptext">Tick none for every category.</span></fieldset>
+        <c-field set label="Category" help="Tick none for every category.">{% for c in categories %}<c-check id="f-cat-{{ c.key }}" name="categories" value="{{ c.key }}" checked="{% if c.key in filters.categories %}1{% endif %}">{{ c.label }}</c-check>{% endfor %}</c-field>
       </div>
       <div class="note recipients">
         <p><strong>{{ recipients|length }} {{ recipients|length|pluralize:"person,people" }}</strong>{% if recipients %}: {% for u in recipients|slice:":12" %}{{ u.short_name }}{% if not forloop.last %}, {% endif %}{% endfor %}{% if recipients|length > 12 %}, and {{ recipients|length|add:"-12" }} more{% endif %}{% else %}. Nobody matches what you have picked.{% endif %}</p>
-        <button type="submit" name="action" value="recount" class="secondary">Count again</button>
+        <c-button type="submit" name="action" value="recount" variant="secondary">
+          Count again
+        </c-button>
       </div>
     </fieldset>
 
     <fieldset class="stack">
       <legend>What it says</legend>
-      <div class="field">{{ form.subject.label_tag }}{{ form.subject }}{{ form.subject.errors }}</div>
-      <div class="field">{{ form.body_html.label_tag }}{{ form.body_html }}{{ form.body_html.errors }}<span class="helptext">Plain paragraphs are fine, and simple formatting is kept. An unsubscribe line is added to every copy.</span></div>
+      <c-field :f="form.subject" />
+      <c-field label="{{ form.body_html.label }}" for="{{ form.body_html.id_for_label }}" help="Plain paragraphs are fine, and simple formatting is kept. An unsubscribe line is added to every copy.">
+        {{ form.body_html }}{{ form.body_html.errors }}
+      </c-field>
     </fieldset>
 
     <div class="actions">
       <button type="submit" name="action" value="send"{% if not recipients %} disabled{% endif %}>Send to {{ recipients|length }}</button>
-      <button type="submit" name="action" value="outside" class="secondary">Give me the addresses instead</button>
+      <c-button type="submit" name="action" value="outside" variant="secondary">
+        Give me the addresses instead
+      </c-button>
     </div>
     <p class="helptext">"Give me the addresses" records the announcement here as sent from outside, and shows you the address list for your own BCC field along with the text.</p>
   </form>
