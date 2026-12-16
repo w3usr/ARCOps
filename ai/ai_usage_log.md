@@ -6642,4 +6642,4 @@ carries the actual running model ID.
 - **Sections/Files Affected**: docs/TECHNICAL_REQUIREMENTS.md (new addendum A44; the addenda footer's dates)
 - **Nature of Contribution**: Draft of a decision record, at SK's direction
 - **Human Review Status**: Pending review
-- **Git Hash**: [pending]
+- **Git Hash**: fcb20bd
