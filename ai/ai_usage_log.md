@@ -6546,4 +6546,4 @@ carries the actual running model ID.
 - **Sections/Files Affected**: templates/credentials/access_rosters.html (the Status cell under Expires; the empty row's colspan); apps/credentials/views_reports.py (status among the folded columns; the comment)
 - **Nature of Contribution**: Code generation. The app tests pass; the accessibility sweep for the sysadmin pages passes in Chromium and WebKit; locally the table fits at 1280 px and still scrolls 120–146 px at 700–1024 px with Revoke in view. The Status filter still narrows by it; the CSV keeps Status as its own column; the folded column no longer sorts.
 - **Human Review Status**: Pending review
-- **Git Hash**: [after commit]
+- **Git Hash**: 9833d3e
