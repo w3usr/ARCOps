@@ -417,6 +417,10 @@ button:disabled {
   .table.data:has(td.row-actions) thead th:last-child {
     background: var(--panel-head);
   }
+  /* A pinned cell stacks its own content, so the next row's would cover this one's tooltip. */
+  .table.data td.row-actions:is(:hover, :focus-within) {
+    z-index: 1;
+  }
   .table.data tbody tr:hover td.row-actions {
     background-image: linear-gradient(
       color-mix(in srgb, var(--fg) 3%, transparent) 0 0

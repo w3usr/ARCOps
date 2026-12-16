@@ -6579,3 +6579,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Code generation. The label tests pass; the page was looked at locally with four sample runs. tools/check.sh passes apart from three Firefox tests, Firefox not being installed on this machine (CI runs them).
 - **Human Review Status**: Pending review
 - **Git Hash**: 33e52d4
+
+## [2026-12-16 14:10 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: At SK's request, who found the Invitations table worse with its two buttons on one line: each row's actions go under a ⋮ menu, as on Members, and the column has no visible heading. Revoke now asks first, as Entry links' does, since a revoked invitation cannot be brought back. Also at SK's request: the ⋮ button's name, shown on hover or focus, was cut off at the table's right edge and covered by the next row's pinned cell; it now opens leftward and its cell rises above the next row's.
+- **Sections/Files Affected**: templates/accounts/invitations.html (the Actions cell and its heading; the Revoke confirmation); static/css/forms.css (a row-end button's name opens leftward); static/css/components.css (a hovered or focused pinned cell above the next row's)
+- **Nature of Contribution**: Code generation. Looked at locally in Chromium at 1280 px: the Invitations table fits with no scroll, the menu and the confirmation pass the axe check and revoke the row, and the name on Members' ⋮ shows whole. tools/check.sh passes apart from three Firefox tests, Firefox not being installed on this machine (CI runs them). No test was added for the tooltip.
+- **Human Review Status**: Pending review
+- **Git Hash**: [pending]

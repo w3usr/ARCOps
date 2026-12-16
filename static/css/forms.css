@@ -103,6 +103,14 @@ button,
   white-space: nowrap;
   pointer-events: none;
 }
+/* At a row's end the name opens leftward from the button's right edge: centered, it ran past the
+   table's edge and was cut off (Members' ⋮). */
+.row-actions
+  :is(button, .button).icon-only[aria-label]:is(:hover, :focus-visible)::after {
+  left: auto;
+  right: 0;
+  transform: none;
+}
 /* State layers (Material 3): a veil of the control's own text color over its fill, 8% under the
    pointer and 10% focused or pressed, the same on every kind of control and with no JavaScript.
    A link-like button in a line of text keeps its underline instead. The veil is a
