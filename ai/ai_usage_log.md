@@ -6514,4 +6514,4 @@ carries the actual running model ID.
 - **Sections/Files Affected**: apps/ops/groups.py (capabilities_held reads an inactive, non-superuser account's rank from its groups and its own permissions); apps/accounts/tests/test_appointments.py (test_a_deactivated_account_keeps_its_rank)
 - **Nature of Contribution**: Analysis (the scan and its verified report); code generation (the fix and its test). tools/check.sh passes, apart from three Firefox accessibility tests that could not start because Playwright's Firefox is not installed; the same tests pass in Chromium.
 - **Human Review Status**: Pending review
-- **Git Hash**: [filled in after committing]
+- **Git Hash**: 0382fa4
