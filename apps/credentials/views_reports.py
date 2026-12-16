@@ -75,10 +75,11 @@ ROSTER_COLUMNS = [
     {"key": "expires", "label": "Expires"},
     {"key": "status", "label": "Status"},
 ]
-# The screen folds three of them under another, so that the table fits a laptop with Revoke in
+# The screen folds four of them under another, so that the table fits a laptop with Revoke in
 # view: the personal address and phone under Contact (the institution address, which it sorts
-# by), the approver under Approved. A folded column does not sort; the CSV keeps each as its own.
-FOLDED = {"personal_email", "phone", "approver"}
+# by), the approver under Approved, the status under Expires (the Status filter still narrows
+# by it). A folded column does not sort; the CSV keeps each as its own.
+FOLDED = {"personal_email", "phone", "approver", "status"}
 SCREEN_COLUMNS = [
     dict(c, label="Contact") if c["key"] == "institution_email" else c
     for c in ROSTER_COLUMNS

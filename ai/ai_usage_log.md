@@ -6539,3 +6539,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Code generation (the conversions, the CSS and component fixes, the tests). A /code-review run found three faults in the change (header color, top-bar button size, folded-column sort), each fixed and measured. tools/check.sh quick passes; the accessibility sweep passes in Chromium and WebKit; Firefox not run (not installed). Visible changes: a red * on required fields drawn from a Django form, and no colon after their labels. Open: Access rosters still wider than its panel at 700–1024 px; the greyed "Send to 0" button (finding 8).
 - **Human Review Status**: Pending review
 - **Git Hash**: 7617c32
+
+## [2026-12-16 11:11 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: At SK's request, after a look at ops-dev, where Access rosters still scrolled at 1280 px and hid its Status column: Status folded into the Expires cell, the Active or Expired tag under the date.
+- **Sections/Files Affected**: templates/credentials/access_rosters.html (the Status cell under Expires; the empty row's colspan); apps/credentials/views_reports.py (status among the folded columns; the comment)
+- **Nature of Contribution**: Code generation. The app tests pass; the accessibility sweep for the sysadmin pages passes in Chromium and WebKit; locally the table fits at 1280 px and still scrolls 120–146 px at 700–1024 px with Revoke in view. The Status filter still narrows by it; the CSV keeps Status as its own column; the folded column no longer sorts.
+- **Human Review Status**: Pending review
+- **Git Hash**: [after commit]
