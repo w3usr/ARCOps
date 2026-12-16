@@ -23,7 +23,7 @@
             <td data-label="Who gets it">{{ r.audience|capfirst }}</td>
             <td data-label="Subject">{{ r.template.subject }}</td>
             <td data-label="Text">{% if r.template.edited %}<span class="tag">yours</span>{% else %}<span class="muted">as shipped</span>{% endif %}</td>
-            <td data-label="Actions" class="row-actions"><a class="button secondary small" href="{% url 'message_template_edit' r.template.key %}">{% icon 'edit' 'small' %}Edit<span class="sr-only"> {{ r.title }}</span></a></td>
+            <td data-label="Actions" class="row-actions"><c-button href="{% url 'message_template_edit' r.template.key %}" variant="secondary" size="small" icon="edit">Edit<span class="sr-only"> {{ r.title }}</span></c-button></td>
           </tr>
         {% endfor %}
       </tbody>

@@ -73,6 +73,11 @@ CAPABILITIES: list[tuple[str, str]] = [
 CODENAMES = [code for code, _ in CAPABILITIES]
 LABELS = dict(CAPABILITIES)
 
+# Held by sysadmins only, and never granted to a permission level: deleting an account cannot be
+# undone, and a level that held it could erase its peers and the accounts above it.
+SYSADMIN_ONLY = {"delete_accounts"}
+GRANTABLE = [(code, label) for code, label in CAPABILITIES if code not in SYSADMIN_ONLY]
+
 # The permissions hang on this app, so a codename is written "ops.approve_agreements".
 APP_LABEL = "ops"
 

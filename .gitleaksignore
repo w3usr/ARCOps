@@ -1,0 +1,8 @@
+# Findings gitleaks reports in this repository's history that are not secrets, one fingerprint
+# each (commit:file:rule:line), so every rule stays on for anything new.
+# A migration's dependency name.
+9b1c5aa82997642f8aea66eb9d62e4e8f8dd7f13:apps/credentials/migrations/0014_agreement_source.py:generic-api-key:9
+# A made-up test password.
+7569b81321f65ab4359719764974353741ca6d1f:apps/accounts/tests/test_flows.py:generic-api-key:46
+# A test's credential-type key.
+bcd8f5cef603acb4a1b8edbb7d148f8771ac4765:apps/events/tests/test_viability.py:generic-api-key:47

@@ -10,7 +10,9 @@ account, so the person signs out first and comes straight back here.{% endcommen
     {% csrf_token %}
     <input type="hidden" name="next" value="{{ request.get_full_path }}">
     <div>
-      <button type="submit">Sign out and continue</button>
+      <c-button type="submit">
+        Sign out and continue
+      </c-button>
     </div>
   </form>
   <p><a href="{% url 'dashboard' %}">Stay signed in</a></p>

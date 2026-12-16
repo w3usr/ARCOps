@@ -11,12 +11,14 @@
   <form method="post" autocomplete="off" class="section stack">
     {% csrf_token %}
     {{ form.non_field_errors }}
-    <div class="field">{{ form.subject.label_tag }}{{ form.subject }}{{ form.subject.errors }}</div>
-    <div class="field">
-      {{ form.body_html.label_tag }}{{ form.body_html }}{{ form.body_html.errors }}
-      <span class="helptext">HTML from the allowed set (paragraphs, headings, lists, links, tables, bold, italic). Django template syntax: <code>{% templatetag openvariable %} name {% templatetag closevariable %}</code>.</span></div>
+    <c-field :f="form.subject" />
+    {# the colon is the form's own label suffix, as on Subject above #}
+    <c-field label="{{ form.body_html.label }}:" for="{{ form.body_html.id_for_label }}">
+      {{ form.body_html }}{{ form.body_html.errors }}
+      <c-slot name="help">HTML from the allowed set (paragraphs, headings, lists, links, tables, bold, italic). Django template syntax: <code>{% templatetag openvariable %} name {% templatetag closevariable %}</code>.</c-slot>
+    </c-field>
     <p><strong>Values this message may use:</strong> {% for v in template.variables %}<code>{{ v }}</code>{% if not forloop.last %}, {% endif %}{% empty %}<span class="muted">none documented</span>{% endfor %}. Every template also has <code>club.name</code>, <code>club.short_name</code>, <code>club.contact_email</code>, and <code>site_url</code>.</p>
-    <div class="actions"><button type="submit">Save</button> {% if template.edited %}<button type="submit" name="reset" value="1" class="secondary small">Go back to the shipped text</button>{% endif %}</div>
+    <div class="actions"><c-button type="submit">Save</c-button> {% if template.edited %}<c-button type="submit" name="reset" value="1" variant="secondary" size="small">Go back to the shipped text</c-button>{% endif %}</div>
   </form>
   <section class="card" aria-labelledby="pv">
     <h2 id="pv">Preview</h2>

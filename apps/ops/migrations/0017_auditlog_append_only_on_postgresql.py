@@ -45,6 +45,6 @@ def drop(apps, schema_editor):
 
 
 class Migration(migrations.Migration):
-    dependencies = [("ops", "0015_server_errors_counted")]
+    dependencies = [("ops", "0016_deleting_accounts_is_sysadmin_only")]
 
     operations = [migrations.RunPython(create, drop)]

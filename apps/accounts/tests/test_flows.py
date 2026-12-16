@@ -762,3 +762,65 @@ def test_a_room_behind_one_address_is_not_locked_out_by_a_few_typos():
         HTTP_X_REAL_IP="10.8.8.8",
     )
     assert "_auth_user_id" in c.session
+
+
+def test_the_reset_page_takes_as_long_for_an_unknown_address_as_its_floor(settings):
+    import time
+
+    settings.PASSWORD_RESET_FLOOR_SECONDS = 0.3
+    started = time.monotonic()
+    r = Client().post("/accounts/password/reset/", {"email": "nobody@example.org"})
+    assert r.status_code == 302 and time.monotonic() - started >= 0.3
+
+
+def test_a_new_spelling_of_the_host_does_not_reset_an_accounts_sign_in_lock(settings):
+    settings.ALLOWED_HOSTS = ["testserver"]
+    User.objects.create_user(
+        "lock@example.org", "pw-Testing-123", groups=["member"], first_name="Lo", last_name="Ck"
+    )
+    c = Client()
+    for n in range(10):
+        c.post(
+            "/accounts/login/",
+            {"login": "lock@example.org", "password": "not-the-password-1"},
+            HTTP_X_REAL_IP=f"10.0.0.{n}",
+            HTTP_HOST=f"testserver:{n}",
+        )
+    r = c.post(
+        "/accounts/login/",
+        {"login": "lock@example.org", "password": "pw-Testing-123"},
+        HTTP_X_REAL_IP="10.0.0.99",
+        HTTP_HOST="TESTSERVER:99",
+    )
+    assert "Too many failed" in r.content.decode() and "_auth_user_id" not in c.session
+
+
+def test_the_lockout_notice_waits_for_the_outbox_job_rather_than_the_sign_in():
+    from apps.comms.models import Outbox
+
+    owner = User.objects.create_user(
+        "slow@example.org", "pw-Testing-123", groups=["member"], first_name="Sl", last_name="Ow"
+    )
+    c = Client()
+    for n in range(11):
+        c.post(
+            "/accounts/login/",
+            {"login": "slow@example.org", "password": "not-the-password-1"},
+            HTTP_X_REAL_IP=f"10.1.0.{n}",
+        )
+    assert Outbox.objects.get(user=owner, category="security").state == Outbox.State.QUEUED
+
+
+def test_the_clubs_short_name_is_escaped_beside_the_reset_link(settings):
+    from django.core import mail
+
+    from apps.ops.config import set_setting
+
+    set_setting(None, "club.short_name", "Club<img src='https://attacker.example/c?")
+    settings.EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
+    u = User.objects.create_user("who@example.org", "pw-Testing-123", first_name="W", last_name="H")
+    u.groups.set(Group.objects.filter(name="member"))
+    Client().post("/accounts/password/reset/", {"email": "who@example.org"})
+    html = [c for c, t in mail.outbox[0].alternatives if t == "text/html"][0]
+    assert "<img src=" not in html and "Club&lt;img" in html
+    assert "Reset my password</span></font></a>" in html, "the button is still drawn"

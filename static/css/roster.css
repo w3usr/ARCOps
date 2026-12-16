@@ -144,19 +144,6 @@
 .slot-dialog .rows.people form.inline {
   margin: 0;
 }
-.fold-more {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  padding: var(--space-1) var(--space-2);
-  border-radius: var(--r-button);
-  color: var(--fg);
-  font-weight: 700;
-  font-size: var(--t-small);
-}
-.r-fold:hover .fold-more {
-  background: color-mix(in srgb, var(--fg) 7%, transparent);
-}
 .rosterhead h2,
 .rosterhead p {
   margin: 0;
@@ -252,6 +239,12 @@
   border-radius: var(--r-field);
   background: var(--surface);
   color: var(--muted);
+}
+/* In the strip a mark is a link to its slot, so it is a target a finger can hit: 24 px square, the
+   floor WCAG 2.5.8 sets when the marks stand closer than that (2px apart). The key's keep their size. */
+.strip-marks > .sm {
+  width: 1.5rem;
+  height: 1.5rem;
 }
 .sm-open {
   border-color: var(--accent);
@@ -390,6 +383,7 @@
 
 .roster {
   --cols: 1;
+  --time-col: 12rem; /* the time column, one width in every row and layout */
   border: 1px solid var(--line);
   border-radius: var(--r-card);
   overflow: hidden;
@@ -397,24 +391,24 @@
 .roster .r-head,
 .roster .r-row {
   display: grid;
-  grid-template-columns: 11rem repeat(var(--cols), minmax(0, 1fr));
+  grid-template-columns: var(--time-col) repeat(var(--cols), minmax(0, 1fr));
 }
 /* The time column is one width in every row, so it holds the widest label the roster draws
-   ("12:00 AM–midnight"), as the list's does; tools/a11y/test_roster_rows.py measures it. */
+   ("11:00 AM–12:00 PM"), as the list's does; tools/a11y/test_roster_rows.py measures it. */
 .roster.grid .r-head,
 .roster.grid .r-row {
-  grid-template-columns: 11rem repeat(auto-fit, minmax(0, 1fr));
+  grid-template-columns: var(--time-col) repeat(auto-fit, minmax(0, 1fr));
 }
 .roster.list .r-row {
-  grid-template-columns: 11rem minmax(0, 1fr);
+  grid-template-columns: var(--time-col) minmax(0, 1fr);
 }
 /* A second zone's column; unused while pages show the viewer's zone only (A38). */
 .roster.grid.twozones .r-head,
 .roster.grid.twozones .r-row {
-  grid-template-columns: 8rem 11rem repeat(auto-fit, minmax(0, 1fr));
+  grid-template-columns: 8rem var(--time-col) repeat(auto-fit, minmax(0, 1fr));
 }
 .roster.list.twozones .r-row {
-  grid-template-columns: 11rem 11rem minmax(0, 1fr);
+  grid-template-columns: var(--time-col) var(--time-col) minmax(0, 1fr);
 }
 .roster .r-zone {
   padding: var(--space-2) var(--space-3);
@@ -640,21 +634,6 @@
 .roster.grid .r-where {
   display: none;
 } /* the column header names it, until the columns stack */
-/* A folded run of open hours: one row across every position, its hours hidden after it (the
-   [hidden] rule in app.css, outside the layers, outranks .r-row's display: grid). */
-.roster .r-foldcell {
-  grid-column: 2 / -1;
-}
-.roster.twozones .r-foldcell {
-  grid-column: 3 / -1;
-}
-.roster .fold-link {
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-1) var(--space-2);
-}
 
 .bulkbar {
   position: sticky;
@@ -836,10 +815,6 @@ form:has(.preview .nothing) .form-actions > [value="fill"] {
   .roster .r-cell.empty {
     display: none;
   }
-  .roster .r-foldcell,
-  .roster.twozones .r-foldcell {
-    grid-column: auto;
-  }
   .roster .r-zone {
     padding: 0 var(--space-3) var(--space-1);
   }
@@ -848,12 +823,6 @@ form:has(.preview .nothing) .form-actions > [value="fill"] {
   }
 }
 @media print {
-  .roster .r-row[hidden] {
-    display: grid !important;
-  }
-  .roster .r-fold {
-    display: none;
-  } /* every slot, on paper (FR-65, FR-85) */
   .sidenav,
   .topbar,
   footer.site,

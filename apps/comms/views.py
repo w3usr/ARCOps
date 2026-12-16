@@ -42,7 +42,7 @@ def outbox(request):
     qs = Outbox.objects.select_related("user")
     if picked:
         qs = qs.filter(state__in=picked)
-    since = timezone.now() - timezone.timedelta(days=30)
+    since = timezone.now() - timedelta(days=30)
     recent = Outbox.objects.filter(created__gte=since)
     counts = {
         "total": recent.count(),

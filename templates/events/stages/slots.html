@@ -6,13 +6,8 @@
 slots to the empty hours fill only these. They are chosen only as ranges typed to the minute: no
 grid of hour boxes and no same hours every day. Every form saves in place. Changing them never
   touches a slot.{% endcomment %}
-  <section class="panel" aria-labelledby="air">
-    <header class="panel-head">
-      <div>
-        <h2 id="air">On-air hours</h2>
-        <p>When the club means to be on the air, inside the event's start and end; a split contest's break is the time between two ranges. Generating and adding slots to the empty hours fill only these hours, and an operating slot has to fit inside them.</p>
-      </div>
-    {% if on_air_stretches %}<div class="actions"><form method="post" autocomplete="off" action="{% url 'on_air_save' event.pk %}" {% include "events/stages/_in_place.html" %} class="inline">{% csrf_token %}<input type="hidden" name="what" value="whole"><button type="submit" class="secondary">Use the whole event</button></form></div>{% endif %}</header>
+  <c-panel heading="On-air hours" id="air" help="When the club means to be on the air, inside the event's start and end; a split contest's break is the time between two ranges. Generating and adding slots to the empty hours fill only these hours, and an operating slot has to fit inside them.">
+    {% if on_air_stretches %}<c-slot name="actions"><form method="post" autocomplete="off" action="{% url 'on_air_save' event.pk %}" {% include "events/stages/_in_place.html" %} class="inline">{% csrf_token %}<input type="hidden" name="what" value="whole"><c-button type="submit" variant="secondary">Use the whole event</c-button></form></c-slot>{% endif %}
     <div class="panel-body">
       {% if on_air_stretches %}
         <p><strong>On the air {{ on_air_hours|floatformat:"-1" }} of {{ event_hours|floatformat:"-1" }} hours:</strong></p>
@@ -22,7 +17,7 @@ grid of hour boxes and no same hours every day. Every form saves in place. Chang
       {% if slots_outside %}<p class="msg warning"><span class="lvl">Careful:</span> {{ slots_outside }} slot{{ slots_outside|pluralize }} fall{{ slots_outside|pluralize:"s," }} outside the on-air hours. They stay as they are; cancel them on the roster if they are not wanted.</p>{% endif %}
     </div>
   {% if on_air_stretches %}<ul class="rows list">{% for st in on_air_stretches %}<li><span class="row-ic">{% icon 'clock' 'small' %}</span><span class="grow">{{ st.label }}</span>
-    <form method="post" autocomplete="off" action="{% url 'on_air_save' event.pk %}" {% include "events/stages/_in_place.html" %} class="inline">{% csrf_token %}<input type="hidden" name="what" value="remove"><input type="hidden" name="i" value="{{ st.i }}"><button type="submit" class="ghost danger small">{% icon 'trash' 'small' %}Remove<span class="sr-only"> {{ st.label }}</span></button></form></li>{% endfor %}</ul>{% endif %}
+    <form method="post" autocomplete="off" action="{% url 'on_air_save' event.pk %}" {% include "events/stages/_in_place.html" %} class="inline">{% csrf_token %}<input type="hidden" name="what" value="remove"><input type="hidden" name="i" value="{{ st.i }}"><c-button type="submit" variant="ghost-danger" size="small" icon="trash">Remove<span class="sr-only"> {{ st.label }}</span></c-button></form></li>{% endfor %}</ul>{% endif %}
 <form method="post" autocomplete="off" action="{% url 'on_air_save' event.pk %}" {% include "events/stages/_in_place.html" %} class="stack" aria-labelledby="air-range">
   {% csrf_token %}
   <input type="hidden" name="what" value="range">
@@ -35,43 +30,31 @@ grid of hour boxes and no same hours every day. Every form saves in place. Chang
       {% endfor %}
     </div>
   </div>
-  <footer class="panel-foot"><p>{% if on_air_stretches %}Added to the hours above; one that overlaps or touches a stretch joins it.{% else %}The first range replaces the whole event; each one after it is added.{% endif %} Any part outside the event's start and end is cut off.</p><button type="submit">Add range</button></footer>
+  <footer class="panel-foot"><p>{% if on_air_stretches %}Added to the hours above; one that overlaps or touches a stretch joins it.{% else %}The first range replaces the whole event; each one after it is added.{% endif %} Any part outside the event's start and end is cut off.</p><c-button type="submit">Add range</c-button></footer>
 </form>
-</section>
+</c-panel>
 
-<section class="panel" aria-labelledby="gen">
+<c-panel heading="Slots" id="gen" help="{{ slot_count }} slot{{ slot_count|pluralize }} on the roster.">
   {% comment %}Once a grid exists, the generator adds to the hours that have no slot and keeps
   everything else, people or no people; replacing the grid is the red link in it, only before
   anyone signs up, through its confirmation. Both open in Manage's dialog, as does one slot by
   hand (FR-46), its seats set as it is made (FR-49).{% endcomment %}
-  <header class="panel-head">
-    <div>
-      <h2 id="gen">Slots</h2>
-      <p>{{ slot_count }} slot{{ slot_count|pluralize }} on the roster.</p>
-    </div>
-    {% if positions and event.start %}
-      <div class="actions">
-        {% url 'slots_generate' event.pk as u %}
-        {% if slot_count %}
-          {% include "events/_dialog_link.html" with url=u label="Add slots to the empty hours" icon="plus" %}
-        {% else %}
-          {% include "events/_dialog_link.html" with url=u label="Generate slots" icon="grid" %}
-        {% endif %}
-        {% url 'slot_add' event.pk as u %}
-        {% include "events/_dialog_link.html" with url=u label="Add a slot" icon="plus" %}
-      </div>
-    {% endif %}
-  </header>
+  {% if positions and event.start %}
+    <c-slot name="actions">
+      {% url 'slots_generate' event.pk as u %}
+      {% if slot_count %}
+        {% include "events/_dialog_link.html" with url=u label="Add slots to the empty hours" icon="plus" %}
+      {% else %}
+        {% include "events/_dialog_link.html" with url=u label="Generate slots" icon="grid" %}
+      {% endif %}
+      {% url 'slot_add' event.pk as u %}
+      {% include "events/_dialog_link.html" with url=u label="Add a slot" icon="plus" %}
+    </c-slot>
+  {% endif %}
   <div class="panel-body"><p>{% if not slot_count %}Generating builds the grid: one slot per position per interval across the on-air hours, plus setup and breakdown slots at the ends.{% else %}<strong>Add slots to the empty hours</strong> fills only the time that has no slot yet, in every position, and keeps every slot, seat count and sign-up; it makes operating slots only, and a canceled slot's hour stays empty.{% if signups_exist %} Members have signed up, so the grid can no longer be replaced; add setup, breakdown and other single slots one at a time.{% else %} <strong>Regenerate slots</strong>, in the same place, replaces the whole grid.{% endif %}{% endif %}</p></div>
-</section>
+</c-panel>
 
-<section class="panel" aria-labelledby="lim">
-  <header class="panel-head">
-    <div>
-      <h2 id="lim">Operating limits</h2>
-      <p>School Club Roundup: 6 hours of 24, 24 of the event, breaks of 10 minutes.</p>
-    </div>
-  </header>
+<c-panel heading="Operating limits" id="lim" help="School Club Roundup: 6 hours of 24, 24 of the event, breaks of 10 minutes.">
   <form method="post" autocomplete="off" action="{% url 'limits_save' event.pk %}" {% include "events/stages/_in_place.html" %} class="stack">
     {% csrf_token %}
     <div class="panel-body stack">
@@ -88,8 +71,10 @@ grid of hour boxes and no same hours every day. Every form saves in place. Chang
     </div>
     <footer class="panel-foot">
       <p>Advisory: the roster marks slots that push a day or the event past a limit and never refuses.</p>
-      <button type="submit">Save limits</button>
+      <c-button type="submit">
+        Save limits
+      </c-button>
     </footer>
   </form>
-</section>
+</c-panel>
 {% endblock %}

@@ -1,12 +1,14 @@
 /* Flow: the outer margins a box owns, in the last layer (app.css), so that what a part sets for
    itself, a stepper's 32 px below it or a fold's 12 px, never pushes against a box's edge. The
    padding is the space there instead: a card's, a section's, a panel's body; and a definition
-   beside its label starts level with it. */
+   beside its label starts level with it. A dialog written into a box is not its first or last line:
+   it opens over the page, centered by its own margin, which a zeroed one here pinned to the foot
+   of the screen. */
 
-:is(.card, .section) > :nth-child(1 of :not(input[type="hidden"])) {
+:is(.card, .section) > :nth-child(1 of :not(input[type="hidden"], dialog)) {
   margin-top: 0;
 } /* a form's hidden fields draw nothing */
-:is(.card, .section) > :last-child {
+:is(.card, .section) > :nth-last-child(1 of :not(dialog)) {
   margin-bottom: 0;
 }
 /* ...and a margin one level down collapses through its parent into that space: a table in its
@@ -16,10 +18,10 @@
 :is(.card, .section) .prose:last-child > :last-child {
   margin-bottom: 0;
 }
-.panel-body > :first-child {
+.panel-body > :nth-child(1 of :not(dialog)) {
   margin-top: 0;
 }
-.panel-body > :last-child {
+.panel-body > :nth-last-child(1 of :not(dialog)) {
   margin-bottom: 0;
 }
 .dl dd > :first-child {

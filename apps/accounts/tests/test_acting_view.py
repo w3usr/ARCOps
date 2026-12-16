@@ -55,10 +55,12 @@ def _just_confirmed(client):
     recent sign-in (apps.accounts.reauth). The raise is taken as having asked a moment before,
     so this stands for a confirmation given for it.
     """
-    from apps.accounts.reauth import ASKED, RAISE
+    from apps.accounts.reauth import ASKED, GIVEN_FOR, RAISE
 
+    back = "/me/level/?raise=sysadmin"
     session = client.session
-    session[ASKED] = {RAISE: time.time() - 1}
+    session[ASKED] = {RAISE: {"at": time.time() - 1, "back": back}}
+    session[GIVEN_FOR] = back
     session.save()
     _records(client, [{"method": "password", "at": time.time(), "reauthenticated": True}])
     return client
@@ -87,7 +89,7 @@ def test_raising_the_level_asks_you_to_confirm_and_is_recorded():
 
     r = c.post("/me/level/", {"view": "sysadmin"})
     assert r.status_code == 302 and r["Location"].startswith("/accounts/reauthenticate/")
-    assert "next=%2Fme%2Flevel%2F" in r["Location"], "and it comes back here"
+    assert "next=%2Fme%2Flevel%2F%3Fraise%3Dsysadmin" in r["Location"], "and it comes back here"
     assert c.session["acting_view"] == "advisor", "nothing has changed yet"
 
     # walking away without confirming leaves the level alone, and says so
@@ -101,7 +103,7 @@ def test_raising_the_level_asks_you_to_confirm_and_is_recorded():
 
     # and with the password accepted on that page, the level rises
     c.post("/me/level/", {"view": "sysadmin"})
-    c.post("/accounts/reauthenticate/", {"password": PASSWORD})
+    c.post("/accounts/reauthenticate/", {"password": PASSWORD, "next": "/me/level/?raise=sysadmin"})
     c.get("/me/level/")
     assert c.session["acting_view"] == "sysadmin"
     assert c.get("/ops/settings/").status_code == 200
@@ -324,6 +326,19 @@ def test_a_confirmation_given_for_something_else_does_not_raise_the_level():
     assert c.session["acting_view"] == "advisor"
 
 
+def test_a_confirmation_counts_only_for_the_page_it_was_given_for():
+    """A raise to Sysadmin is waiting (asked by whoever holds the session) while the person
+    confirms for something else: turning two-step off, or a raise to a lower level. Neither
+    confirmation raises the session to Sysadmin."""
+    c = _signed_in(_sysadmin())
+    c.get("/")
+    for confirmed_for in ("/me/two-step/", "/me/level/?raise=member"):
+        c.post("/me/level/", {"view": "sysadmin"})
+        c.post("/accounts/reauthenticate/", {"password": PASSWORD, "next": confirmed_for})
+        c.get("/me/level/")
+        assert c.session["acting_view"] == "advisor", confirmed_for
+
+
 def test_after_one_confirmed_raise_a_confirmation_for_something_else_still_does_not_raise():
     """An ask is used up with the confirmation it was for: once one raise has asked and been
     confirmed, a later confirmation given for something else (adding a passkey) does not raise."""
@@ -331,7 +346,7 @@ def test_after_one_confirmed_raise_a_confirmation_for_something_else_still_does_
     c.get("/")
     r = c.post("/me/level/", {"view": "sysadmin"})
     assert "/accounts/reauthenticate/" in r["Location"]
-    c.post("/accounts/reauthenticate/", {"password": PASSWORD})
+    c.post("/accounts/reauthenticate/", {"password": PASSWORD, "next": "/me/level/?raise=sysadmin"})
     c.get("/me/level/")  # back from Confirm Access: the raise completes and spends it
     assert c.session["acting_view"] == "sysadmin"
     c.post("/me/level/", {"view": "advisor"})
@@ -352,7 +367,7 @@ def test_an_ask_left_unanswered_does_not_wait_for_a_later_confirmation():
     r = c.post("/me/level/", {"view": "sysadmin"})
     assert "/accounts/reauthenticate/" in r["Location"]  # backed out of Confirm Access
     session = c.session
-    session[ASKED] = {RAISE: time.time() - 60 * 60}  # an hour passes
+    session[ASKED] = {RAISE: {**session[ASKED][RAISE], "at": time.time() - 60 * 60}}  # an hour
     session.save()
 
     c.post("/accounts/reauthenticate/", {"password": PASSWORD})  # confirmed for a passkey

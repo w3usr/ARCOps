@@ -18,7 +18,7 @@
   <input type="hidden" name="action" value="cancel">
   <input type="hidden" name="confirmed" value="yes">
   {% for s in free %}<input type="hidden" name="slots" value="{{ s.pk }}">{% endfor %}
-  <a class="button" href="{% url 'event_detail' event.pk %}">Keep them</a>
-  {% if free %}<button type="submit" class="danger">Cancel {{ free|length }} slot{{ free|length|pluralize }}</button>{% endif %}
+  <c-button href="{% url 'event_detail' event.pk %}">Keep them</c-button>
+  {% if free %}<c-button type="submit" variant="danger">Cancel {{ free|length }} slot{{ free|length|pluralize }}</c-button>{% endif %}
   </form>
 {% endblock %}

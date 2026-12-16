@@ -19,3 +19,5 @@ AUTH_PASSWORD_VALIDATORS = [
     for v in AUTH_PASSWORD_VALIDATORS  # noqa: F405
     if not v["NAME"].endswith("PwnedPasswordValidator")
 ]
+# The reset page's timing floor (apps/accounts/forms.py) would only slow the suite down.
+PASSWORD_RESET_FLOOR_SECONDS = 0

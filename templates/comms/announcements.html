@@ -2,7 +2,9 @@
 {% load richtext nav times %}
 {% block title %}Announcements · {{ club.short_name }} · {{ product.name }}{% endblock %}
 {% block content %}
-  <div class="page-head"><h1>Announcements</h1><div class="actions"><a class="button" href="{% url 'announce_all' %}">{% icon 'megaphone' %}Announce to every member</a></div></div>
+  <c-page-head heading="Announcements">
+    <c-slot name="actions"><c-button href="{% url 'announce_all' %}" icon="megaphone">Announce to every member</c-button></c-slot>
+  </c-page-head>
   <p class="lede">Every announcement sent from the system or recorded as sent outside it, with who sent it, to whom, and the text. To announce to an event's participants, use <strong>Announce</strong> on that event's Manage page.</p>
   {% comment %}Every announcement a row of one panel, folded until it is read.{% endcomment %}
   <div class="panel msgpanel">

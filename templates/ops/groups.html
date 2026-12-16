@@ -38,7 +38,9 @@
       </table>
     </div>
     <div>
-      <button type="submit">Save the levels</button>
+      <c-button type="submit">
+        Save the levels
+      </c-button>
     </div>
   </form>
 
@@ -53,7 +55,9 @@
       <input type="hidden" name="action" value="new">
       <label for="gname">Name</label>
       <input id="gname" name="name" maxlength="60" placeholder="station_manager" required>
-      <button type="submit" class="secondary">Add</button>
+      <c-button type="submit" variant="secondary">
+        Add
+      </c-button>
     </form>
   </section>
 
@@ -64,7 +68,7 @@
         <li>
           {{ row.label }} <span class="muted">({{ row.members }} account{{ row.members|pluralize }})</span>
           {% if row.members == 0 %}
-            <form method="post" autocomplete="off" class="inline">{% csrf_token %}<input type="hidden" name="action" value="delete"><input type="hidden" name="group" value="{{ row.group.pk }}"><button type="submit" class="ghost danger small">{% icon 'trash' 'small' %}Remove</button></form>
+            <form method="post" autocomplete="off" class="inline">{% csrf_token %}<input type="hidden" name="action" value="delete"><input type="hidden" name="group" value="{{ row.group.pk }}"><c-button type="submit" variant="ghost-danger" size="small" icon="trash">Remove</c-button></form>
       {% else %}<span class="muted">· move its holders elsewhere first</span>{% endif %}
         </li>
       {% endfor %}

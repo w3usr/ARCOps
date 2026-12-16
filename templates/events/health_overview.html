@@ -5,7 +5,7 @@
   <p class="crumbs"><a href="{% url 'event_list' %}">Events</a></p>
   <h1>Upcoming events, at a glance</h1>
   <p class="lede">Every published event in the next {{ weeks }} weeks, and how far its slots are covered.</p>
-  <section class="panel" aria-label="Upcoming events">
+  <c-panel label="Upcoming events">
     <div class="toolbar"><nav class="switch" aria-label="Weeks ahead">{% for w in week_choices %}<a href="?weeks={{ w }}"{% if w == weeks %} aria-current="true"{% endif %}>{{ w }} weeks</a>{% endfor %}</nav></div>
     <div class="table-wrap">
       <table class="table data">
@@ -37,5 +37,5 @@
   </tbody>
   </table>
   </div>
-  </section>
+  </c-panel>
 {% endblock %}

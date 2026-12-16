@@ -21,7 +21,7 @@ from django.shortcuts import redirect, render
 from django.views.decorators.http import require_http_methods
 
 from .audit import record
-from .capabilities import APP_LABEL, CAPABILITIES, LABELS
+from .capabilities import APP_LABEL, GRANTABLE
 from .config import setting
 from .groups import label_of
 
@@ -39,7 +39,7 @@ def _rows():
                 "members": group.user_set.count(),
                 "capabilities": [
                     {"code": code, "label": label, "held": code in held}
-                    for code, label in CAPABILITIES
+                    for code, label in GRANTABLE
                 ],
             }
         )
@@ -89,7 +89,7 @@ def groups_page(request):
         changed = []
         on_the_page = Group.objects.filter(pk__in=request.POST.getlist("groups_in_form"))
         for group in on_the_page:
-            wanted = set(request.POST.getlist(f"caps_{group.pk}")) & set(LABELS)
+            wanted = set(request.POST.getlist(f"caps_{group.pk}")) & dict(GRANTABLE).keys()
             held = {p.codename for p in group.permissions.all()}
             if wanted == held:
                 continue
@@ -129,7 +129,7 @@ def groups_page(request):
     return render(
         request,
         "ops/groups.html",
-        {"rows": _rows(), "capabilities": CAPABILITIES},
+        {"rows": _rows(), "capabilities": GRANTABLE},
     )
 
 

@@ -66,6 +66,20 @@ jobs:
         run: python manage.py compile_locale --settings=config.settings.test
       - name: Tests on PostgreSQL
         run: pytest -n auto
+  secrets:
+    # Every commit of the history, not only the push, so a secret that slipped past the hook shows.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Secrets in the history (gitleaks; known false positives in .gitleaksignore)
+        run: |
+          v=8.30.1
+          curl -sSLo gitleaks.tgz "https://github.com/gitleaks/gitleaks/releases/download/v$v/gitleaks_${v}_linux_x64.tar.gz"
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gitleaks.tgz" | sha256sum -c -
+          tar -xzf gitleaks.tgz gitleaks
+          ./gitleaks git --redact --no-banner .
   accessibility:
     # FR-117, TR-36: axe-core over every page of the seeded demo, at desktop and phone width
     # (FR-95). A serious or critical violation fails the build, and a red build is never deployed.

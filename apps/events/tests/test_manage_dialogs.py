@@ -60,7 +60,7 @@ def test_each_step_opens_its_forms_from_buttons_in_one_dialog(officer):
         body = c.get(f"{base}/manage/{tab}/").content.decode()
         assert body.count('<dialog id="manage-dialog"') == 1
         for href, target in re.findall(
-            r'<a class="button (?:secondary|ghost)(?: small)?" href="([^"]+)" hx-get="\1" hx-target="([^"]+)" data-dialog>',
+            r'<a href="([^"]+)" class="button (?:secondary|ghost)(?: small)?" hx-get="\1" hx-target="([^"]+)" data-dialog',
             body,
         ):
             assert target == "#manage-dialog-body"
@@ -114,7 +114,7 @@ def test_the_details_are_read_on_setup_and_edited_on_their_page(officer):
     setup = c.get(f"/events/{ev.pk}/manage/details/").content.decode()
     det = setup.split('<h2 id="det">Details</h2>', 1)[1].split("</section>", 1)[0]
     assert "<dt>Title</dt><dd>Field Day</dd>" in det and "<form" not in det
-    assert re.search(rf'href="/events/{ev.pk}/details/">(<svg.*?</svg>)?Edit details</a>', det)
+    assert re.search(rf'href="/events/{ev.pk}/details/"[^>]*>(<svg.*?</svg>)?Edit details</a>', det)
     page = c.get(f"/events/{ev.pk}/details/").content.decode()
     assert '<h1 id="dialog-title">Edit details</h1>' in page and "tinymce" in page
     form = {"title": "Field Day 2026", "type": "contest", "reminder_hours_before": "24"}
@@ -237,7 +237,10 @@ def test_the_generator_groups_its_fields_and_sizes_its_numbers(officer):
     legends = re.findall(r'<fieldset class="group"><legend>([^<]+)</legend>', page)
     assert legends == ["Slots", "Setup and breakdown", "Seats in each slot"]
     seats = page.split("<legend>Seats in each slot</legend>", 1)[1].split("</fieldset>", 1)[0]
-    assert re.findall(r"<label[^>]*>([^<]+)</label>", seats) == ["Operator", "Mentor"]
+    assert re.findall(r"<label[^>]*>([^<]+?) ?(?:<span class=\"req\"|</label>)", seats) == [
+        "Operator",
+        "Mentor",
+    ]
     assert 'type="number"' not in page and page.count('inputmode="numeric"') == 7
     assert "Hours to operate each day" not in page  # a range a day in the on-air hours
     assert "Setup slots before" in page  # nobody has signed up: Regenerate slots may use it
@@ -271,5 +274,8 @@ def test_a_slot_by_hand_groups_its_seats(officer):
     ev = _build(c)
     page = c.get(f"/events/{ev.pk}/slots/add/").content.decode()
     seats = page.split("<legend>Seats in this slot</legend>", 1)[1].split("</fieldset>", 1)[0]
-    assert re.findall(r"<label[^>]*>([^<]+)</label>", seats) == ["Operator", "Mentor"]
+    assert re.findall(r"<label[^>]*>([^<]+?) ?(?:<span class=\"req\"|</label>)", seats) == [
+        "Operator",
+        "Mentor",
+    ]
     assert 'type="number"' not in page

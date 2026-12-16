@@ -478,7 +478,10 @@ def settings_page(request):
                 kind = KIND_OF.get(key)
                 if kind == "image":
                     upload = request.FILES.get(key)
-                    if request.POST.get(f"{key}__clear") == "on":
+                    if request.POST.get(f"{key}__clear") == "on" and upload:
+                        # Both at once used to clear it and drop the new file without a word.
+                        errors[key] = "Pick a new image or remove this one, not both."
+                    elif request.POST.get(f"{key}__clear") == "on":
                         if current.get(key):
                             images[key] = None
                     elif upload:

@@ -23,7 +23,7 @@ header leaves its own out there.{% endcomment %}
     </div>
     {% if captain %}
       <div class="actions">
-        {% if event.state != "draft" and event.state != "cancelled" %}<a class="button secondary" href="{% url 'event_announce' event.pk %}">{% icon 'megaphone' %}<span class="label">Announce</span></a>{% endif %}
+        {% if event.state != "draft" and event.state != "cancelled" %}<c-button href="{% url 'event_announce' event.pk %}" variant="secondary" icon="megaphone"><span class="label">Announce</span></c-button>{% endif %}
         <c-menu id="event-menu" label="More actions for this event" variant="secondary" size="">
           {% if slots %}<a href="{% url 'roster_csv' event.pk %}">{% icon 'download' 'small' %}Export the roster</a>{% endif %}
           <c-button variant="ghost" icon="copy" commandfor="dup-dlg" command="show-modal">
@@ -36,18 +36,22 @@ header leaves its own out there.{% endcomment %}
         </c-menu>
         {% comment %}FR-42: the copy on new dates. One dialog for the page, opened from the menu
         above and from the Publish step; every date moves with the start typed here.{% endcomment %}
-        <dialog id="dup-dlg" class="slot-dialog confirm-dialog" aria-labelledby="dup-h">
-          <h2 id="dup-h">Duplicate this event</h2>
+        <c-confirm id="dup-dlg" heading="Duplicate this event">
           <p>A draft copy with the same start and end, on-air hours, locations, slot grid, sign-up rules and openings, and nobody signed up.{% if start %} Everything moves with the start you give it.{% endif %}</p>
           <form method="post" autocomplete="off" action="{% url 'event_duplicate' event.pk %}" class="stack">
             {% csrf_token %}
-            {% if start %}<div class="field"><label for="dup-start">The copy starts</label><input id="dup-start" name="start" type="datetime-local" autocomplete="off" value="{{ start|date:'Y-m-d\TH:i' }}" data-instant required><span class="helptext">This one starts {{ start|utc_time }}.</span></div>{% endif %}
-            <div class="confirm-actions">
-              <button type="button" class="secondary" commandfor="dup-dlg" command="close">Close</button>
-              <button type="submit">Make the copy</button>
-            </div>
+            {% if start %}
+              <c-field label="The copy starts" for="dup-start" help="This one starts {{ start|utc_time }}.">
+                <input id="dup-start" name="start" type="datetime-local" autocomplete="off" value="{{ start|date:'Y-m-d\TH:i' }}" data-instant required>
+              </c-field>
+            {% endif %}
+            <c-confirm.actions dialog="dup-dlg" keep="Close">
+              <c-button type="submit">
+                Make the copy
+              </c-button>
+            </c-confirm.actions>
           </form>
-        </dialog>
+        </c-confirm>
       </div>
     {% endif %}
   </div>

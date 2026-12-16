@@ -15,6 +15,8 @@ from __future__ import annotations
 
 from allauth.account.models import EmailAddress
 from django.core import signing
+from django.core.exceptions import ValidationError
+from django.core.validators import validate_email
 from django.db import IntegrityError, transaction
 from django.urls import reverse
 
@@ -61,7 +63,13 @@ def sign_in_addresses(user: User) -> set[str]:
     from django.utils import timezone
 
     within_window = bool(user.verification_deadline and user.verification_deadline > timezone.now())
-    return {a.address.lower() for a in user.addresses.all() if a.confirmed or within_window}
+    # Only the address joined with: one added later is somebody's word for it, nothing more.
+    joined = user.joined_with.lower() if within_window else ""
+    return {
+        a.address.lower()
+        for a in user.addresses.all()
+        if a.confirmed or a.address.lower() == joined
+    }
 
 
 def for_delivery(user: User) -> list[str]:
@@ -83,6 +91,15 @@ def display(user: User) -> str:
     return ""
 
 
+def is_address(text: str) -> bool:
+    """Whether this is a bare email address, as add() requires."""
+    try:
+        validate_email(text)
+    except ValidationError:
+        return False
+    return True
+
+
 @transaction.atomic
 def add(
     user: User,
@@ -99,6 +116,7 @@ def add(
     address = (address or "").strip().lower()
     if not address:
         raise ValueError("an address is required")
+    validate_email(address)  # a bare address: no display name or comment to ride in club mail
     # Refused whether or not it is confirmed here: an address another account has confirmed could
     # never be confirmed on this one, and adding it would mail that person a link meant for
     # somebody else. Two accounts may still both hold one nobody has confirmed.
@@ -186,6 +204,10 @@ def mirror(user: User) -> None:
         with transaction.atomic():
             EmailAddress.objects.filter(user=user).exclude(email__in=want).delete()
             for address in want:
+                # A row another account kept from a window that has since closed holds nothing.
+                for stale in EmailAddress.objects.filter(email=address).exclude(user=user):
+                    if address not in sign_in_addresses(stale.user):
+                        stale.delete()
                 EmailAddress.objects.get_or_create(
                     user=user, email=address, defaults={"verified": True}
                 )

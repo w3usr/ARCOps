@@ -2,6 +2,7 @@
 
 .card {
   background: var(--panel);
+  --under: var(--panel);
   border: 1px solid var(--line);
   border-radius: var(--r-card);
   padding: var(--space-4) var(--space-5);
@@ -21,6 +22,7 @@
   margin: 0 0 var(--space-5);
   padding: var(--space-4) var(--space-5);
   background: var(--panel);
+  --under: var(--panel);
   border: 1px solid var(--line);
   border-radius: var(--r-card);
   min-width: 0;
@@ -45,6 +47,7 @@
      </section> */
 .panel {
   background: var(--panel);
+  --under: var(--panel);
   border: 1px solid var(--line);
   border-radius: var(--r-card);
   margin: 0 0 var(--space-5);
@@ -398,6 +401,31 @@ button:disabled {
 .table.data td.row-actions {
   text-align: right;
   white-space: nowrap;
+}
+/* A table wider than its panel scrolls inside .table-wrap; its row's actions (Revoke, ⋮) stay at
+   the right edge in view, over the columns sliding under them, rather than scrolled out of it.
+   Opaque, in the color of what the table stands on (--under: the canvas, or the white of the box
+   holding it), so the columns pass under; the row's hover tint is laid over again. A phone stacks
+   the table into cards (tables.css), where nothing scrolls. */
+@media not (max-width: 40rem) {
+  .table.data td.row-actions,
+  .table.data:has(td.row-actions) thead th:last-child {
+    position: sticky;
+    right: 0;
+    background: var(--under, var(--canvas));
+  }
+  .table.data:has(td.row-actions) thead th:last-child {
+    background: var(--panel-head);
+  }
+  /* A pinned cell stacks its own content, so the next row's would cover this one's tooltip. */
+  .table.data td.row-actions:is(:hover, :focus-within) {
+    z-index: 1;
+  }
+  .table.data tbody tr:hover td.row-actions {
+    background-image: linear-gradient(
+      color-mix(in srgb, var(--fg) 3%, transparent) 0 0
+    );
+  }
 }
 /* nowrap does not reach into a flex row: a form of buttons wrapped there, the table having
    narrowed the column to its widest button (Entry links). */

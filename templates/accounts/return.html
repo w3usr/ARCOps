@@ -9,9 +9,11 @@ address (FR-120, FR-125). The record is theirs, so it is named; the password is
   <form method="post" autocomplete="off" class="stack">
     {% csrf_token %}
     {{ form.non_field_errors }}
-    {% for f in form %}<div class="field">{{ f.label_tag }}{{ f }}{% if f.help_text %}<span class="helptext">{{ f.help_text }}</span>{% endif %}{{ f.errors }}</div>{% endfor %}
+    {% for f in form %}<c-field :f="f" />{% endfor %}
     <div>
-      <button type="submit">Come back</button>
+      <c-button type="submit">
+        Come back
+      </c-button>
     </div>
   </form>
 {% endblock %}

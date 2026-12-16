@@ -110,7 +110,6 @@ def event_detail(request, pk):
         event,
         request.user,
         filter=request.GET.get("filter", ""),
-        open_fold=request.GET.get("open", ""),  # a folded run, opened without JavaScript
     )
     return render(
         request,

@@ -18,21 +18,21 @@
       <p>{% if plan %}{{ plan|length }} slot{{ plan|length|pluralize }} change{{ plan|length|pluralize:"s," }}. Everyone signed up keeps their seat, and a seat added is offered to the waitlist.{% else %}No slot changes.{% endif %}</p>
       {% if refused %}<p class="msg warning"><span class="lvl">Careful:</span> {{ refused|length }} slot{{ refused|length|pluralize }} {{ refused|length|pluralize:"is,are" }} left as {{ refused|length|pluralize:"it is,they are" }}, because people hold more seats than {{ refused|length|pluralize:"it,they" }} would have:</p>
       <ul class="list">{% for r in refused %}<li>{{ r }}</li>{% endfor %}</ul>{% endif %}
-    <div class="actions">{% if plan %}<button type="submit" name="step" value="apply">Change seats on {{ plan|length }} slot{{ plan|length|pluralize }}</button> {% endif %}<button type="submit" name="step" value="" class="secondary">Change the numbers</button> <a class="button secondary" href="{% url 'event_detail' event.pk %}">Keep them as they are</a></div>
+    <div class="actions">{% if plan %}<c-button type="submit" name="step" value="apply">Change seats on {{ plan|length }} slot{{ plan|length|pluralize }}</c-button> {% endif %}<c-button type="submit" name="step" value="" variant="secondary">Change the numbers</c-button> <c-button href="{% url 'event_detail' event.pk %}" variant="secondary">Keep them as they are</c-button></div>
 {% else %}
   <p>For each role, leave its seats as they are, or set, add or remove a number of seats on every slot you ticked.</p>
   {% for r in roles %}
     <fieldset class="group">
       <legend>{{ r.label }}</legend>
       <div class="row">
-        <div class="field"><label for="op-{{ r.key }}">Change</label><select id="op-{{ r.key }}" name="op_{{ r.key }}">{% for k, label in ops %}<option value="{{ k }}"{% if k == r.op %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
-        <div class="field">
-          <label for="n-{{ r.key }}">Seats</label><input id="n-{{ r.key }}" name="n_{{ r.key }}" type="number" min="0" max="20" value="{{ r.n }}">
-        </div>
+        <c-field label="Change" for="op-{{ r.key }}"><select id="op-{{ r.key }}" name="op_{{ r.key }}">{% for k, label in ops %}<option value="{{ k }}"{% if k == r.op %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></c-field>
+        <c-field label="Seats" for="n-{{ r.key }}">
+          <input id="n-{{ r.key }}" name="n_{{ r.key }}" type="number" min="0" max="20" value="{{ r.n }}">
+        </c-field>
       </div>
     </fieldset>
   {% endfor %}
-  <div class="actions"><button type="submit" name="step" value="review">Review the change</button> <a class="button secondary" href="{% url 'event_detail' event.pk %}">Cancel</a></div>
+  <div class="actions"><c-button type="submit" name="step" value="review">Review the change</c-button> <c-button href="{% url 'event_detail' event.pk %}" variant="secondary">Cancel</c-button></div>
 {% endif %}
 </form>
 {% endblock %}

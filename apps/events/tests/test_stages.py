@@ -218,7 +218,7 @@ def test_a_drafts_publish_step_checks_every_step_first(officer):
         "Know before you go",
         "Captains",
     ]
-    links = re.findall(r'href="/events/\d+/manage/([a-z]+)/(?:#cap)?">Change', dl)
+    links = re.findall(r'href="/events/\d+/manage/([a-z]+)/(?:#cap)?"[^>]*>Change', dl)
     assert links == [
         "details",
         "span",

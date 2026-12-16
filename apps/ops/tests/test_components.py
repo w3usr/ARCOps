@@ -133,3 +133,12 @@ def test_a_component_does_not_read_the_page_around_it():
         heading="leak",
     )
     assert "leak" not in html
+
+
+def test_a_page_class_sits_beside_the_variant():
+    assert '<button type="submit" class="wide"' in render(
+        '<c-button type="submit" class="wide">Go</c-button>'
+    )
+    assert 'class="button secondary onward"' in render(
+        '<c-button href="/n/" variant="secondary" class="onward">Next</c-button>'
+    )

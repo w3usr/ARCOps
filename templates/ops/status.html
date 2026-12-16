@@ -34,7 +34,7 @@
               <td data-label="Last run">{% if r.last %}{% if r.last.finished %}{% utc_span r.last.started r.last.finished False %}{% else %}{{ r.last.started|utc_time_short }}{% endif %}{% else %}<span class="muted">never</span>{% endif %}</td>
               <td data-label="Outcome">{% if r.stale %}<span class="tag bad">late</span> {% endif %}{% if r.last %}<span class="tag{% if r.last.outcome == 'ok' %} ok{% elif r.last.outcome == 'failed' %} bad{% endif %}">{% if r.last.outcome == "ok" %}worked{% elif r.last.outcome == "failed" %}failed{% else %}{{ r.last.outcome }}{% endif %}</span>{% endif %}</td>
               <td data-label="Last success">{% if r.last_ok %}{{ r.last_ok.finished|utc_time_short }}{% else %}<span class="muted">never</span>{% endif %}</td>
-              <td data-label="Detail"><small><code>{{ r.last.detail|default:"" }}</code></small></td>
+              <td data-label="Detail"><small>{{ r.last.detail|job_detail }}</small></td>
             </tr>
           {% endfor %}
         </tbody>

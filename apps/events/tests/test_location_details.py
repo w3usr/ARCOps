@@ -44,7 +44,7 @@ def test_a_location_is_edited_on_a_page_with_its_directions_notes_and_rule(offic
     assert "Site lead" in page
     # the step links to the page; it is not one of the dialog's forms
     step = c.get(f"/events/{ev.pk}/manage/locations/").content.decode()
-    assert f'<a class="button secondary small" href="{url}">' in step
+    assert f'<a href="{url}" class="button secondary small"' in step
     slot = _live(ev).first()
     default = rule_for(slot)
     form = {

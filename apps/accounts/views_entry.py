@@ -24,7 +24,7 @@ from apps.ops.audit import record
 from apps.ops.config import setting
 from apps.ops.forms import NoColon
 
-from . import entry
+from . import entry, views_addresses
 from .callsign_first import CallsignFirst, names_block
 from .consent import PrivacyConsentMixin, consent_field
 from .forms import OwnDetails, check_passwords, password_field
@@ -133,8 +133,12 @@ def entry_link_action(request, pk):
 
         n, taken = 0, []
         for u in link.joined.exclude(addresses__confirmed=True).distinct():
+            # The same gate as the waiver on one member's page: never your own, only below you.
+            if u == request.user or not views_addresses.may_edit(request.user, u):
+                continue
             try:
-                entry.mark_verified(request.user, u)
+                if not entry.mark_verified(request.user, u):
+                    continue  # the address they joined with is no longer on the account
             except AddressInUse:  # one clash must not stop the rest
                 taken.append(u.short_name)
                 continue
@@ -288,12 +292,35 @@ def join_form(request, token):
                 # anyone can type an address: it used to bring the account back and sign the
                 # browser in with the password typed here. It now sends the
                 # account a link, changes nothing, and answers as for any address (FR-120).
-                from apps.comms.services import send
+                from apps.comms.services import (
+                    _for_a_minor,
+                    compose,
+                    recipient_addresses,
+                    render_message,
+                )
+                from apps.ops.groups import within_minor_levels
+
+                from .addresses import for_delivery, sign_in_addresses
 
                 url = _base(request) + reverse(
                     "return_through", args=[entry.return_token(returning, link)]
                 )
-                send("account.returning", returning, "account", {"link": url})
+                # The link sets a password and signs in, so it goes only to addresses that already
+                # sign their owner in: one merely typed into a profile proves nothing. A minor's
+                # guardians get it as they would a reset (FR-70; adapter.render_mail).
+                to = {a.lower() for a in for_delivery(returning)} & sign_in_addresses(returning)
+                guardians: list[User] = []
+                if returning.under_18 and within_minor_levels(returning):
+                    active = returning.guardianships.filter(active=True).select_related("guardian")
+                    guardians = [g.guardian for g in active]
+                for g in guardians:
+                    to |= set(recipient_addresses(g)) & sign_in_addresses(g)
+                subject, body = render_message(
+                    "account.returning", {"user": returning, "link": url}
+                )
+                if guardians:
+                    subject, body = _for_a_minor(returning, subject, body)
+                compose(returning, "account", subject, body, to=sorted(to))
                 return render(
                     request, "accounts/join_sent.html", {"link": link, "email": d["email"]}
                 )
@@ -357,8 +384,18 @@ def return_through(request, token):
         return page
     form = SetPasswordForm(user, request.POST or None)
     if request.method == "POST" and form.is_valid():
-        user = bring_back(link.created_by or user, user, form.cleaned_data["new_password1"])
+        user = bring_back(
+            link.created_by or user, user, form.cleaned_data["new_password1"], reviewed=False
+        )
         entry.returned_through(link, user)
+        if user.is_provisional:  # never admitted: back in the officers' review queue (FR-121)
+            entry.notify_officers_of_provisional(user, _base(request))
+        from .mfa import asks_second_step
+
+        if asks_second_step(user):
+            # The mailbox brought them back; the second factor they enrolled still signs them in.
+            messages.success(request, "Welcome back. Sign in with your new password to continue.")
+            return redirect("account_login")
         login(request, user, backend="django.contrib.auth.backends.ModelBackend")
         messages.success(request, "Welcome back. Your record is as you left it.")
         if link.landing_event_id:

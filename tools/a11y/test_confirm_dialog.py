@@ -29,6 +29,10 @@ def test_the_danger_zone_confirms_in_a_dialog(live_server, engine):
         button.click()
         expect(dialog).to_be_visible()
         expect(dialog.get_by_label("Reason")).to_be_focused()
+        # Over the middle of the screen: written into the page's last box, flow.css once zeroed
+        # its margin and pinned it to the foot.
+        box = dialog.bounding_box()
+        assert box and abs(box["y"] - (900 - box["y"] - box["height"])) < 4, box
         found = audit(page)
         assert not found, describe(status, 1280, found)
         page.keyboard.press("Escape")

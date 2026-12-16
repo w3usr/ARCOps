@@ -1491,7 +1491,64 @@ through `self.fields`, and annotations too narrow or missing.
 
 **Decided** by SK on 2026-12-11. *Record:* this addendum.
 
+### A41. TR-35: only the factories tests use
+
+**Original (A22).** Factories for "accounts, invitations and entry links, and an event down to its
+slots, sign-ups, waitlist and captains"; a new test could use them or the older helpers and
+fixtures. Three weeks on, tests used two of the twelve: the account and the guardian
+link. The other ten were reached only by the test that checks each factory saves a row, so they
+were kept and type-checked but protected nothing.
+
+**Decision.**
+- **`apps/factories.py` keeps the account and guardian-link factories**, the two tests use. The
+  invitation, entry-link, event, location, position, slot, role-capacity, sign-up, waitlist and
+  captain factories are removed, with their lines in the factories' own test.
+- **A factory is added with the first test that uses it**, not ahead of one. `factory_boy` stays.
+
+**Decided** by SK on 2026-12-14. *Record:* this addendum.
+
+### A42. FR-118, §2.1: deleting an account is a sysadmin's alone
+
+**Original.** FR-118 and the permissions table give the deletion of an account to a sysadmin
+alone (NAF, 2026-09-19). As built, it was a capability like the others, `delete_accounts`, held
+by a sysadmin by default, and the Permission levels page offered it to any level. A level holding
+it could delete its peers and the accounts above it, because the deletion checked no rank; a
+security scan on 2026-12-15 reported it.
+
+**Decision.**
+- **The capability is never granted to a level.** `apps/ops/capabilities.py` names it in
+  `SYSADMIN_ONLY`; the Permission levels page offers only the rest, and ignores the box if it is
+  posted anyway.
+- **The deletion refuses anyone but a sysadmin** acting at the top level, and a sysadmin's own
+  account (`apps.accounts.services.delete_account`), whatever capabilities the actor holds.
+- **A club that had granted it loses the grant**: migration `ops/0016` takes it off every level
+  and every account it was given to directly. It is not undone by reversing the migration.
+
+**Decided** by SK on 2026-12-15. *Record:* this addendum.
+
+### A43. TR-17, A38: a confirmation counts only for the page it was given for
+
+**Original (A38).** Each guarded act noted when it sent the person to Confirm Access, and the
+next reauthentication within five minutes of that ask counted for it. With two asks waiting, one
+confirmation satisfied both: whoever held a session left open could ask for a raise to Sysadmin,
+or for any other guarded act, while the person confirmed something else, and the person's
+confirmation completed it. A security scan on 2026-12-15 reported it.
+
+**Decision.**
+- **An ask names the page Confirm Access returns to**: `ask(request, act, back)` keeps it, and
+  answers Confirm Access's address with that page as its `next`. A raise's page names the level
+  it raises to (`/me/level/?raise=<level>`).
+- **A confirmation records the page it was given for**: a receiver of the sign-in library's
+  `authentication_step_completed` signal keeps the `next` of every reauthentication, by password
+  or passkey. `is_confirmed(request, act, back)` counts it only if that page is the act's own.
+- The four guarded acts use it: raising the level, the station computer password, adding or
+  taking off one's own address, and turning two-step verification off.
+- **Not covered**: a link that sends the person to Confirm Access for a page they did not ask
+  for. That needs both the session and the person's confirmation, and is accepted.
+
+**Decided** by SK on 2026-12-15. *Record:* this addendum.
+
 <sub>Addendum drafted by Claude (Anthropic), `claude-opus-5-5`, at SK's direction on 2026-10-19
-(A1 to A4), 2026-10-20 (A5), 2026-10-26 (A6), 2026-10-28 (A7), 2026-10-30 (A8), 2026-11-03 (A9), 2026-11-06 (A10), 2026-11-12 (A11), 2026-11-16 (A12, A13), 2026-11-19 (A14, A15), 2026-11-23 (A16 to A19), 2026-11-24 (A20), 2026-11-25 (A21 to A27), 2026-11-27 (A28 and its amendment, A29), 2026-11-30 (A30 to A33), 2026-12-03 (A34, A35), 2026-12-04 (their merge and adoption) 2026-12-08 (A36), 2026-12-09 (A37) 2026-12-10 (A38, A39) and 2026-12-11 (A40), from the dated decision records named in each entry; the
+(A1 to A4), 2026-10-20 (A5), 2026-10-26 (A6), 2026-10-28 (A7), 2026-10-30 (A8), 2026-11-03 (A9), 2026-11-06 (A10), 2026-11-12 (A11), 2026-11-16 (A12, A13), 2026-11-19 (A14, A15), 2026-11-23 (A16 to A19), 2026-11-24 (A20), 2026-11-25 (A21 to A27), 2026-11-27 (A28 and its amendment, A29), 2026-11-30 (A30 to A33), 2026-12-03 (A34, A35), 2026-12-04 (their merge and adoption) 2026-12-08 (A36), 2026-12-09 (A37) 2026-12-10 (A38, A39), 2026-12-11 (A40), 2026-12-14 (A41) and 2026-12-15 (A42, A43), from the dated decision records named in each entry; the
 technical requirements above are unchanged.<br>Co-Authored-By: Claude Opus 5.5
 &lt;noreply@anthropic.com&gt;</sub>

@@ -61,3 +61,27 @@ def test_a_data_table_has_one_link_per_row(live_server, engine):
         assert page.locator("table.data tbody tr").count() >= 2
         assert page.evaluate(ONE_LINK) == []
         browser.close()
+
+
+# A pinned actions cell is painted in the color of what its table stands on, so it reads as part
+# of the row: the canvas on Messages, the white of a box elsewhere.
+PINNED_VS_GROUND = """() => [...document.querySelectorAll('table.data td.row-actions')].map(td => {
+  let el = td.closest('table').parentElement, ground = 'rgba(0, 0, 0, 0)';
+  for (; el; el = el.parentElement) {
+    ground = getComputedStyle(el).backgroundColor;
+    if (ground !== 'rgba(0, 0, 0, 0)' && ground !== 'transparent') break;
+  }
+  return [getComputedStyle(td).backgroundColor, ground];
+}).filter(([cell, ground]) => cell !== ground)"""
+
+
+def test_pinned_actions_take_the_color_under_the_table(live_server, engine):
+    with sync_playwright() as p:
+        browser, page = _kit(p, engine, live_server)
+        for scheme in ("light", "dark"):
+            page.emulate_media(color_scheme=scheme)
+            for path in ("/ops/components/", "/ops/templates/"):
+                page.goto(f"{live_server.url}{path}")
+                assert page.locator("table.data td.row-actions").count() >= 1, path
+                assert page.evaluate(PINNED_VS_GROUND) == [], (scheme, path)
+        browser.close()

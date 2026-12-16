@@ -1,1 +1,1 @@
-{% load nav %}<a class="button {% if ghost %}ghost{% else %}secondary{% endif %}{% if small %} small{% endif %}" href="{{ url }}" hx-get="{{ url }}" hx-target="#manage-dialog-body" data-dialog>{% if icon %}{% if small %}{% icon icon 'small' %}{% else %}{% icon icon %}{% endif %}{% endif %}{{ label }}</a>
+{% load nav %}<c-button href="{{ url }}" variant="{% if ghost %}ghost{% else %}secondary{% endif %}" size="{% if small %}small{% endif %}" icon="{{ icon }}" hx-get="{{ url }}" hx-target="#manage-dialog-body" data-dialog>{{ label }}</c-button>

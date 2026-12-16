@@ -1,13 +1,7 @@
 {% extends "events/stages/_layout.html" %}
 {% load labels nav times %}
 {% block stage %}
-  <section class="panel" aria-labelledby="who">
-    <header class="panel-head">
-      <div>
-        <h2 id="who">Who may sign up</h2>
-        <p>Per role. Each starts from the club's rule, marked Club default, until you change it.</p>
-      </div>
-    </header>
+  <c-panel heading="Who may sign up" id="who" help="Per role. Each starts from the club's rule, marked Club default, until you change it.">
     <form method="post" autocomplete="off" action="{% url 'eligibility_save' event.pk %}" {% include "events/stages/_in_place.html" %} class="stack">
       {% csrf_token %}
       <div class="panel-body stack">
@@ -17,10 +11,7 @@
             <div class="row fit">
               <c-field set label="Categories" help="None ticked: any category.">
                 {% for c in categories %}
-                  <div class="check">
-                    <input type="checkbox" name="cat_{{ r.key }}" value="{{ c.key }}" id="cat-{{ r.key }}-{{ c.key }}"{% if c.key in r.rule.categories %} checked{% endif %}>
-                    <label for="cat-{{ r.key }}-{{ c.key }}">{{ c.label }}</label>
-                  </div>
+                  <c-check id="cat-{{ r.key }}-{{ c.key }}" name="cat_{{ r.key }}" value="{{ c.key }}" checked="{% if c.key in r.rule.categories %}1{% endif %}">{{ c.label }}</c-check>
                 {% endfor %}
               </c-field>
               <c-field label="Minimum license class" for="class-{{ r.key }}">
@@ -32,17 +23,11 @@
               </c-field>
               <c-field set label="Required credentials">
                 {% for ct in credential_types %}
-                  <div class="check">
-                    <input type="checkbox" name="cred_{{ r.key }}" value="{{ ct.key }}" id="cred-{{ r.key }}-{{ ct.key }}"{% if ct.key in r.rule.credentials %} checked{% endif %}>
-                    <label for="cred-{{ r.key }}-{{ ct.key }}">{{ ct.label }}</label>
-                  </div>
+                  <c-check id="cred-{{ r.key }}-{{ ct.key }}" name="cred_{{ r.key }}" value="{{ ct.key }}" checked="{% if ct.key in r.rule.credentials %}1{% endif %}">{{ ct.label }}</c-check>
                 {% endfor %}
               </c-field>
               <c-field set label="Minors">
-                <div class="check">
-                  <input type="checkbox" name="minors_{{ r.key }}" id="minors-{{ r.key }}"{% if r.rule.minors_allowed %} checked{% endif %}>
-                  <label for="minors-{{ r.key }}">May sign up</label>
-                </div>
+                <c-check id="minors-{{ r.key }}" name="minors_{{ r.key }}" checked="{% if r.rule.minors_allowed %}1{% endif %}">May sign up</c-check>
               </c-field>
             </div>
           </fieldset>
@@ -55,20 +40,14 @@
         </c-button>
       </footer>
     </form>
-  </section>
+  </c-panel>
 
-  <section class="panel" aria-labelledby="opn">
-    <header class="panel-head">
-      <div>
-        <h2 id="opn">Openings</h2>
-        <p>When each role opens, and to whom. With no opening listed, a role is open to everyone from publication. List several to open a role to students first and everyone later.</p>
-      </div>
-      <div class="actions">
-        {% url 'opening_add' event.pk as u %}
-        {% include "events/_dialog_link.html" with url=u label="Add opening" icon="plus" %}
-      </div>
-    </header>
+  <c-panel heading="Openings" id="opn" help="When each role opens, and to whom. With no opening listed, a role is open to everyone from publication. List several to open a role to students first and everyone later.">
+    <c-slot name="actions">
+      {% url 'opening_add' event.pk as u %}
+      {% include "events/_dialog_link.html" with url=u label="Add opening" icon="plus" %}
+    </c-slot>
     {% if openings %}<ul class="rows list">{% for o in openings %}<li><span class="grow"><strong>{{ o.role|role_label }}</strong> opens {{ o.opens_at|utc_time_short }} to {% if o.categories %}{% for c in o.categories %}{{ c|category_label }}{% if not forloop.last %}, {% endif %}{% endfor %}{% else %}everyone{% endif %}{% if o.announce %}, announced{% if o.announced_at %} ({{ o.announced_at|utc_time_short }}){% else %} when it opens{% endif %}{% endif %}</span>
     <form method="post" autocomplete="off" action="{% url 'opening_delete' event.pk o.pk %}" {% include "events/stages/_in_place.html" %} class="inline">{% csrf_token %}<c-button type="submit" variant="ghost-danger" size="small" icon="trash">Remove</c-button></form></li>{% endfor %}</ul>{% endif %}
-</section>
+</c-panel>
 {% endblock %}

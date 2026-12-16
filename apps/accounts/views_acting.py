@@ -45,6 +45,12 @@ def _safe_next(request, value: str) -> str:
     return ""
 
 
+def _back(wanted: str) -> str:
+    """Where Confirm Access returns for a raise: it names the level, so a confirmation given for
+    one level never raises the session to another (apps.accounts.reauth)."""
+    return f"{reverse('acting_view')}?{urlencode({'raise': wanted})}"
+
+
 @login_required
 @require_http_methods(["GET", "POST"])
 def acting_view(request):
@@ -65,7 +71,7 @@ def acting_view(request):
         wanted = pending.get("view", "")
         if wanted not in {v["key"] for v in views}:
             raise Http404
-        if not is_confirmed(request, RAISE):
+        if not is_confirmed(request, RAISE, _back(wanted)):
             record(user, "view.raise_refused", user, before={"from": now}, after={"to": wanted})
             messages.error(request, "That was not confirmed, so the level is unchanged.")
             return redirect("acting_view")
@@ -85,13 +91,11 @@ def acting_view(request):
         if raises_privilege(user, now, wanted):
             # Confirmed after an earlier ask for a raise whose return was lost (a forgotten
             # pending request, or this form posted again instead): that ask was this act's.
-            if is_confirmed(request, RAISE):
+            if is_confirmed(request, RAISE, _back(wanted)):
                 spend(request, RAISE)
                 return _raise_to(request, views, now, wanted, nxt)
             request.session[PENDING] = {"view": wanted, "next": nxt, "at": time.time()}
-            ask(request, RAISE)
-            back = reverse("acting_view")
-            return redirect(f"{reverse('account_reauthenticate')}?{urlencode({'next': back})}")
+            return redirect(ask(request, RAISE, _back(wanted)))
         else:
             set_view(request, wanted)
             record(user, "view.lowered", user, before={"from": now}, after={"to": wanted})
