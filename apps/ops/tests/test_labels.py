@@ -9,6 +9,7 @@ from apps.ops.templatetags.labels import (
     break_after_at,
     category_label,
     duration,
+    job_detail,
     kind_label,
     role_label,
     role_labels,
@@ -53,3 +54,17 @@ def test_an_address_may_wrap_after_its_at_and_stays_escaped():
     assert break_after_at("ada.example@university.example") == "ada.example@<wbr>university.example"
     assert break_after_at("<b>x</b>@a.b") == "&lt;b&gt;x&lt;/b&gt;@<wbr>a.b"
     assert break_after_at("no-at-sign") == "no-at-sign"
+
+
+def test_a_jobs_result_reads_as_words_not_a_dictionary():
+    assert job_detail({"db": "ok", "outbox_failed_24h": 0}) == (
+        "Database: ok · Messages failed in the last day: 0"
+    )
+    assert job_detail({"stale": []}) == "Late jobs: none"
+    assert job_detail({"stale": ["notify:reminders", "digest:weekly"]}) == (
+        "Late jobs: notify:reminders, digest:weekly"
+    )
+    assert job_detail({"invitations_deleted": 2}) == "Invitations deleted: 2"
+    assert job_detail({"bytes": 2048}) == "Size: 2.0\xa0KB"
+    assert job_detail({}) == ""
+    assert job_detail(None) == ""

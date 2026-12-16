@@ -11,6 +11,7 @@ from __future__ import annotations
 from datetime import timedelta
 
 from django import template
+from django.template.defaultfilters import filesizeformat
 from django.utils.html import escape, format_html
 from django.utils.safestring import SafeString
 
@@ -146,3 +147,47 @@ def duration(value) -> str:
         return f"{seconds} second{'' if seconds == 1 else 's'}"
     minutes = seconds // 60
     return f"{minutes} minute{'' if minutes == 1 else 's'}"
+
+
+# What a scheduled job reports, in words (the status page, FR-93). A key not here is read as
+# its own words: "invitations_deleted" becomes "Invitations deleted".
+JOB_DETAIL = {
+    "db": "Database",
+    "outbox_failed_24h": "Messages failed in the last day",
+    "stale": "Late jobs",
+    "sent": "Sent",
+    "90": "Sent 90 days ahead",
+    "30": "Sent 30 days ahead",
+    "expired": "Expired",
+    "notices_30": "Sent 30 days ahead",
+    "notices_expiry": "Sent on expiry",
+    "summaries": "Summaries sent",
+    "members": "Members mailed",
+    "events": "Events in it",
+    "openings": "Openings announced",
+    "offers_lapsed": "Waitlist offers lapsed",
+    "completed": "Events completed",
+    "no_show_notices": "No-show notices",
+    "hd": "License records",
+    "am": "Amateur records",
+    "en": "Name records",
+    "table": "Licenses on file",
+    "removed": "Old backups removed",
+    "bytes": "Size",
+}
+
+
+@register.filter
+def job_detail(detail) -> str:
+    """A job's result as "Sent: 0 · Late jobs: none", not the dictionary it was stored as."""
+    if not isinstance(detail, dict):
+        return str(detail or "")
+    parts = []
+    for key, value in detail.items():
+        if isinstance(value, list | tuple):
+            value = ", ".join(map(str, value)) or "none"
+        elif key == "bytes" and isinstance(value, int):
+            value = filesizeformat(value)
+        label = JOB_DETAIL.get(str(key)) or str(key).replace("_", " ").capitalize()
+        parts.append(f"{label}: {value}")
+    return " · ".join(parts)

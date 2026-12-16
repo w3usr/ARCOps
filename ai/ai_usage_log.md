@@ -6571,3 +6571,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Code generation. Measured locally in Chromium with three invitations: the buttons sit on one line at 1024, 1280 and 1440 px; the table fits at 1440 and scrolls 67 px at 1280, the actions pinned. tools/check.sh passes apart from three Firefox tests, Firefox not being installed on this machine (CI runs them). No test was added.
 - **Human Review Status**: Pending review
 - **Git Hash**: bb9089e
+
+## [2026-12-16 13:30 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: At SK's request: the Status page's Detail column showed each job's result as the stored dictionary ({'db': 'ok', 'outbox_failed_24h': 0}), which officers of other clubs should not have to read. It now reads as words ("Database: ok · Messages failed in the last day: 0").
+- **Sections/Files Affected**: apps/ops/templatetags/labels.py (job_detail and its labels for the keys the jobs report; an unlisted key reads as its own words); templates/ops/status.html (the Detail cell); apps/ops/tests/test_labels.py (the filter)
+- **Nature of Contribution**: Code generation. The label tests pass; the page was looked at locally with four sample runs. tools/check.sh passes apart from three Firefox tests, Firefox not being installed on this machine (CI runs them).
+- **Human Review Status**: Pending review
+- **Git Hash**: [pending]
