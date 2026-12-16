@@ -81,6 +81,24 @@ def test_a_peer_is_appointed_only_by_somebody_who_holds_that_capability(club_peo
     assert may_set_access(advisor, officer) and may_set_access(officer, club_people["member"])
 
 
+def test_a_deactivated_account_keeps_its_rank(club_people):
+    """Unticking is_active in the admin leaves the groups in place, and Django then reports no
+    permissions for the account. Its rank comes from the groups, so an officer still does not
+    outrank a deactivated advisor, and may neither change its access nor add an address to it."""
+    from apps.ops.groups import outranks
+
+    advisor, officer = club_people["advisor"], club_people["officer"]
+    advisor.is_active = False
+    advisor.save(update_fields=["is_active"])
+    advisor = User.objects.get(pk=advisor.pk)
+    assert not outranks(officer, advisor)
+    assert not may_set_access(officer, advisor)
+    member = club_people["member"]
+    member.is_active = False
+    member.save(update_fields=["is_active"])
+    assert outranks(officer, User.objects.get(pk=member.pk)), "a deactivated member is still below"
+
+
 def test_nobody_is_made_a_sysadmin_by_an_advisor(club_people):
     """The one thing the ladder does not reach. Sysadmin is a checkbox, not a group, and the
     form only offers it to a sysadmin acting at the top level."""

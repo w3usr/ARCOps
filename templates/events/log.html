@@ -21,7 +21,7 @@
     </form>
   </c-panel>
   {% if log %}
-    <c-panel heading="Operators" id="operators" help="{{ log.qsos }} QSOs, with {{ log.dupes }} dupe{{ log.dupes|pluralize }} left out. Uploaded {{ log.uploaded_at|date:'M j, Y' }}{% if log.uploaded_by %} by {{ log.uploaded_by.short_name }}{% endif %}.">
+    <c-panel heading="Operators" id="operators" help="{{ log.qsos }} QSO{{ log.qsos|pluralize }}, with {{ log.dupes }} dupe{{ log.dupes|pluralize }} left out. Uploaded{% if log.uploaded_by %} by {{ log.uploaded_by.short_name }}{% endif %} on {{ log.uploaded_at|date:'M j, Y' }}.">
       <div class="table-wrap">
         <table class="table data">
           <thead>

@@ -9,6 +9,6 @@
   {% if ask %}
     <form method="post" autocomplete="off">{% csrf_token %}<c-button type="submit">Confirm</c-button></form>
   {% else %}
-    <div class="actions"><a class="button" href="{% url 'my_schedule' %}">Open My {{ product.sked }}</a></div>
+    <div class="actions"><c-button href="{% url 'my_schedule' %}">Open My {{ product.sked }}</c-button></div>
   {% endif %}
 {% endblock %}

@@ -44,7 +44,10 @@ body {
 a {
   color: var(--accent);
 }
-:focus-visible {
+/* A date or time box takes the ring on any focus: WebKit never matches :focus-visible on one, and
+   Chromium drops it on the box's calendar button, so a keyboard left them with no ring at all. */
+:focus-visible,
+input:is([type="date"], [type="time"], [type="datetime-local"]):focus {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
   box-shadow: 0 0 0 2px var(--focus-halo);

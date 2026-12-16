@@ -98,7 +98,7 @@ def test_accepting_the_invitation_brings_the_record_back(people):
     inv = create_invitation(officer, "rae@example.org", "student", False, "")
     c = Client()
     r = c.post(
-        f"/me/invite/{inv.token}/",
+        f"/me/invite/{inv.token}/?m={inv.mail_token}",  # the link mailed to their address
         {
             "first_name": "Rae",
             "last_name": "Turner",
@@ -118,12 +118,48 @@ def test_accepting_the_invitation_brings_the_record_back(people):
     assert Client().login(email="rae@example.org", password=NEW_PASSWORD), "the new password works"
 
 
+def test_the_copied_invitation_link_never_brings_an_account_back(people):
+    """FR-125: the copied link (no `m`) is on every inviting officer's page. Completing it for a
+    member who left used to set their password and sign the browser in as them; now it changes
+    nothing and mails the address the link that proves the mailbox."""
+    from apps.comms.models import Outbox
+
+    officer, advisor, member = people
+    _left(advisor, member)
+    before = member.password
+    inv = create_invitation(officer, "rae@example.org", "student", False, "")
+    mailed = Outbox.objects.filter(subject__icontains="invited").count()
+    c = Client()
+    r = c.post(
+        f"/me/invite/{inv.token}/",
+        {
+            "first_name": "Mallory",
+            "last_name": "Turner",
+            "callsign": "",
+            "password1": "a-Strangers-Password-123!",
+            "password2": "a-Strangers-Password-123!",
+            "consent": "on",
+        },
+    )
+    member.refresh_from_db()
+    assert member.is_archived and not member.is_active, "the account is not brought back"
+    assert member.password == before and member.first_name != "Mallory"
+    assert "_auth_user_id" not in c.session, "nobody is signed in"
+    assert "Check your email" in r.content.decode()
+    inv.refresh_from_db()
+    assert inv.state == Invitation.State.CREATED, "the mailed link still works"
+    msgs = Outbox.objects.filter(subject__icontains="invited").order_by("pk")
+    assert msgs.count() == mailed + 1
+    assert msgs.last().to_addresses == ["rae@example.org"]
+    assert f"/me/invite/{inv.token}/?m={inv.mail_token}" in msgs.last().body_html
+
+
 def _join_as(link, password, **extra):
     c = Client()
     r = c.post(
         f"/join/{link.token}/form/",
         {
-            "email": "rae@example.org",
+            "email": extra.get("email", "rae@example.org"),
             "first_name": extra.get("first_name", "Rae"),
             "middle_name": "",
             "last_name": "Turner",
@@ -148,7 +184,7 @@ def _link(officer, kind):
         kind=kind,
         required_domain="example.org" if kind == EntryLink.Kind.CLASS else "",
         created_by=officer,
-        expires_at=timezone.now() + timezone.timedelta(days=30),
+        expires_at=timezone.now() + dt.timedelta(days=30),
     )
 
 
@@ -176,6 +212,43 @@ def test_a_link_never_brings_an_account_back_without_its_mailbox(people, kind):
     assert "Check your email" in r.content.decode()
     msg = Outbox.objects.filter(user=member, subject__icontains="come back").get()
     assert "/join/return/" in msg.body_html
+
+
+def test_the_return_link_never_goes_to_an_address_that_does_not_sign_in(people):
+    """The return link sets a password and signs in, so an address only typed into the profile,
+    never proved, does not get it. Typed on the join form, it does not even find the account."""
+    from apps.accounts.addresses import add
+    from apps.comms.models import Outbox
+
+    officer, advisor, member = people
+    add(member, "typo@example.org", confirmed=False, delivery=True)
+    _left(advisor, member)
+    link = _link(officer, EntryLink.Kind.COMMUNITY)
+    _join_as(link, NEW_PASSWORD, email="typo@example.org")
+    assert not Outbox.objects.filter(user=member, subject__icontains="come back").exists()
+    _join_as(link, NEW_PASSWORD, email="rae@example.org")
+    msg = Outbox.objects.filter(user=member, subject__icontains="come back").get()
+    assert msg.to_addresses == ["rae@example.org"]
+
+
+def test_a_closed_minors_return_link_goes_to_their_guardians_too(people):
+    """FR-70: a minor is never written to without the guardian, and the message says whose it
+    is (addendum A41). Only proved addresses, the minor's and the guardian's, get the link."""
+    from apps.accounts.addresses import add
+    from apps.accounts.models import Guardianship
+    from apps.comms.models import Outbox
+
+    officer, advisor, _ = people
+    kid = _user("kid@example.org", under_18=True, first_name="Kim", last_name="Kid")
+    add(kid, "kid-typo@example.org", confirmed=False, delivery=True)
+    parent = _user("pat@example.org", first_name="Pat", last_name="Parent")
+    add(parent, "pat-typo@example.org", confirmed=False, delivery=True)
+    Guardianship.objects.create(minor=kid, guardian=parent)
+    _left(advisor, kid, archive=False)
+    _join_as(_link(officer, EntryLink.Kind.COMMUNITY), NEW_PASSWORD, email="kid@example.org")
+    msg = Outbox.objects.filter(user=kid, subject__icontains="come back").get()
+    assert msg.to_addresses == ["kid@example.org", "pat@example.org"]
+    assert msg.subject.startswith("[For ") and "under 18" in msg.body_html
 
 
 @pytest.mark.parametrize("kind", [EntryLink.Kind.CLASS, EntryLink.Kind.COMMUNITY])
@@ -251,6 +324,57 @@ def test_the_log_says_whether_the_returning_account_was_in_the_archive(people):
     assert AuditLog.objects.get(action="member.returned").before["archived"] is False
 
 
+def _closed_provisional(officer):
+    """A community joiner who confirmed their address and closed the account, never reviewed."""
+    from apps.accounts import entry
+
+    link = _link(officer, EntryLink.Kind.COMMUNITY)
+    joiner = entry.join_through_link(
+        link,
+        email="sam@example.org",
+        password=PASSWORD,
+        category="community",
+        base_url="",
+        first_name="Sam",
+        last_name="Stranger",
+    )
+    entry.complete_verification(joiner, "")
+    joiner = User.objects.get(pk=joiner.pk)
+    assert joiner.is_provisional and not joiner.is_member
+    request_closure(joiner)
+    return User.objects.get(pk=joiner.pk), link
+
+
+def test_a_provisional_account_that_closed_comes_back_provisional(people):
+    """FR-121: closing a Provisional account and coming back through a join link used to make it a
+    Member with no officer's review. It comes back Provisional, and the officers are told again."""
+    from apps.accounts import entry
+    from apps.comms.models import Outbox
+
+    officer, advisor, member = people
+    joiner, link = _closed_provisional(officer)
+    told = Outbox.objects.filter(user=officer).count()
+    path = f"/join/return/{entry.return_token(joiner, link)}/"
+    Client().post(path, {"new_password1": NEW_PASSWORD, "new_password2": NEW_PASSWORD})
+    joiner = User.objects.get(pk=joiner.pk)
+    assert joiner.is_provisional and not joiner.is_member
+    assert joiner in entry.pending_review()
+    assert Outbox.objects.filter(user=officer).count() > told
+
+
+def test_a_second_return_at_the_same_moment_still_finds_the_closure(people):
+    """Two submits of the same return link at once: the second decides after the first has given
+    Provisional back, with the account as it read it before. It still does not make a Member."""
+    from apps.accounts.services import bring_back
+
+    officer, advisor, member = people
+    joiner, link = _closed_provisional(officer)
+    stale = User.objects.get(pk=joiner.pk)  # request B's copy, read before A wrote anything
+    bring_back(officer, joiner, NEW_PASSWORD, reviewed=False)  # request A
+    back = bring_back(officer, stale, NEW_PASSWORD, reviewed=False)  # request B
+    assert back.is_provisional and not back.is_member
+
+
 def test_a_bad_return_link_changes_nothing(people):
     officer, advisor, member = people
     _left(advisor, member)
@@ -265,7 +389,7 @@ def test_a_returning_member_takes_the_category_the_new_invitation_sets(people):
     assert member.category != "community"
     inv = create_invitation(officer, "rae@example.org", "community", False, "")
     Client().post(
-        f"/me/invite/{inv.token}/",
+        f"/me/invite/{inv.token}/?m={inv.mail_token}",
         {
             "first_name": "Rae",
             "last_name": "Turner",
@@ -326,3 +450,67 @@ def test_a_minors_invitation_is_refused_at_an_address_an_account_holds(people):
     )
     assert r.status_code == 200 and "restore their account from Members" in r.content.decode()
     assert not Invitation.objects.filter(email="rae@example.org").exists()
+
+
+def test_a_return_link_leaves_an_enrolled_second_factor_to_the_sign_in_page(people):
+    from allauth.mfa.models import Authenticator
+
+    from apps.accounts import entry
+
+    officer, advisor, member = people
+    Authenticator.objects.create(
+        user=member, type=Authenticator.Type.WEBAUTHN, data={"name": "Key", "credential": {}}
+    )
+    member.two_factor_enabled = True
+    member.save(update_fields=["two_factor_enabled"])
+    _left(advisor, member)
+    link = _link(officer, EntryLink.Kind.COMMUNITY)
+    c = Client()
+    r = c.post(
+        f"/join/return/{entry.return_token(member, link)}/",
+        {"new_password1": NEW_PASSWORD, "new_password2": NEW_PASSWORD},
+    )
+    member.refresh_from_db()
+    assert not member.is_archived, "the record still comes back"
+    assert r.status_code == 302 and "/accounts/login/" in r["Location"]
+    assert "_auth_user_id" not in c.session, "only the mailbox spoke; the second factor still asks"
+
+
+def test_an_invitation_back_leaves_an_enrolled_second_factor_to_the_sign_in_page(people):
+    from allauth.mfa.models import Authenticator
+
+    officer, advisor, member = people
+    Authenticator.objects.create(
+        user=member, type=Authenticator.Type.WEBAUTHN, data={"name": "Key", "credential": {}}
+    )
+    member.two_factor_enabled = True
+    member.save(update_fields=["two_factor_enabled"])
+    _left(advisor, member)
+    inv = create_invitation(officer, "rae@example.org", "student", False, "")
+    c = Client()
+    r = c.post(
+        f"/me/invite/{inv.token}/?m={inv.mail_token}",
+        {
+            "first_name": "Rae",
+            "last_name": "Turner",
+            "callsign": "",
+            "password1": NEW_PASSWORD,
+            "password2": NEW_PASSWORD,
+            "consent": "on",
+        },
+    )
+    member.refresh_from_db()
+    assert not member.is_archived and "/accounts/login/" in r["Location"]
+    assert "_auth_user_id" not in c.session, "the invitation link alone does not answer it"
+
+
+def test_an_address_another_account_only_typed_in_does_not_bring_that_account_back(people):
+    """An account that listed somebody's address without proving it, then closed, is not theirs:
+    an invitation to that address starts a new account rather than handing over the closed one."""
+    from apps.accounts import addresses
+
+    officer, advisor, member = people
+    addresses.add(member, "newcomer@example.org", actor=member)  # unconfirmed
+    _left(advisor, member, archive=False)
+    assert returning_account("newcomer@example.org") == (None, "")
+    assert returning_account("rae@example.org")[0] == member

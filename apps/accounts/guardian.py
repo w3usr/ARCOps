@@ -42,6 +42,15 @@ def guardians_of(minor, active_only: bool = True):
     return qs.filter(active=True) if active_only else qs
 
 
+def _may_act_for(minor: User) -> bool:
+    """Suspension, closure and archive take a ward's access away; acting for them must not give
+    it back (FR-91), so a guardian acts only for an account that could sign in by itself. Nor
+    for a ward above Member, a level from before A37: acting would hand the guardian that level."""
+    from apps.ops.groups import within_minor_levels
+
+    return minor.is_active and minor.has_access and within_minor_levels(minor)
+
+
 class ActingForMiddleware:
     def __init__(self, get_response):
         self.get_response = get_response
@@ -57,7 +66,7 @@ class ActingForMiddleware:
                     .select_related("minor")
                     .first()
                 )
-                if link is None:
+                if link is None or not _may_act_for(link.minor):
                     request.session.pop(SESSION_KEY, None)
                 else:
                     minor = link.minor
@@ -94,6 +103,10 @@ def act_start(request, pk):
     link = get_object_or_404(
         Guardianship.objects.select_related("minor"), minor_id=pk, guardian=real, active=True
     )
+    if not _may_act_for(link.minor):
+        return HttpResponseForbidden(
+            "This account's access was removed; a club officer can say why."
+        )
     request.session[SESSION_KEY] = link.minor.pk
     record(real, "guardian.acting_started", link.minor)
     messages.info(

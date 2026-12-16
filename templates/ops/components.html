@@ -65,14 +65,12 @@ contract, drawn by the same components (templates/components/) and CSS the pages
         </c-field>
       </div>
       <c-field set label="Categories" help="None ticked: any category.">
-        <div class="check">
-          <input type="checkbox" id="k-cat-s" name="k-cat" value="student">
-          <label for="k-cat-s">Student</label>
-        </div>
-        <div class="check">
-          <input type="checkbox" id="k-cat-f" name="k-cat" value="faculty">
-          <label for="k-cat-f">Faculty</label>
-        </div>
+        <c-check id="k-cat-s" name="k-cat" value="student">
+          Student
+        </c-check>
+        <c-check id="k-cat-f" name="k-cat" value="faculty">
+          Faculty
+        </c-check>
       </c-field>
       <c-field label="Access expires" for="k-exp" default_tag="Club default">
         <input type="date" id="k-exp" name="k-exp" value="2027-06-30" data-default="2027-06-30">
@@ -80,6 +78,26 @@ contract, drawn by the same components (templates/components/) and CSS the pages
       <c-field label="Reason" for="k-why" error="Say why, for the record.">
         <input id="k-why" name="k-why" aria-invalid="true">
       </c-field>
+    </div>
+  </c-panel>
+
+  <c-panel heading="Tick boxes" id="k-checks">
+    <c-slot name="help">
+      The box, then its words beside it, wrapping there. <code>&lt;c-check :f="form.name" /&gt;</code> for a form's field; otherwise the words go in the slot. A radio button is <code>type="radio"</code>.
+    </c-slot>
+    <div class="panel-body stack">
+      <c-check id="k-c-a" name="k-c" value="yes" checked="1">
+        Announce to members
+      </c-check>
+      <c-check id="k-c-h" name="k-c-h" help="Each device asks once for permission.">
+        Show my messages as browser notifications
+      </c-check>
+      <c-check id="k-c-r" name="k-c-r" type="radio" value="officer" checked="1">
+        Officer
+        <c-slot name="after">
+          <span class="tag warn">asks you to confirm</span>
+        </c-slot>
+      </c-check>
     </div>
   </c-panel>
 
@@ -149,9 +167,9 @@ contract, drawn by the same components (templates/components/) and CSS the pages
         <summary aria-label="Status">Any status</summary>
         <fieldset>
           <legend class="sr-only">Status</legend>
-          <div class="check">
-            <input type="checkbox" id="k-f-a"><label for="k-f-a">Active</label>
-          </div>
+          <c-check id="k-f-a">
+            Active
+          </c-check>
         </fieldset>
       </details>
       <nav class="switch" aria-label="Show">

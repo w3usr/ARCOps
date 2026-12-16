@@ -8,7 +8,9 @@
     {% csrf_token %}
     {% for name, value in fields %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
     <input type="hidden" name="confirmed" value="yes">
-    {% if partial %}<button type="button" class="secondary" data-close>Keep the grid</button>{% else %}<a class="button" href="{% url 'event_step' event.pk 'slots' %}">Keep the grid</a>{% endif %}
-    <button type="submit" class="danger">Replace the grid</button>
+    {% if partial %}<c-button variant="secondary" data-close>Keep the grid</c-button>{% else %}<c-button href="{% url 'event_step' event.pk 'slots' %}">Keep the grid</c-button>{% endif %}
+    <c-button type="submit" variant="danger">
+      Replace the grid
+    </c-button>
   </form>
 {% endblock %}

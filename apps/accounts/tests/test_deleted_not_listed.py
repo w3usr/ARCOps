@@ -124,3 +124,15 @@ def test_a_deleted_account_cannot_be_named_as_a_responsible_adult():
     )
     delete_account(sysadmin, gone, "testing")
     assert gone not in User.objects.with_access().filter(under_18=False)
+
+
+def test_deletion_takes_the_address_joined_with_too():
+    sysadmin = _sysadmin()
+    gone = User.objects.create_user(
+        "kid@example.edu", PASSWORD, groups=["member"], first_name="Kid", last_name="Gone"
+    )
+    gone.joined_with, gone.verification_deadline = "kid@example.edu", timezone.now()
+    gone.save(update_fields=["joined_with", "verification_deadline"])
+    delete_account(sysadmin, gone, "testing")
+    gone.refresh_from_db()
+    assert gone.joined_with == "" and gone.verification_deadline is None

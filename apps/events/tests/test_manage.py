@@ -1,5 +1,6 @@
 """Creating and running an event from the manage page (§2.2, FR-42, FR-46, FR-47, FR-52)."""
 
+import re
 from datetime import timedelta
 
 import pytest
@@ -467,7 +468,10 @@ def test_a_line_stands_in_place_of_publish_while_steps_are_missing(officer):
     soon = timezone.now() + timedelta(days=30)
     Event.objects.filter(pk=built.pk).update(start=soon, end=soon + timedelta(days=1))
     body = c.get(f"/events/{built.pk}/manage/publish/").content.decode()
-    assert '<button type="submit">Publish</button>' in body and "pub-missing" not in body
+    assert (
+        re.search(r'<button type="submit"[^>]*>Publish</button>', body)
+        and "pub-missing" not in body
+    )
 
 
 def test_a_display_only_event_publishes_with_nothing_set_up(officer):

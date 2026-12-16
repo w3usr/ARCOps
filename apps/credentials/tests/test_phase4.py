@@ -3,6 +3,7 @@ summaries (FR-28), revocation (FR-29), re-sign policy on a new version (FR-30), 
 (FR-23), access rosters (FR-31, FR-84), participation (FR-86), and the member roster (FR-87)."""
 
 import datetime as dt
+import re
 
 import pytest
 from django.contrib.auth.models import Group
@@ -73,7 +74,10 @@ def _confirmed(client, password="pw-Testing-123"):
     asks for it every time, and is satisfied by a password or a passkey (§2.6). The page asks
     first: a confirmation counts only after the act asked for it."""
     client.get("/credentials/computer-password/")
-    client.post("/accounts/reauthenticate/", {"password": password})
+    client.post(
+        "/accounts/reauthenticate/",
+        {"password": password, "next": "/credentials/computer-password/"},
+    )
     return client
 
 
@@ -257,7 +261,9 @@ def test_revoke_tells_the_member_and_access_rosters_filter_and_export():
 
     # Contact details are on the roster, and the Status panel opens on Active.
     body = c.get("/credentials/access-rosters/").content.decode()
-    assert "Institution email" in body and "Personal email" in body and "Phone" in body
+    # On screen they share one column, the personal address and phone under the institution's;
+    # the CSV keeps each as its own (below).
+    assert ">Contact<" in body and "Personal email" not in body
     assert "Days</a>" not in body, "the Days column is gone"
     assert "mem@example.org" in body
     lapsed = _approved(mem, t_st, today - dt.timedelta(days=5))
@@ -282,11 +288,17 @@ def test_revoke_tells_the_member_and_access_rosters_filter_and_export():
     first = c.get("/credentials/access-rosters/?sort=expires&dir=asc").content.decode()
     last = c.get("/credentials/access-rosters/?sort=expires&dir=desc").content.decode()
     assert first != last, "reversing a column reverses the page"
+    # A column folded under another on the screen does not sort: the page says what it is sorted by.
+    folded = c.get("/credentials/access-rosters/?sort=approver").content.decode()
+    assert folded.count('aria-sort="ascending"') == 1 and re.search(
+        r'sortlink here"[^>]*>Last<', folded
+    )
 
     csv_body = c.get("/credentials/access-rosters/?format=csv").content.decode()
     assert (
         "Station access" in csv_body
         and "Computer access" in csv_body
+        and ",personal_email,phone," in csv_body
         and AuditLog.objects.filter(action="report.access_rosters_exported").exists()
     )
     # The download is what is on the screen: it follows the filters.
@@ -1194,6 +1206,7 @@ def test_every_way_of_ending_an_account_takes_its_signatures_out_of_the_queue():
     call_command("club_import")
     st, it, t_st, t_it = _setup()
     advisor = _user("adv-ends@example.org", "advisor", category="faculty")
+    sysadmin = _user("root-ends@example.org", "sysadmin")  # only a sysadmin deletes
     c = Client()
     c.force_login(advisor)
 
@@ -1201,7 +1214,7 @@ def test_every_way_of_ending_an_account_takes_its_signatures_out_of_the_queue():
         "closed": lambda actor, u: close_account(actor, u, "left the club"),
         "suspended": lambda actor, u: suspend(actor, u, "conduct"),
         "archived": lambda actor, u: archive_member(actor, u, "graduated"),
-        "deleted": lambda actor, u: delete_account(actor, u, "asked to be removed"),
+        "deleted": lambda actor, u: delete_account(sysadmin, u, "asked to be removed"),
     }
     for n, (how, end) in enumerate(endings.items()):
         member = _user(f"ends{n}@example.org", first_name="Ends", last_name=f"Way{n}")
@@ -1484,3 +1497,19 @@ def test_rotating_the_password_queues_each_holders_message_rather_than_sending_i
     told = Outbox.objects.filter(user__in=holders, subject__contains="password has changed")
     assert told.count() == 3
     assert set(told.values_list("state", flat=True)) == {Outbox.State.QUEUED}
+
+
+def test_an_approver_adding_an_address_to_their_own_account_is_sent_to_confirm_access():
+    call_command("club_import")
+    _, _, t_st, _ = _setup()
+    advisor = _user("adv7@example.org", "advisor", category="faculty")
+    signed = SignedAgreement.objects.create(
+        user=advisor, template=t_st, credential=t_st.credential, signer_name="Ad Visor"
+    )
+    c = Client()
+    c.force_login(advisor)
+    r = c.post(
+        f"/credentials/approvals/{signed.pk}/decide/",
+        {"action": "address_add", "address": "mine@example.edu"},
+    )
+    assert r.status_code == 302 and "/accounts/reauthenticate/" in r["Location"]

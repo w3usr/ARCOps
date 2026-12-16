@@ -631,8 +631,8 @@ def member_edit(request, pk):
                     # Saving returns to the page that reads (docs/INTERFACE.md); the other
                     # actions on this page stay here, because they are usually done in a run.
                     return redirect("member_detail", pk=member.pk)
-        elif views_addresses.handle(request, member):
-            return redirect("member_edit", pk=member.pk)
+        elif handled := views_addresses.handle(request, member):
+            return handled if handled is not True else redirect("member_edit", pk=member.pk)
         elif action == "license_lookup" and actor.may("override_license"):
             # FR-14: the nightly import refreshes every licensed member, so a lookup by hand is
             # for when somebody cannot wait for it, and only a sysadmin forces one. The
@@ -702,11 +702,18 @@ def member_edit(request, pk):
         elif (
             action == "link_guardian" and actor.may("edit_member_privileges") and member.under_18
         ):  # §2.4
-            g = User.objects.by_address(request.POST.get("guardian_email", "")).first()
+            # Only an account that has confirmed the address, and only one: anyone can put an
+            # address on their own account unconfirmed.
+            held = list(
+                User.objects.by_address(
+                    request.POST.get("guardian_email", ""), confirmed_only=True
+                )[:2]
+            )
+            g = held[0] if len(held) == 1 else None
             if g is None or g.under_18 or g == member:
                 messages.error(
                     request,
-                    "No adult account holds that address. Guardians without an account join through the minor's invitation.",
+                    "No adult account has confirmed that address. Guardians without an account join through the minor's invitation.",
                 )
             else:
                 link_guardian(actor, member, g, request.POST.get("relationship", "").strip()[:40])
@@ -808,11 +815,18 @@ def member_edit(request, pk):
             return redirect("member_edit", pk=member.pk)
         elif action == "mark_verified" and may_waive:  # FR-120: the officer's waiver
             try:
-                entry.mark_verified(actor, member)
+                done = entry.mark_verified(actor, member)
             except addresses.AddressInUse as exc:
                 messages.error(request, str(exc))
             else:
-                messages.success(request, "Address marked verified.")
+                if done:
+                    messages.success(request, "Address marked verified.")
+                else:
+                    messages.error(
+                        request,
+                        "Not marked: the address they joined with is no longer on the account. "
+                        "Confirm one of their addresses on its own instead.",
+                    )
             return redirect("member_edit", pk=member.pk)
         else:
             raise Http404

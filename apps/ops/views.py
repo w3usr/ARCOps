@@ -1,5 +1,7 @@
 """Health check (TR-33) and the dashboard."""
 
+from datetime import timedelta
+
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.db import connection
@@ -40,7 +42,7 @@ def healthz(request):
         status = 503
     last = JobRun.objects.filter(name="uls:sync", outcome="ok").order_by("-finished").first()
     body["last_uls_sync"] = last.finished.isoformat() if last and last.finished else None
-    since = timezone.now() - timezone.timedelta(hours=24)
+    since = timezone.now() - timedelta(hours=24)
     body["outbox_failed_24h"] = Outbox.objects.filter(state="failed", created__gte=since).count()
     body["server_errors_24h"] = ServerError.objects.filter(at__gte=since).count()
     body["email_delivery"] = setting("defaults.email_delivery", "off")
@@ -59,7 +61,7 @@ def status(request):
         from django.http import Http404
 
         raise Http404
-    since = timezone.now() - timezone.timedelta(hours=24)
+    since = timezone.now() - timedelta(hours=24)
     recent = Outbox.objects.filter(created__gte=since)
     last_sent = Outbox.objects.filter(state="sent").order_by("-sent_at").first()
     return render(

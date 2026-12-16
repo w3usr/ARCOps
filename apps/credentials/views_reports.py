@@ -58,8 +58,8 @@ def password_manage(request):
     return render(request, "credentials/password_manage.html", {"current": current})
 
 
-# Who holds access, one row per approved agreement. Every column sorts and every column
-# narrows, in the words the members directory uses, because a reader who has learned one table
+# Who holds access, one row per approved agreement, as the CSV lays it out. Every column on the
+# screen sorts and every column narrows, in the words the members directory uses, because a reader who has learned one table
 # has learned this one.
 ROSTER_COLUMNS = [
     {"key": "credential", "label": "Credential"},
@@ -74,6 +74,16 @@ ROSTER_COLUMNS = [
     {"key": "approver", "label": "Approver"},
     {"key": "expires", "label": "Expires"},
     {"key": "status", "label": "Status"},
+]
+# The screen folds four of them under another, so that the table fits a laptop with Revoke in
+# view: the personal address and phone under Contact (the institution address, which it sorts
+# by), the approver under Approved, the status under Expires (the Status filter still narrows
+# by it). A folded column does not sort; the CSV keeps each as its own.
+FOLDED = {"personal_email", "phone", "approver", "status"}
+SCREEN_COLUMNS = [
+    dict(c, label="Contact") if c["key"] == "institution_email" else c
+    for c in ROSTER_COLUMNS
+    if c["key"] not in FOLDED
 ]
 
 # Whether the credential still holds. The roster opens on **Active**, the way the members list
@@ -189,7 +199,7 @@ def access_rosters(request):
         "phone": settled(lambda r: (not r["a"].user.cell_phone, text(r["a"].user.cell_phone))),
         "status": settled(lambda r: (r["status"],)),
     }
-    sort, descending, columns = sorted_columns(request, ROSTER_COLUMNS, keys, "last")
+    sort, descending, columns = sorted_columns(request, SCREEN_COLUMNS, keys, "last")
     rows.sort(key=keys[sort], reverse=descending)
 
     if request.GET.get("format") == "csv":

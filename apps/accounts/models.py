@@ -80,10 +80,14 @@ class UserManager(BaseUserManager["User"]):
     def by_address(self, address: str, confirmed_only: bool = False):
         """Accounts holding this address. Sign-in and reset ask for confirmed ones only; a
         lookup by contact details (an officer searching) does not care."""
-        qs = self.filter(addresses__address__iexact=(address or "").strip())
+        address = (address or "").strip()
         if confirmed_only:
-            qs = qs.filter(addresses__confirmed=True)
-        return qs.distinct()
+            # One filter() call, so both conditions are on the same address row: chained calls
+            # would match an account holding this address unconfirmed and another one confirmed.
+            return self.filter(
+                addresses__address__iexact=address, addresses__confirmed=True
+            ).distinct()
+        return self.filter(addresses__address__iexact=address).distinct()
 
     def create_superuser(self, email: str, password: str | None = None, **extra):
         """A sysadmin: every capability, without being in any group (apps.ops.capabilities)."""
@@ -179,6 +183,8 @@ class User(AbstractBaseUser, PermissionsMixin):
         "EntryLink", null=True, blank=True, on_delete=models.SET_NULL, related_name="joined"
     )
     verification_deadline = models.DateTimeField(null=True, blank=True)  # class links: seven days
+    # The address a class link was joined with: the only one its window lets sign in unproved.
+    joined_with = models.EmailField(blank=True)
     # Two-step verification, asked for rather than inferred. The sign-in library treats any
     # enrolled key as a second factor; here a passkey is a way to sign in, and the second step
     # happens because somebody turned it on, and each member may turn it on or off (§2.6,

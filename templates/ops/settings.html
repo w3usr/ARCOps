@@ -55,10 +55,7 @@
               {% comment %}The empty one says the field was on the form, so none ticked saves as none.{% endcomment %}
               <input type="hidden" name="{{ r.key }}" value="">
               {% for k, name in r.choices %}
-                <div class="check">
-                  <input type="checkbox" id="s-{{ r.key|slugify }}-{{ k }}" name="{{ r.key }}" value="{{ k }}"{% if k in r.value %} checked{% endif %}>
-                  <label for="s-{{ r.key|slugify }}-{{ k }}">{{ name }}</label>
-                </div>
+                <c-check id="s-{{ r.key|slugify }}-{{ k }}" name="{{ r.key }}" value="{{ k }}" checked="{% if k in r.value %}1{% endif %}">{{ name }}</c-check>
               {% endfor %}
               <c-slot name="help">
                 {{ r.help }} <code class="settingkey">{{ r.key }}</code>
@@ -75,9 +72,9 @@
                   <input id="s-{{ forloop.parentloop.counter }}-{{ forloop.counter }}" name="{{ r.key }}" type="color" value="{{ r.value|default:default_accent }}">
                   <code>{{ r.value }}</code></span>
               {% elif r.kind == "image" %}
-                <span class="row">{% if r.url %}<img src="{{ r.url }}" alt="Current {{ r.key }}" class="brand-preview">{% else %}<span class="muted">none</span>{% endif %}
+                <div class="row">{% if r.url %}<img src="{{ r.url }}" alt="Current {{ r.label|lower }}" class="brand-preview">{% else %}<span class="muted">none</span>{% endif %}
                   <input id="s-{{ forloop.parentloop.counter }}-{{ forloop.counter }}" name="{{ r.key }}" type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp,image/x-icon">
-                {% if r.url %}<label class="check inline"><input type="checkbox" name="{{ r.key }}__clear"> remove</label>{% endif %}</span>
+                {% if r.url %}<c-check id="s-{{ forloop.parentloop.counter }}-{{ forloop.counter }}-clear" name="{{ r.key }}__clear">Remove<span class="sr-only"> the {{ r.label|lower }}</span></c-check>{% endif %}</div>
               {% elif r.kind == "rich" %}
                 <textarea id="s-{{ forloop.parentloop.counter }}-{{ forloop.counter }}" name="{{ r.key }}" class="tinymce" data-mce-conf="{{ rich_conf }}">{{ r.value }}</textarea>
               {% elif r.kind == "int" %}
@@ -104,10 +101,14 @@
     {% endfor %}
     <section class="section stack" aria-labelledby="pn">
       <h2 id="pn">Privacy notice</h2>
-      <p class="helptext">Shown at <a href="{% url 'privacy' %}">/privacy/</a> and linked from every page. The advisor approves the text.</p>
-      <textarea id="privacy_notice_html" name="privacy_notice_html" class="tinymce" data-mce-conf="{{ mce_conf }}">{{ privacy_html }}</textarea>
+      <c-field label="Text of the notice" for="privacy_notice_html">
+        <textarea id="privacy_notice_html" name="privacy_notice_html" class="tinymce" data-mce-conf="{{ mce_conf }}">{{ privacy_html }}</textarea>
+        <c-slot name="help">
+          Shown at <a href="{% url 'privacy' %}">/privacy/</a> and linked from every page. The advisor approves the text.
+        </c-slot>
+      </c-field>
     </section>
-    <div>
+    <div class="actions form-actions">
       <c-button type="submit">
         Save settings
       </c-button>

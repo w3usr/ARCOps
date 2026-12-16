@@ -176,7 +176,9 @@ def returning_account(address: str):
     saying why this address cannot be invited. A **suspended** account is not a returning
     member: somebody took its access away on purpose, and a faculty advisor lifts that (FR-91).
     """
-    held = User.objects.by_address((address or "").strip()).first()
+    # Only an account that proved the address owns it: one that merely typed it in must not
+    # receive the invitee, their password and their details (pre-account hijack).
+    held = User.objects.by_address((address or "").strip(), confirmed_only=True).first()
     if held is None:
         return None, ""
     if held.deleted_at:
@@ -194,12 +196,32 @@ def returning_account(address: str):
     return held, ""
 
 
-def bring_back(actor, user: User, password: str = "", **profile) -> User:
+def left_while_provisional(user: User) -> bool:
+    """Whether the account was still Provisional, never admitted, when its access was taken away.
+
+    Read from the audit row that emptied its groups, never simply the newest row: a return
+    already under way writes a newer one, and a second return at the same moment must still find
+    the closure.
+    """
+    from apps.ops.models import AuditLog
+
+    changes = AuditLog.objects.filter(
+        action="groups.changed", subject_type="User", subject_id=str(user.pk)
+    ).order_by("-pk")
+    emptied = next((row for row in changes if not (row.after or {}).get("groups")), None)
+    return bool(emptied and "provisional" in (emptied.before or {}).get("groups", []))
+
+
+def bring_back(actor, user: User, password: str = "", *, reviewed: bool = True, **profile) -> User:
     """Return a closed or archived member to the club, with everything they had.
 
     Their callsign, agreements, participation and addresses are all still there; what changed
     is that they are a member again. A password is set when the person themselves is at the
     form, because they have just proved they hold the address.
+
+    `reviewed` is False when no officer vouched for this return, as through a join link: an
+    account that left while still Provisional comes back Provisional, for an officer to review
+    (FR-121), not a Member.
     """
     was = user.status
     was_archived = user.is_archived
@@ -212,13 +234,20 @@ def bring_back(actor, user: User, password: str = "", **profile) -> User:
         user.set_password(password)
     user.is_active = True
     user.save()
-    readmit(actor, user)
+    if not reviewed and left_while_provisional(user):
+        set_access(actor, user, ["provisional"], "returned before review")
+    else:
+        readmit(actor, user)
     record(actor, "member.returned", user, before={"status": was, "archived": was_archived})
     return User.objects.get(pk=user.pk)
 
 
 class InvitationUsed(Exception):
     """The invitation was completed (or withdrawn) by another request before this one got to it."""
+
+
+class NeedsMailbox(Exception):
+    """The address belongs to a member who left, and the form was not reached from its mailbox."""
 
 
 @transaction.atomic
@@ -241,6 +270,10 @@ def admit_from_invitation(inv: Invitation, password: str, **profile) -> User:
     callsign = profile.pop("callsign", "")
     returning, _ = returning_account(address)
     if returning is not None:
+        if proof != Address.Proof.MAILBOX:
+            # FR-125: the copied link is on every inviting officer's page, so only the mailed one
+            # may set the password on a record that already exists. Raising undoes the claim.
+            raise NeedsMailbox
         profile.pop("email", None)
         # The category is the invitation's (FR-5): the officer set it for who they are now.
         profile["category"] = inv.category
@@ -664,6 +697,10 @@ def delete_account(actor: User, user: User, reason: str) -> dict:
         raise DeletionRefused(
             "a guardian is deleted only after every linked minor has been converted, re-linked, or deleted"
         )
+    # Sysadmins only, acting at the top level, and never their own account (SYSADMIN_ONLY).
+    at_the_top = actor.is_superuser and getattr(actor, "acting_capabilities", None) is None
+    if not at_the_top or user == actor:
+        raise DeletionRefused("only a sysadmin deletes an account, and never their own")
     # Withdrawn first, and only then are the captains told, so what they hear is saved. If the
     # erasing below fails, the sign-ups are still withdrawn and a second try finishes the job.
     withdrawn = access_removed(actor, user)
@@ -728,6 +765,7 @@ def _erase(actor: User, user: User, reason: str, effects: dict, withdrawn: int) 
     # copies go with the rows, or a deleted account would still answer to its old address.
     from .addresses import mirror
 
+    user.joined_with, user.verification_deadline = "", None  # the joined address goes too
     user.addresses.all().delete()
     mirror(user)
     user.cell_phone = user.callsign = ""

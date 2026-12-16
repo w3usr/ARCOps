@@ -6,24 +6,24 @@
   <form method="post" autocomplete="off" action="{% url 'account_login' %}" class="stack">
     {% csrf_token %}
     {{ form.non_field_errors }}
-    <div class="field">
-      <label for="{{ form.login.id_for_label }}">Email</label>
+    <c-field label="Email" for="{{ form.login.id_for_label }}">
       {{ form.login }}{{ form.login.errors }}
-    </div>
-    <div class="field">
-      <label for="{{ form.password.id_for_label }}">Password</label>
+    </c-field>
+    <c-field label="Password" for="{{ form.password.id_for_label }}">
       {{ form.password }}{{ form.password.errors }}
-    </div>
+    </c-field>
     {% if form.remember %}
-      <div class="check">
-        {{ form.remember }}<label for="{{ form.remember.id_for_label }}">Remember me on this device</label>
-      </div>
+      <c-check :f="form.remember" label="Remember me on this device" />
     {% endif %}
     {{ redirect_field }}
-    <button type="submit" class="wide">Sign in</button>
+    <c-button type="submit" class="wide">
+      Sign in
+    </c-button>
   </form>
   {% if PASSKEY_LOGIN_ENABLED %}
-    <button type="submit" form="mfa_login" id="passkey_login" class="secondary wide">Sign in with a passkey</button>
+    <c-button type="submit" form="mfa_login" id="passkey_login" variant="secondary" class="wide">
+      Sign in with a passkey
+    </c-button>
   {% endif %}
   <p class="auth-links"><a href="{% url 'account_reset_password' %}">Forgot your password?</a></p>
 {% endblock %}

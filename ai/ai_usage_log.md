@@ -6468,6 +6468,14 @@ carries the actual running model ID.
 - **Human Review Status**: Pending review
 - **Git Hash**: 965f1af
 
+## [2026-12-11 14:24 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: The Settings page's "remove" tick box sat misaligned with its word, which a later code review (/code-review, at SK's request) traced to tick boxes being hand-written on each page. At SK's request: a tick-box component, every page moved onto it, and the review's Settings findings fixed.
+- **Sections/Files Affected**: templates/components/check.html (new <c-check>); 19 templates moved onto it (accounts, account/login, comms/announce, credentials/agreements and approvals, events detail, _slot_body, my_schedule, stages/publish and rules, ops/components, ops/settings, _member_pick); templates/ops/settings.html (remove box named for its image, preview alt text, the privacy notice drawn with <c-field>, Save at the right); apps/ops/views_settings.py (remove plus a new file refused, not the upload dropped); tools/check_interface.sh (a hand-written tick box refused); docs/INTERFACE.md (<c-check> row); apps/ops/tests/test_settings_and_privacy.py (the remove box's markup; remove plus upload refused)
+- **Nature of Contribution**: Code generation and edit. The component and the Settings image row, privacy section and kit section were screenshotted in Chromium (WebKit for the first fix only); the roster's and Approvals' select-all boxes were not seen on screen, since the demo has neither. The guard was seen refusing a hand-written tick box. tools/check.sh passes except three Firefox accessibility tests, which need Firefox (run in CI). Not fixed: a ticked remove box comes back unticked after a validation error.
+- **Human Review Status**: Pending review
+- **Git Hash**: fc8262b
+
 ## [2026-12-11 14:56 EST]
 - **Tool**: Claude (Anthropic), claude-opus-5-5
 - **Session Purpose**: Five findings of a code review (/code-review, at SK's request) on the container image, fixed at SK's request: the visitor's address was read from headers a visitor reaching the image directly could forge (sign-in's rate limit and a signature's record); the build could copy an installation's data and secrets files into the image; the release steps left out a new installation's club_import; CI started the image with its own command, not the image's; and the mail relay could not be set from the environment.
@@ -6475,3 +6483,147 @@ carries the actual running model ID.
 - **Nature of Contribution**: Code generation. The new test was written with the fix, not seen failing before it. Built and run locally: the private directories are absent from /app, migrate then club_import run as a job, the default command starts gunicorn with all its options, /healthz answers 200. Mail through a relay was not tried. tools/check.sh passes except three Firefox accessibility tests, which need Firefox (run in CI).
 - **Human Review Status**: Pending review
 - **Git Hash**: 72ea666
+
+## [2026-12-14 12:29 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: Pylance's errors in apps/factories.py (factory_boy is py.typed but re-exports without `__all__`), silenced for that file; then, at SK's request, a pyright check (basic mode) of apps/ and config/. Its 634 findings are Django typing gaps that mypy's Django plugin covers. The one real finding was `timezone.timedelta`, which isn't a public Django API; it's replaced with `datetime.timedelta`.
+- **Sections/Files Affected**: apps/factories.py (pyright file directive); apps/ops/views.py (healthz, status), apps/comms/views.py (outbox), apps/accounts/tests/test_returning_members.py (_link): timezone.timedelta replaced
+- **Nature of Contribution**: Analysis and edit. ruff and mypy pass; the 83 tests covering the changed files pass; tools/check.sh not run. The remaining pyright findings were left as they are.
+- **Human Review Status**: Pending review
+- **Git Hash**: 1aaf71f
+
+## [2026-12-14 13:13 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: A repository audit found ten of the twelve model factories used only by the factories' own test. At SK's request they are removed, keeping the account and guardian-link factories that tests use, and the change is recorded as technical addendum A41.
+- **Sections/Files Affected**: apps/factories.py (invitation, entry-link, event, location, position, slot, role-capacity, sign-up, waitlist and captain factories removed; docstring); apps/ops/tests/test_factories.py (their cases removed); docs/TECHNICAL_REQUIREMENTS.md (addendum A41, the addendum footer's dates)
+- **Nature of Contribution**: Analysis (usage of each factory across the tests); edit; draft (A41). tools/check.sh quick passes; the accessibility sweep was not run (no page changed).
+- **Human Review Status**: Pending review
+- **Git Hash**: 1c5812e
+
+## [2026-12-15 09:40 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: At SK's request, a map of how ARCOps uses the Django ORM, then a check of apps/events/views_manage.py for N+1 queries. Every Manage step and dialog reads a fixed number of queries; the slot generator and its preview read one query per position when filling empty hours. Fixed in the shared slot service, with a query-count test.
+- **Sections/Files Affected**: apps/events/services/slots.py (plan_slots reads every position's slot times in one query; empty_hours takes them as an argument); apps/events/tests/test_query_counts.py (the generator page and its preview at 1 and 5 positions)
+- **Nature of Contribution**: Analysis (ORM usage map; query counts of every page views_manage serves at two sizes, from a temporary test since removed); code generation (the fix and the test). The new test fails without the fix (17 against 21 queries); tools/check.sh quick passes; the accessibility sweep was not run (no page changed).
+- **Human Review Status**: Pending review
+- **Git Hash**: a76305d
+
+## [2026-12-15 14:36 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: At SK's request, reword the event log's Operators line (A61), which ended in two full stops when the uploader's name ends in an initial ("by Test C.."). It now reads "Uploaded by <name> on <date>.", and counts one QSO in the singular.
+- **Sections/Files Affected**: templates/events/log.html (the Operators panel's line); apps/events/tests/test_leaderboard.py (an assertion on the line, for a name ending in an initial)
+- **Nature of Contribution**: Code generation (the template change and the assertion). The assertion fails before the change and passes after; tools/check.sh quick passes; the accessibility sweep was not run (only the line's words changed).
+- **Human Review Status**: Pending review
+- **Git Hash**: 576d40f
+
+## [2026-12-15 16:30 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: At SK's request, a security scan (Claude Security plugin, medium effort) of the sign-in, two-step verification and session code and the settings and templates around it reported 13 findings (7 medium, 6 low). All 13 are fixed here; a /code-review of the fixes then found four more problems in them, also fixed.
+- **Sections/Files Affected**: apps/accounts/addresses.py, entry.py, models.py, migrations/0030_user_joined_with.py (only the address a class link was joined with signs in unproved during its window; the migration records it and clears sign-in rows the rule no longer allows); views_entry.py, views.py, mfa.py (return and invitation links leave an enrolled second factor to the sign-in page; switching two-step on again keeps a required account's grace period; switching it off asks for Confirm Access); guardian.py (no acting for a ward whose access was removed); forms.py, config/settings/test.py (a timing floor on the password-reset page); views_addresses.py, views_members.py, reauth.py, apps/credentials/views.py (adding or removing one's own address asks for Confirm Access); adapter.py (the per-account sign-in lock keyed on the address alone; the lockout notice queued); signals.py (sign-ins that offered no "remember" end with the browser); services.py (deletion clears the joined address); config/urls.py (the sign-in library's own address pages lead to the profile); templates/account/email/password_reset_key_message.html (the club's short name escaped); tests for each in apps/accounts/tests/ and apps/credentials/tests/test_phase4.py
+- **Nature of Contribution**: Analysis (the scan and its verified report); code generation (the fixes, the migration and its data step, the tests). tools/check.sh quick passes; the accessibility sweep was not run. The fixes were not reviewed by the scan's independent verifier panel. Open: an address typed into a class-link join can still keep its owner from confirming it for up to seven days, and a reset mail slower than the reset page's timing floor still shows.
+- **Human Review Status**: Reviewed and verified
+- **Git Hash**: 511a0f6
+
+## [2026-12-15 23:02 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: At SK's request, a security scan (Claude Security plugin, medium effort) of the acting-for, guardian, impersonation, capability and permission-level code reported 5 findings (2 medium, 3 low). The plugin then drafted a fix for each, reviewed by a panel of agents; one passed and is applied here: a deactivated account ranked as holding no capabilities, so an officer outranked a deactivated advisor. The other four findings remain open.
+- **Sections/Files Affected**: apps/ops/groups.py (capabilities_held reads an inactive, non-superuser account's rank from its groups and its own permissions); apps/accounts/tests/test_appointments.py (test_a_deactivated_account_keeps_its_rank)
+- **Nature of Contribution**: Analysis (the scan and its verified report); code generation (the fix and its test). tools/check.sh passes, apart from three Firefox accessibility tests that could not start because Playwright's Firefox is not installed; the same tests pass in Chromium.
+- **Human Review Status**: Pending review
+- **Git Hash**: 0382fa4
+
+## [2026-12-15 23:32 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: At SK's request, fixes for the four findings left open by the earlier security scan of the acting-for, guardian, impersonation and capability code (the plugin's own drafted fixes had not passed its review). At SK's direction, deleting an account is made a sysadmin's alone, as FR-118 already says, recorded as technical addendum A42; the binding of Confirm Access to the page it was given for is recorded as A43, which amends A38.
+- **Sections/Files Affected**: apps/accounts/models.py (by_address matches a confirmed address on the same row); views_members.py (a guardian is linked only by an address they have confirmed, and only when one account holds it); guardian.py, adapter.py (no acting for a ward above Member, and no password-reset copy to their guardians); services.py, apps/ops/capabilities.py, apps/ops/views_groups.py, apps/ops/migrations/0016_deleting_accounts_is_sysadmin_only.py (deletion is a sysadmin's alone; the Permission levels page no longer offers it; the migration removes existing grants); reauth.py, signals.py, views_acting.py, views.py, views_addresses.py, apps/credentials/views.py (each Confirm Access counts only for the page it was given for); docs/TECHNICAL_REQUIREMENTS.md (A42, A43, the addendum footer); tests in apps/accounts/tests/ (test_phase7, test_acting_view, test_addresses, test_two_factor), apps/ops/tests/test_groups_page.py, apps/credentials/tests/test_phase4.py and apps/events/tests/test_bug_batch.py
+- **Nature of Contribution**: Code generation (the fixes, the migration, the tests); draft (A42, A43). Each new test fails without its fix and passes with it. tools/check.sh passes, apart from three Firefox accessibility tests that could not start because Playwright's Firefox is not installed; the quick check passes after the addenda and the migration. The fixes were not reviewed by the scan's independent verifier panel. Open: a link that sends the person to Confirm Access for a page they did not ask for (accepted in A43), and a confirmation for one's own address change is bound to the member page rather than to the address.
+- **Human Review Status**: Pending review
+- **Git Hash**: 2ed6291
+
+## [2026-12-16 00:18 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: At SK's request, the roster no longer folds a run of three or more open hours into one "N open hours · Show them" row; every slot shows in its own row again. Recorded as requirements addendum A62, which reverses that part of A13 and keeps its coverage strip. With the fold gone the roster test measured hours it used to hide, and the widest label ("11:00 AM–12:00 PM") ran past the time column, so the column is widened.
+- **Sections/Files Affected**: apps/events/services/roster.py (the Fold class, the run finder and the open_fold parameter removed; the strip links each hour to its row); apps/events/views.py (no ?open= parameter); templates/events/detail.html (the folded row and the hidden rows removed); static/js/app.js (the fold's open and select handlers removed); static/css/roster.css (the fold's rules and its print rule removed; the time column 11rem to 12rem, named once as --time-col); static/css/app.css (a comment); apps/events/tests/test_roster.py (the fold tests removed; the strip and midnight tests read rows); tools/a11y/test_roster_rows.py (selectors no longer skip folded rows); docs/REQUIREMENTS.md (A62, the addendum footer)
+- **Nature of Contribution**: Code generation (the removal, the column width, the test changes); draft (A62). tools/check.sh passes, apart from three Firefox accessibility tests that could not start because Playwright's Firefox is not installed; tools/a11y/test_roster_rows.py passes in Chromium and WebKit.
+- **Human Review Status**: Pending review
+- **Git Hash**: ea73c5a
+
+## [2026-12-16 10:54 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5 (five subagents of the same model converted the templates; their work was reviewed and finished in the main session)
+- **Session Purpose**: At SK's request, the templates' hand-written interface parts moved to the components (tools/interface_debt.txt, 367 parts in 71 files to 30 in 12), and findings 1–7 of a UI and CSS audit fixed: confirmation dialogs pinned to the foot of the screen; tables scrolling their actions out of view; the Approvals Decide column; field help and errors missing the ids their inputs point to; no focus ring on date and time boxes; small targets; no way to sort a table on a phone.
+- **Sections/Files Affected**: 77 templates in templates/ (accounts, account, events, events/stages, credentials, comms, ops, base.html, 403, 404); templates/components/button.html, panel.html (a class option for a page's own layout class), field.html (help and error ids, the error class, the required mark); apps/ops/templatetags/components.py (button_class joins the page's class); static/css/flow.css (dialogs left out of a box's first and last child), base.css (focus ring on date and time boxes), components.css (row actions pinned while a table scrolls, above phone width), tables.css (the sort links shown on a phone; moved from pages.css), shell.css (icon buttons at least 44 px on a phone; the top bar keeps 44 px up to 60rem; the sidebar name links, moved from pages.css, 24 px), roster.css (coverage strip marks 24 px), forms.css, pages.css; apps/credentials/views_reports.py and templates/credentials/access_rosters.html (Personal email, Phone and Approver shown under Contact and Approved; the screen sorts by its own columns, the folded ones falling back to Last; the CSV unchanged); templates/credentials/approvals.html (a row that cannot be approved shows Careful and no Approve); templates/accounts/roster.html (wide, plain dates); docs/INTERFACE.md (the class option); tools/interface_debt.txt; tests: apps/ops/tests/test_components.py (new test), apps/credentials/tests/test_phase4.py, apps/events/tests (five tests no longer pin attribute order), tools/a11y/test_confirm_dialog.py (the dialog opens centered), tools/a11y/test_form_layout.py
+- **Nature of Contribution**: Code generation (the conversions, the CSS and component fixes, the tests). A /code-review run found three faults in the change (header color, top-bar button size, folded-column sort), each fixed and measured. tools/check.sh quick passes; the accessibility sweep passes in Chromium and WebKit; Firefox not run (not installed). Visible changes: a red * on required fields drawn from a Django form, and no colon after their labels. Open: Access rosters still wider than its panel at 700–1024 px; the greyed "Send to 0" button (finding 8).
+- **Human Review Status**: Pending review
+- **Git Hash**: 7617c32
+
+## [2026-12-16 11:11 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: At SK's request, after a look at ops-dev, where Access rosters still scrolled at 1280 px and hid its Status column: Status folded into the Expires cell, the Active or Expired tag under the date.
+- **Sections/Files Affected**: templates/credentials/access_rosters.html (the Status cell under Expires; the empty row's colspan); apps/credentials/views_reports.py (status among the folded columns; the comment)
+- **Nature of Contribution**: Code generation. The app tests pass; the accessibility sweep for the sysadmin pages passes in Chromium and WebKit; locally the table fits at 1280 px and still scrolls 120–146 px at 700–1024 px with Revoke in view. The Status filter still narrows by it; the CSV keeps Status as its own column; the folded column no longer sorts.
+- **Human Review Status**: Pending review
+- **Git Hash**: 9833d3e
+
+## [2026-12-16 11:20 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: At SK's request, after ops-dev showed Access rosters still 18 px too wide at 1280 px because a full address stayed on one line: an email address on the roster may wrap after its @.
+- **Sections/Files Affected**: apps/ops/templatetags/labels.py (break_after_at, built with format_html so the address stays escaped); templates/credentials/access_rosters.html (the Contact column's two addresses); apps/ops/tests/test_labels.py (the wrap point, escaping, an address with no @)
+- **Nature of Contribution**: Code generation. The app tests pass and the interface check is clean. Measured locally with 44-character addresses: the table fits at 1280 px in Chromium and WebKit, and still scrolls 141–215 px at 800–1024 px with Revoke in view. The accessibility sweep was not rerun for this change.
+- **Human Review Status**: Pending review
+- **Git Hash**: c8dfa48
+
+## [2026-12-16 13:07 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: At SK's request, after SK saw a white Actions column on My schedule and Messages: a data table's pinned actions cell was painted the white of a panel even where the table stands on the gray canvas. It now takes the color of what the table stands on.
+- **Sections/Files Affected**: static/css/components.css (the pinned cell takes --under, the canvas by default; .card, .section and .panel set it to the panel's white); static/css/pages.css (.eventcard sets it too); docs/INTERFACE.md (the surfaces table: what --under is for); tools/a11y/test_kit.py (the pinned cell matches the ground under its table on the components page and Messages, light and dark)
+- **Nature of Contribution**: Code generation. The new test fails without the change and passes with it in Chromium and WebKit; tools/check.sh passes apart from three Firefox tests, Firefox not being installed on this machine (CI runs them).
+- **Human Review Status**: Pending review
+- **Git Hash**: 2496265
+
+## [2026-12-16 13:19 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: At SK's request, after SK saw Make a new link and Revoke stacked in the Invitations table: its Actions cell was the only one without the row-actions class, so its buttons wrapped and did not stay pinned. The cell takes the class; the invitation link box, which then shrank to two letters, keeps a minimum width.
+- **Sections/Files Affected**: templates/accounts/invitations.html (the Actions cell's class); static/css/forms.css (.copyrow.tight input, min-width 8rem)
+- **Nature of Contribution**: Code generation. Measured locally in Chromium with three invitations: the buttons sit on one line at 1024, 1280 and 1440 px; the table fits at 1440 and scrolls 67 px at 1280, the actions pinned. tools/check.sh passes apart from three Firefox tests, Firefox not being installed on this machine (CI runs them). No test was added.
+- **Human Review Status**: Pending review
+- **Git Hash**: bb9089e
+
+## [2026-12-16 13:30 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: At SK's request: the Status page's Detail column showed each job's result as the stored dictionary ({'db': 'ok', 'outbox_failed_24h': 0}), which officers of other clubs should not have to read. It now reads as words ("Database: ok · Messages failed in the last day: 0").
+- **Sections/Files Affected**: apps/ops/templatetags/labels.py (job_detail and its labels for the keys the jobs report; an unlisted key reads as its own words); templates/ops/status.html (the Detail cell); apps/ops/tests/test_labels.py (the filter)
+- **Nature of Contribution**: Code generation. The label tests pass; the page was looked at locally with four sample runs. tools/check.sh passes apart from three Firefox tests, Firefox not being installed on this machine (CI runs them).
+- **Human Review Status**: Pending review
+- **Git Hash**: 33e52d4
+
+## [2026-12-16 14:10 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: At SK's request, who found the Invitations table worse with its two buttons on one line: each row's actions go under a ⋮ menu, as on Members, and the column has no visible heading. Revoke now asks first, as Entry links' does, since a revoked invitation cannot be brought back. Also at SK's request: the ⋮ button's name, shown on hover or focus, was cut off at the table's right edge and covered by the next row's pinned cell; it now opens leftward and its cell rises above the next row's.
+- **Sections/Files Affected**: templates/accounts/invitations.html (the Actions cell and its heading; the Revoke confirmation); static/css/forms.css (a row-end button's name opens leftward); static/css/components.css (a hovered or focused pinned cell above the next row's)
+- **Nature of Contribution**: Code generation. Looked at locally in Chromium at 1280 px: the Invitations table fits with no scroll, the menu and the confirmation pass the axe check and revoke the row, and the name on Members' ⋮ shows whole. tools/check.sh passes apart from three Firefox tests, Firefox not being installed on this machine (CI runs them). No test was added for the tooltip.
+- **Human Review Status**: Pending review
+- **Git Hash**: e8fa4ec
+
+## [2026-12-16 14:50 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: At SK's direction, fix the findings of the security scan of the accounts entry flows (join links, invitations, the address book) that an outsider can reach or that are cheap to close. Four of the patches were suggested by the scan and reviewed here before applying; the rest were written here.
+- **Sections/Files Affected**: apps/accounts/services.py (returning_account finds only an account that confirmed the address; bring_back keeps a never-admitted account Provisional; an invitation brings a member back only from its mailed link); apps/accounts/views.py, views_entry.py, views_members.py, entry.py (the copied-link answer, the come-back mail to confirmed addresses only, the waiver confirms only the joined address and only on accounts the officer may edit); apps/accounts/adapter.py (the lockout notice goes to the account that confirmed the address); apps/accounts/addresses.py and views_addresses.py (an added address must be a bare email address); config/settings/base.py (the cache holds up to 100,000 entries, so a burst cannot cull the sign-in lockout counters); tests in apps/accounts/tests; docs/REQUIREMENTS.md (addendum A63)
+- **Nature of Contribution**: Code generation and review; tests. tools/check.sh passed but for the three Firefox tests that cannot run on this machine.
+- **Human Review Status**: Pending review
+- **Git Hash**: 007ec4b
+
+## [2026-12-16 15:03 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: At SK's request, secret scanning with gitleaks: a hook that refuses a secret in what is staged, and a CI job that scans the whole history on every push.
+- **Sections/Files Affected**: .pre-commit-config.yaml (the gitleaks hook, pinned to v8.30.1); .github/workflows/ci.yml (the secrets job: gitleaks 8.30.1, checked against the release's published checksum, over the full history); .gitleaksignore (three findings in the history that are not secrets: a migration's dependency name, a made-up test password, a test's credential-type key); CLAUDE.md
+- **Nature of Contribution**: Configuration. A full-history scan finds nothing beyond the three ignored findings; the hook refused a planted fake token, which was never committed. The CI job has not run yet.
+- **Human Review Status**: Pending review
+- **Git Hash**: 567c0be
+
+## [2026-12-16 16:25 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: At SK's request, the container image's branch brought up to date with main by a merge (not a rebase, as the branch is pushed), with its conflicts resolved, before a review of the image and of the visitor's-address change.
+- **Sections/Files Affected**: apps/accounts/tests/test_flows.py (both sides' tests kept: the branch's client-address test and main's reset-floor, sign-in-lock, lockout-notice and escaping tests); ai/ai_usage_log.md (every entry from both sides kept, in date order). Merged without conflict: apps/accounts/adapter.py (main's confirmed-only owner lookup, queued lockout notice and per-account lock key beside the branch's client_ip), config/settings/base.py (main's cache MAX_ENTRIES beside the branch's CLIENT_IP_HEADER and mail settings), .github/workflows/ci.yml (main's secrets job beside the branch's image job).
+- **Nature of Contribution**: Merge and conflict resolution. tools/check.sh quick passes on the merged tree. The image was not built: no container daemon was available; the CI image job builds and starts it after a push.
+- **Human Review Status**: Pending review
+- **Git Hash**: 

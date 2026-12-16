@@ -22,6 +22,7 @@ from .forms import OwnDetails, check_passwords, password_field
 from .models import Address, Invitation, User, validate_callsign
 from .services import (
     InvitationUsed,
+    NeedsMailbox,
     admit_from_invitation,
     create_invitation,
     invitation_text,
@@ -48,15 +49,20 @@ def profile_edit(request):
 
 
 @login_required
-@require_http_methods(["POST"])
+@require_http_methods(["GET", "POST"])
 def two_factor(request):
     """Turn two-step verification on or off, which is a deliberate act rather than a side effect
     of enrolling a key (§2.6). Turning it on needs something that can
-    answer the second step; turning it off is refused where the club requires it."""
-    from . import mfa
+    answer the second step; turning it off is refused where the club requires it, and elsewhere
+    asks for Confirm Access first, which comes back here by GET to finish."""
+
+    from . import mfa, reauth
 
     user = request.user
-    wanted = request.POST.get("state") == "on"
+    back = reverse("two_factor")
+    if request.method == "GET" and not reauth.is_confirmed(request, reauth.TWO_FACTOR_OFF, back):
+        return redirect("profile")
+    wanted = request.method == "POST" and request.POST.get("state") == "on"
     if wanted:
         if not mfa.has_factor(user):
             messages.error(
@@ -66,7 +72,10 @@ def two_factor(request):
             )
             return redirect("mfa_index")
         user.two_factor_enabled = True
-        user.two_factor_enabled_at = timezone.now()
+        # Where the club requires it, this date is the grace period's start (mfa.deadline), so
+        # switching on again never restarts it: add a key, switch on, delete it, repeat.
+        if not (mfa.is_required(user) and user.two_factor_enabled_at):
+            user.two_factor_enabled_at = timezone.now()
         user.save(update_fields=["two_factor_enabled", "two_factor_enabled_at"])
         record(user, "two_factor.enabled", user)
         messages.success(request, "Two-step verification is on. Sign-in will ask for it.")
@@ -74,7 +83,10 @@ def two_factor(request):
         messages.error(
             request, "Your access level requires two-step verification, so it cannot be turned off."
         )
+    elif not reauth.is_confirmed(request, reauth.TWO_FACTOR_OFF, back):
+        return redirect(reauth.ask(request, reauth.TWO_FACTOR_OFF, back))
     else:
+        reauth.spend(request, reauth.TWO_FACTOR_OFF)
         user.two_factor_enabled = False
         user.two_factor_enabled_at = None  # the grace period must start afresh if it is required
         user.save(update_fields=["two_factor_enabled", "two_factor_enabled_at"])
@@ -404,7 +416,7 @@ def _accept_as_guardian(request, inv):
             return render(
                 request, "accounts/invitation_invalid.html", {"invitation": inv}, status=410
             )
-        except AddressInUse:
+        except (AddressInUse, NeedsMailbox):  # the form refuses a held address; this is a race
             taken = own if own else inv.guardian_email
             form.add_error(
                 None,
@@ -476,6 +488,26 @@ def accept_invitation(request, token):
                 return render(
                     request, "accounts/invitation_invalid.html", {"invitation": inv}, status=410
                 )
+            except NeedsMailbox:
+                # A member who left comes back only from their own mailbox (FR-125), as through a
+                # join link: the address gets the invitation's mailed link, and nothing changes.
+                from django.conf import settings as dj
+
+                from apps.comms.services import send
+
+                base = dj.SITE_URL or f"{request.scheme}://{request.get_host()}"
+                send(
+                    "invitation",
+                    None,
+                    "account",
+                    {
+                        "link": f"{base}/me/invite/{inv.token}/?m={inv.mail_token}",
+                        "expires": inv.expires_at,
+                        "category": inv.category,
+                    },
+                    to=[inv.email],
+                )
+                return render(request, "accounts/join_sent.html", {"email": inv.email})
             except AddressInUse:
                 # Somebody already has an account at this address, so this invitation cannot
                 # make a second one. Say so on the form: it used to reach the person as a
@@ -493,6 +525,13 @@ def accept_invitation(request, token):
             # thing again here as a flash message put two warnings about one fact on the
             # first page a new member ever sees, and INTERFACE.md already says a standing
             # fact is a banner rather than a message, and to say nothing the page says.
+            from .mfa import asks_second_step
+
+            if asks_second_step(user):
+                # A returning account keeps its enrolled factor; whoever completed the link,
+                # the sign-in page still asks for it.
+                messages.success(request, "Welcome back. Sign in with your new password.")
+                return redirect("account_login")
             login(request, user, backend="django.contrib.auth.backends.ModelBackend")
             messages.success(request, "Welcome. Your account is ready.")
             return redirect("dashboard")

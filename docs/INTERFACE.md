@@ -77,9 +77,10 @@ A34). Each part lives once, in `templates/components/`, and a template calls it 
 
 | Component | Draws | Notes |
 |---|---|---|
-| `<c-button>` | a button, or with `href` a link drawn as one | `variant`: primary (default), secondary, ghost, ghost-danger, danger-outline, danger, as Controls below; `size="small"`; `icon`; `icon_only` with `aria-label`. Any other attribute passes through. An unknown variant is an error, not a plain button. |
+| `<c-button>` | a button, or with `href` a link drawn as one | `variant`: primary (default), secondary, ghost, ghost-danger, danger-outline, danger, as Controls below; `size="small"`; `icon`; `icon_only` with `aria-label`; `class`, a page's own layout class beside the variant (`wide`, `onward`), never a look of its own. Any other attribute passes through. An unknown variant is an error, not a plain button. |
 | `<c-field>` | label, input, help, error, in that order | `:f="form.x"` for a Django form's field; otherwise the input goes in the slot with `label`, `for`, `help` (or `<c-slot name="help">`), `error`, `required`, `tag`, `default_tag`. `set` draws a set of tick boxes as a fieldset, its label the legend (a form's multiple-choice field is drawn so too). On the form field: `default_tag_under` puts the default's tag under the box, and `reveal` (a selector and a value) shows the field only while that control holds it. Short fields share a row: `.row.fit` side by side at their own widths, `.row.pairs` in two columns that line up across rows. |
-| `<c-panel>` | a `section.panel`, its header and footer | `heading` and `id`, or `label` for a panel with no heading; `help`; slots `actions` and `foot`. |
+| `<c-check>` | a tick box or radio button with its label beside it | `:f="form.x"` for a Django form's field (`label` overrides its words); otherwise `id`, the label in the slot (a link or `sr-only` words may sit in it), `type="radio"`, `checked` (any non-empty value), `help`, `wrap`, a class for the wrapper, slot `after` for a tag. Any other attribute goes to the input. A set of them goes in `<c-field set>`. |
+| `<c-panel>` | a `section.panel`, its header and footer | `heading` and `id`, or `label` for a panel with no heading; `help`; `class`, a page's own beside `panel` (`quiet`); slots `actions` and `foot`. |
 | `<c-page-head>` | the page's h1 with its actions at the right | slot `actions`. |
 | `<c-menu>` | a ⋮ menu: its button and the popover list under it (Menus, below) | `id`, unique on the page; `label`, the ⋮'s name read aloud; or `text`, words on the button with its `icon` before and a chevron after; `variant` and `size`, ghost and small unless given. The entries go in the slot: links, `<c-button>`s, forms. |
 | `<c-search>` | the search box and its Search button | `id`, `label` (read aloud only), `value`, `placeholder`, `name` (default `q`). |
@@ -95,7 +96,7 @@ it showed. A part a page needs that no component draws becomes a component, and 
 kit page, before the page uses it.
 
 `tools/check_interface.sh` refuses a hand-written `<button>`, `<dialog>`, `class="button"`,
-`class="field"`, `class="panel"` or `class="page-head"` in any template outside
+`class="field"`, `class="panel"`, `class="page-head"` or `class="check"` in any template outside
 `templates/components/`. The templates written before the components are listed in
 `tools/interface_debt.txt` with how many such parts each still holds; the number may only fall,
 and a template converted in full leaves the list.
@@ -507,6 +508,9 @@ be the one a design system ships as its default still looks like itself.
 | `--canvas` | The ground of the page, a light grey: what panels stand on. |
 | `--panel` | A panel, a card, a dialog, a menu, a field: white in the light theme. |
 | `--panel-head` | A panel's header and footer band, the sidebar, a table's header row. |
+
+A part drawn over others, such as a data table's actions pinned to its right edge, takes `--under`:
+the surface the table stands on, `--canvas` unless a panel, section or card sets it to `--panel`.
 
 - **A state is a word with a colored edge or a colored word**, not a club-tinted fill: an info
   message and a banner take a neutral tint, with the club's color on the icon and the word (SK,

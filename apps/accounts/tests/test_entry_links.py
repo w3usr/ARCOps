@@ -378,7 +378,68 @@ def test_marking_verified_names_a_clash_instead_of_failing_and_changes_nothing(w
     addresses.add(u, "a-free@example.org")
     addresses.add(u, "z-held@example.org")
     addresses.add(holder, "z-held@example.org", confirmed=True)
+    u.joined_with = "z-held@example.org"  # the waiver is for the address joined with
+    u.save(update_fields=["joined_with"])
     r = _as(world["off"]).post(f"/members/{u.pk}/edit/", {"action": "mark_verified"}, follow=True)
     assert r.status_code == 200
     assert "Another account has already confirmed that address." in r.content.decode()
     assert not u.addresses.filter(address="a-free@example.org", confirmed=True).exists()
+
+
+def test_the_waiver_vouches_only_for_the_address_joined_with(world):
+    """An address added after joining is only the joiner's word for it: an officer's waiver, for
+    the whole link or for one account, must not confirm it as theirs."""
+    from django.contrib.auth.models import Group
+
+    from apps.accounts import addresses
+
+    link = _link(world["off"], "class", required_domain="uni.example")
+    joined = []
+    for who in ("kid", "gone", "peer"):
+        form = {**FORM, "email": f"{who}@uni.example", "category": "student"}
+        Client().post(f"/join/{link.token}/form/", form)
+        joined.append(User.objects.by_address(f"{who}@uni.example").get())
+    kid, gone, peer = joined
+    addresses.add(kid, "other@uni.example", actor=kid)
+    addresses.add(gone, "other@uni.example", actor=gone)
+    addresses.remove(gone, "gone@uni.example", actor=gone)
+    peer.groups.set(Group.objects.filter(name="officer"))  # not below the officer who waives
+    c = _as(world["off"])
+    c.post(f"/me/entry-links/{link.pk}/", {"action": "verify_all"})
+    assert addresses.confirmed(kid) == {"kid@uni.example"}
+    assert not addresses.confirmed(gone)
+    assert not addresses.confirmed(peer)
+    r = c.post(f"/members/{gone.pk}/edit/", {"action": "mark_verified"}, follow=True)
+    assert "Not marked" in r.content.decode()
+    assert not addresses.confirmed(gone)
+
+
+def test_a_class_link_window_vouches_only_for_the_address_joined_with(world):
+    from allauth.account.models import EmailAddress
+
+    from apps.accounts import addresses
+
+    link = _link(world["off"], "class", required_domain="uni.example")
+    Client().post(
+        f"/join/{link.token}/form/", {**FORM, "email": "kid@uni.example", "category": "student"}
+    )
+    kid = User.objects.by_address("kid@uni.example").get()
+    # Another person's address, typed in during the window, neither signs in nor holds the address.
+    addresses.add(kid, "other@uni.example", actor=kid)
+    assert addresses.sign_in_addresses(kid) == {"kid@uni.example"}
+    assert not EmailAddress.objects.filter(email="other@uni.example").exists()
+    addresses.remove(kid, "kid@uni.example", actor=kid)
+    assert addresses.sign_in_addresses(kid) == set()
+    # Once the window closes, the joined address no longer keeps its true owner out.
+    addresses.add(kid, "kid@uni.example", actor=kid)
+    kid.verification_deadline = timezone.now() - timedelta(hours=1)
+    kid.save()
+    owner = User.objects.create_user("kid@uni.example", "pw-Testing-123", groups=["member"])
+    assert EmailAddress.objects.get(email="kid@uni.example").user == owner
+
+
+def test_signing_in_by_joining_is_not_remembered_on_the_device(world):
+    link = _link(world["off"], "class", required_domain="uni.example")
+    c = Client()
+    c.post(f"/join/{link.token}/form/", {**FORM, "email": "kid@uni.example", "category": "student"})
+    assert "_auth_user_id" in c.session and c.session.get_expire_at_browser_close()

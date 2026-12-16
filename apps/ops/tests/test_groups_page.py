@@ -66,6 +66,55 @@ def test_a_sysadmin_changes_what_a_group_may_do():
     assert AuditLog.objects.filter(action="group.capabilities_changed").exists()
 
 
+def test_deleting_accounts_is_never_granted_to_a_level():
+    """Sysadmins only: the page does not offer it, and a posted box for it is ignored."""
+    from apps.accounts.services import DeletionRefused, delete_account
+
+    sysadmin = _user("sys@example.org", is_superuser=True)
+    group = Group.objects.get(name="advisor")
+    held = [p.codename for p in group.permissions.all()]
+    c = _as(sysadmin)
+    assert 'value="delete_accounts"' not in c.get("/ops/groups/").content.decode()
+    c.post(
+        "/ops/groups/",
+        {
+            "action": "save",
+            "groups_in_form": [group.pk],
+            f"caps_{group.pk}": [*held, "delete_accounts"],
+        },
+    )
+    advisor = _user("adv@example.org", ["advisor"])
+    assert not advisor.may("delete_accounts")
+    # and the service refuses anyone but a sysadmin at the top level, whatever they hold
+    member = _user("m@example.org", ["member"])
+    with pytest.raises(DeletionRefused):
+        delete_account(advisor, member, "testing")
+    with pytest.raises(DeletionRefused):
+        delete_account(sysadmin, sysadmin, "testing")
+    _user("sys2@example.org", is_superuser=True)  # so sysadmin is not the last one
+    with pytest.raises(DeletionRefused):
+        delete_account(sysadmin, sysadmin, "testing")
+    delete_account(sysadmin, member, "testing")
+    assert not User.objects.get(pk=member.pk).is_active
+
+
+def test_the_migration_takes_deleting_accounts_off_every_level_that_held_it():
+    from importlib import import_module
+
+    from django.apps import apps
+    from django.contrib.auth.models import Permission
+
+    migration = import_module("apps.ops.migrations.0016_deleting_accounts_is_sysadmin_only")
+    row = Permission.objects.get(content_type__app_label="ops", codename="delete_accounts")
+    group = Group.objects.get(name="advisor")
+    group.permissions.add(row)
+    given = _user("given@example.org", ["member"])
+    given.user_permissions.add(row)
+    migration.take_away(apps, None)
+    assert not group.permissions.filter(pk=row.pk).exists()
+    assert not User.objects.get(pk=given.pk).may("delete_accounts")
+
+
 def test_a_club_invents_a_group_of_its_own():
     sysadmin = _user("sys@example.org", is_superuser=True)
     c = _as(sysadmin)

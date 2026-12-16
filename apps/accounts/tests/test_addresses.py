@@ -10,6 +10,7 @@ import re
 import pytest
 from allauth.account.models import EmailAddress
 from django.core import mail
+from django.core.exceptions import ValidationError
 from django.test import Client
 
 from apps.accounts import addresses
@@ -52,6 +53,27 @@ def test_the_account_is_its_key_so_its_addresses_can_all_change():
     assert Client().login(email="mem.new@example.edu", password=PASSWORD)
 
 
+def _confirm_it_is_them(c, user):
+    """Adding or taking off one's own address asks for Confirm Access first."""
+    r = c.post(f"/members/{user.pk}/edit/", {"action": "address_add", "address": ""})
+    assert "/accounts/reauthenticate/" in r["Location"]
+    c.post("/accounts/reauthenticate/", {"password": PASSWORD, "next": f"/members/{user.pk}/edit/"})
+
+
+def test_a_session_alone_cannot_add_or_remove_its_own_addresses():
+    m = _member()
+    addresses.add(m, "mem.home@example.org", actor=m)
+    c = Client()
+    c.force_login(m)
+    for action, address in (
+        ("address_add", "thief@example.org"),
+        ("address_remove", "mem.home@example.org"),
+    ):
+        r = c.post(f"/members/{m.pk}/edit/", {"action": action, "address": address})
+        assert "/accounts/reauthenticate/" in r["Location"], action
+    assert {a.address for a in addresses.on_file(m)} == {"mem@example.edu", "mem.home@example.org"}
+
+
 def test_a_member_adds_an_address_and_confirms_it_from_the_link_sent_to_it(settings):
     from apps.ops.config import set_setting
 
@@ -60,6 +82,7 @@ def test_a_member_adds_an_address_and_confirms_it_from_the_link_sent_to_it(setti
     u = _member()
     c = Client()
     c.force_login(u)
+    _confirm_it_is_them(c, u)
     r = c.post(
         f"/members/{u.pk}/edit/",
         {"action": "address_add", "address": "mem.home@example.org"},
@@ -150,6 +173,7 @@ def test_an_address_another_account_confirmed_is_refused_as_it_is_added():
     other = _member("other@example.edu")
     c = Client()
     c.force_login(other)
+    _confirm_it_is_them(c, other)
     r = c.post(
         f"/members/{other.pk}/edit/",
         {"action": "address_add", "address": "owner@example.edu"},
@@ -168,6 +192,7 @@ def test_an_account_keeps_its_last_address():
         addresses.remove(m, "mem@example.edu", actor=m)
     c = Client()
     c.force_login(m)
+    _confirm_it_is_them(c, m)
     r = c.post(
         f"/members/{m.pk}/edit/",
         {"action": "address_remove", "address": "mem@example.edu"},
@@ -303,3 +328,28 @@ def test_nobody_adds_or_confirms_an_address_on_an_account_at_or_above_their_leve
     below = _member("below@example.edu")  # a member: still helped, as before
     c.post(f"/members/{below.pk}/edit/", {"action": "address_add", "address": "new@example.org"})
     assert "new@example.org" in {a.address for a in addresses.on_file(below)}
+
+
+def test_the_librarys_own_address_pages_change_nothing():
+    from allauth.account.models import EmailAddress
+
+    m = _member()
+    c = Client()
+    c.force_login(m)
+    r = c.post("/accounts/email/", {"action_add": "", "email": "newstudent@example.edu"})
+    assert r.status_code == 302 and r["Location"] == "/me/edit/"
+    assert not EmailAddress.objects.filter(email="newstudent@example.edu").exists()
+    assert c.get("/accounts/confirm-email/some-key/")["Location"] == "/me/edit/"
+
+
+def test_an_address_with_a_name_or_comment_in_it_is_refused():
+    """A display name or comment would ride in the club's own mail to that address."""
+    u = _member()
+    c = Client()
+    c.force_login(u)
+    _confirm_it_is_them(c, u)
+    for text in ('"call 555-0100" <victim@example.org>', "victim@example.org (any text)"):
+        c.post(f"/members/{u.pk}/edit/", {"action": "address_add", "address": text})
+    assert {a.address for a in addresses.on_file(u)} == {"mem@example.edu"}
+    with pytest.raises(ValidationError):
+        addresses.add(u, "victim@example.org (any text)")

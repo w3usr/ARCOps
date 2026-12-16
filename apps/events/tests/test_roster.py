@@ -583,73 +583,14 @@ def test_home_shows_a_captain_the_gaps_in_the_next_event_they_run(world, monkeyp
     assert "Gaps in" not in _home(world, monkeypatch, "mem").get("/").content.decode()
 
 
-# Folded runs of open hours.
 def _rows(data):
     return [r for d in data["days"] for r in d.rows]
 
 
-def test_a_run_of_open_hours_folds_into_one_line_and_setup_stays_itself(world):
-    rows = _rows(build(world["ev"], world["mem"]))
-    operating = [r for r in rows if r.kind == "operating"]
-    fold = operating[0].fold
-    assert fold and operating[0].fold_head and all(r.fold is fold for r in operating)
-    assert (fold.hours, fold.slots, fold.open) == (4, 8, False)  # two positions, four hours
-    assert all(r.fold is None for r in rows if r.kind != "operating")  # one setup row stays
-
-
-@pytest.mark.parametrize(
-    "hours, minutes, positions, folds",
-    [
-        (1, 20, 2, False),  # three 20-minute rows are one hour, not three
-        (2, 30, 2, False),  # four 30-minute rows are two hours
-        (4, 120, 2, True),  # two 2-hour rows are four hours
-        (4, 60, 5, True),  # five positions: the list layout, a row per slot
-    ],
-)
-def test_open_time_folds_by_three_clock_hours_not_by_rows(world, hours, minutes, positions, folds):
-    """A13: three or more consecutive hours in which every slot is open read as one row."""
-    ev = Event.objects.create(title="Fold", state=Event.State.PUBLISHED, created_by=world["off"])
-    ev.start = datetime(2026, 9, 26, 0, 0, tzinfo=UTC)
-    ev.end = ev.start + timedelta(hours=hours)
-    ev.save(update_fields=["start", "end"])
-    loc = Location.objects.create(event=ev, name="Station")
-    made = [Position.objects.create(location=loc, name=f"P{i}", order=i) for i in range(positions)]
-    for slot in generate_slots(ev, made, minutes=minutes):
-        RoleCapacity.objects.create(slot=slot, role="operator", capacity=1)
-    rows = _rows(build(ev, world["mem"]))
-    assert len(rows) == hours * 60 // minutes * (1 if positions <= 4 else positions)
-    assert all(r.fold for r in rows) if folds else not any(r.fold for r in rows)
-
-
-def test_anybody_in_a_slot_breaks_the_run_and_short_runs_do_not_fold(world):
-    second = Slot.objects.filter(position=world["mult"], kind="operating").order_by("start")[1]
-    SignUp.objects.create(slot=second, user=world["mem"], role="operator")
-    assert all(r.fold is None for r in _rows(build(world["ev"], world["mem"])))
-
-
-def test_a_fold_opens_by_its_id_or_all_of_them(world):
-    fold = _rows(build(world["ev"], world["mem"]))[1].fold
-    assert _rows(build(world["ev"], world["mem"], open_fold=fold.id))[1].fold.open
-    assert _rows(build(world["ev"], world["mem"], open_fold="all"))[1].fold.open
-
-
-def test_the_roster_page_hides_a_folded_run_and_opens_it_without_javascript(world):
-    c = _as(world["mem"])
-    body = c.get(f"/events/{world['ev'].pk}/").content.decode()
-    fold = re.search(r'id="fold-(\d+)"', body)
-    assert fold and "4 open hours" in body and "8 slots" in body
-    assert body.count(f'data-fold="{fold[1]}" hidden') == 4
-    opened = c.get(f"/events/{world['ev'].pk}/?open={fold[1]}").content.decode()
-    assert (
-        "r-fold" not in opened
-        and " hidden" not in opened.split('class="roster')[1].split("</form>")[0]
-    )
-
-
-def test_a_run_that_ends_at_midnight_ends_at_midnight(world):
-    fold = _rows(build(world["ev"], world["mem"]))[1].fold
-    assert fold.lead_range == "8:00 PM–midnight EDT"  # 00:00Z to 04:00Z; 04:00Z is midnight EDT
-    assert fold.other_range == ""
+def test_an_hour_that_ends_at_midnight_ends_at_midnight(world):
+    last = _rows(build(world["ev"], world["mem"]))[-1]
+    assert last.lead_range == "11:00 PM–midnight EDT"  # 03:00Z to 04:00Z; 04:00Z is midnight EDT
+    assert last.other_range == ""
 
 
 # The coverage strip.
@@ -661,8 +602,7 @@ def test_the_strip_marks_every_span_by_its_most_urgent_state_and_links_to_it(wor
     assert len(marks) == 5  # the setup hour and four operating hours, across both positions
     assert [m["mark"] for m in marks[1:3]] == ["!", ""]  # needs outranks Mult's open seat
     assert marks[1]["href"] == f"#r-{first.start:%Y%m%d%H%M}" and marks[1]["time"] == "8:00–9:00 PM"
-    folded = marks[2]["href"]  # 01:00 onward is a run of three open hours, folded
-    assert folded.startswith("?open=") and folded.endswith(f"#r-{first.end:%Y%m%d%H%M}")
+    assert marks[2]["href"] == f"#r-{first.end:%Y%m%d%H%M}"  # an open hour links to its row
     filtered = build(world["ev"], world["mem"], filter="problems")
     assert sum(len(d["marks"]) for d in filtered["strip"]) == 5  # the whole event, still
 

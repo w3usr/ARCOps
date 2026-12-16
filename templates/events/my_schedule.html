@@ -11,8 +11,8 @@
   {% else %}
     <form method="post" autocomplete="off" action="{% url 'check_in' s.pk %}" class="stack">
       {% csrf_token %}
-      {% if s.user.under_18 %}{% with adults=s.responsible_adults.all %}{% if adults|length > 1 %}<fieldset><legend>Who is with {{ s.user.display_first }}</legend>{% for a in adults %}<div class="check"><input type="checkbox" name="adult" value="{{ a.pk }}" id="ad-{{ s.pk }}-{{ a.pk }}"{% if forloop.first %} checked{% endif %}><label for="ad-{{ s.pk }}-{{ a.pk }}">{{ a.name }}</label></div>{% endfor %}</fieldset>{% elif adults %}<p class="muted">With {{ adults.0.name }}.</p>{% else %}<p class="msg warning"><span class="lvl">Careful:</span> no responsible adult is named yet. <a href="{% url 'signup_adults' s.pk %}">Name one</a> before checking in.</p>{% endif %}{% endwith %}{% endif %}
-      <button class="big" type="submit">{{ s|checkin_label }}</button></form>{% endif %}</section>
+      {% if s.user.under_18 %}{% with adults=s.responsible_adults.all %}{% if adults|length > 1 %}<fieldset><legend>Who is with {{ s.user.display_first }}</legend>{% for a in adults %}<c-check id="ad-{{ s.pk }}-{{ a.pk }}" name="adult" value="{{ a.pk }}" checked="{% if forloop.first %}1{% endif %}">{{ a.name }}</c-check>{% endfor %}</fieldset>{% elif adults %}<p class="muted">With {{ adults.0.name }}.</p>{% else %}<p class="msg warning"><span class="lvl">Careful:</span> no responsible adult is named yet. <a href="{% url 'signup_adults' s.pk %}">Name one</a> before checking in.</p>{% endif %}{% endwith %}{% endif %}
+      <c-button type="submit" class="big">{{ s|checkin_label }}</c-button></form>{% endif %}</section>
 {% endfor %}
 {% if upcoming %}
   <table class="table data">
@@ -50,13 +50,23 @@
   it is subscribed again (docs/INTERFACE.md, "Destructive actions").{% endcomment %}
   {# Both of the address's actions on one row, the same size, so a phone does not stagger them. #}
   <div class="actions">
-    <button type="button" class="secondary" data-copy="#feed-url">Copy</button>
-    <button type="button" class="secondary" commandfor="feed-new" command="show-modal">{% icon 'refresh' %}Replace this address</button>
+    <c-button variant="secondary" data-copy="#feed-url">
+      Copy
+    </c-button>
+    <c-button variant="secondary" icon="refresh" commandfor="feed-new" command="show-modal">
+      Replace this address
+    </c-button>
   </div>
-  <dialog id="feed-new" class="slot-dialog confirm-dialog" aria-labelledby="feed-new-h">
-    <h2 id="feed-new-h">Replace your calendar address?</h2>
+  <c-confirm id="feed-new" heading="Replace your calendar address?">
     <p>Use this if the address has been shared by accident. You get a new one, and any calendar subscribed to the old address stops receiving your slots until you subscribe it again.</p>
-    <form method="post" autocomplete="off" action="{% url 'replace_feed' %}" class="confirm-actions">{% csrf_token %}<button type="button" class="secondary" commandfor="feed-new" command="close">Keep this address</button> <button type="submit">Replace my calendar address</button></form>
-  </dialog>
+    <form method="post" autocomplete="off" action="{% url 'replace_feed' %}">
+      {% csrf_token %}
+      <c-confirm.actions dialog="feed-new" keep="Keep this address">
+        <c-button type="submit">
+          Replace my calendar address
+        </c-button>
+      </c-confirm.actions>
+    </form>
+  </c-confirm>
 </section>
 {% endblock %}

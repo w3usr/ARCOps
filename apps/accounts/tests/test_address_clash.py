@@ -152,7 +152,8 @@ def test_a_verification_link_for_an_address_another_account_confirmed_says_so():
         officer, label="T", kind="class", expires_at=timezone.now() + timedelta(days=30)
     )
     later = User.objects.create_user("later@example.org", PASSWORD, confirmed=False)
-    User.objects.filter(pk__in=[second.pk, later.pk]).update(joined_via=link)
+    for u in (second, later):  # as a class link leaves them: joined there, with this address
+        User.objects.filter(pk=u.pk).update(joined_via=link, joined_with=u.email)
     c = Client()
     c.force_login(officer)
     c.post(f"/me/entry-links/{link.pk}/", {"action": "verify_all"})

@@ -1,6 +1,7 @@
 """Reminders (FR-72, FR-100), warnings and notes (FR-73, FR-110), no-shows (FR-113),
 cancellation and move notices (FR-56, FR-58, FR-74, FR-91), and the digest (FR-79)."""
 
+import re
 from datetime import timedelta
 
 import pytest
@@ -427,7 +428,7 @@ def test_keep_it_from_the_reminder_says_nothing_changed_without_a_sign_in():
     token = notify.confirm_token(su, "cannot")
     c = Client()
     page = c.get(f"/events/cannot/{token}/").content.decode()
-    assert 'href="?kept=1">Keep it</a>' in page
+    assert re.search(r'href="\?kept=1"[^>]*>Keep it</a>', page)
     r = c.get(f"/events/cannot/{token}/?kept=1")
     body = r.content.decode()
     assert (

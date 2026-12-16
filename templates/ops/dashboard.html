@@ -17,10 +17,10 @@ heading, and the event's link after the action, so that inside its window Check 
         <p><strong>{% if s.slot.start <= now %}On now{% else %}In {{ s.slot.start|timeuntil:now }}{% endif %}</strong>: {{ s.slot.position.name }} at {{ s.slot.position.location.name }}, as {{ s.role|role_label }}{% if s.checked_in_at %} <span class="tag ok">checked in</span>{% elif s.confirmed_at %} <span class="tag">confirmed</span>{% endif %}</p>
       {% if minor_readonly %}<p class="muted">Your guardian or a captain confirms and checks you in.</p>
     {% elif next_action == "check_in" and s.user.under_18 %}<p><a href="{% url 'my_schedule' %}">Check in on My schedule</a>, naming who is with you.</p>
-    {% elif next_action == "check_in" %}<form method="post" autocomplete="off" action="{% url 'check_in' s.pk %}">{% csrf_token %}<button class="big" type="submit">{{ s|checkin_label }}</button></form>
+    {% elif next_action == "check_in" %}<form method="post" autocomplete="off" action="{% url 'check_in' s.pk %}">{% csrf_token %}<c-button type="submit" class="big">{{ s|checkin_label }}</c-button></form>
     {% endif %}
     {# Confirming and opening the roster on one row, so a phone does not stagger them. #}
-    <div class="actions">{% if not minor_readonly and next_action == "confirm" %}<form method="post" autocomplete="off" action="{% url 'confirm_signup' s.pk %}">{% csrf_token %}<button type="submit">Confirm you will be there</button></form>{% endif %}<a class="button secondary" href="{% url 'event_detail' s.slot.event.pk %}">{% icon 'table' %}Open the roster</a></div>
+    <div class="actions">{% if not minor_readonly and next_action == "confirm" %}<form method="post" autocomplete="off" action="{% url 'confirm_signup' s.pk %}">{% csrf_token %}<c-button type="submit">Confirm you will be there</c-button></form>{% endif %}<c-button href="{% url 'event_detail' s.slot.event.pk %}" variant="secondary" icon="table">Open the roster</c-button></div>
     </section>
   {% endwith %}
 {% elif invite %}
@@ -29,7 +29,7 @@ heading, and the event's link after the action, so that inside its window Check 
       <h2 id="inv"><a href="{% url 'event_detail' e.pk %}">{{ e.title }}</a></h2>
       <p class="when">{% when e.start e.end e year=True %}</p>
       <p>{{ n }} open slot{{ n|pluralize }}. Tick the hours you can do on the roster and sign up for them together.</p>
-      <div class="actions"><a class="button" href="{% url 'event_detail' e.pk %}">Open the roster</a></div>
+      <div class="actions"><c-button href="{% url 'event_detail' e.pk %}">Open the roster</c-button></div>
     </section>
   {% endwith %}
 {% endif %}
@@ -61,7 +61,7 @@ recites every notice is longer than the page it sits on, and the reader still ha
 {% if my_wards %}
   <section class="section" aria-labelledby="wd">
     <h2 id="wd">Members you act for</h2>
-    <ul class="list">{% for w in my_wards %}<li>{{ w.full_name }} <form method="post" autocomplete="off" action="{% url 'act_start' w.pk %}" class="inline">{% csrf_token %}<button type="submit" class="secondary">Act for {{ w.display_first }}</button></form></li>{% endfor %}</ul>
+    <ul class="list">{% for w in my_wards %}<li>{{ w.full_name }} <form method="post" autocomplete="off" action="{% url 'act_start' w.pk %}" class="inline">{% csrf_token %}<c-button type="submit" variant="secondary">Act for {{ w.display_first }}</c-button></form></li>{% endfor %}</ul>
   </section>
 {% endif %}
 {% if checkin_ready %}
@@ -71,7 +71,9 @@ recites every notice is longer than the page it sits on, and the reader still ha
       <form method="post" autocomplete="off" action="{% url 'check_in' s.pk %}">
         {% csrf_token %}
         <p>{{ s.slot.event.title }}</p><p>{{ s.slot.position.name }} at {{ s.slot.position.location.name }}</p><p class="when">{% when s.slot.start s.slot.end s.slot.event %}</p>
-        <button class="big" type="submit">{{ s|checkin_label }}</button>
+        <c-button type="submit" class="big">
+          {{ s|checkin_label }}
+        </c-button>
       </form>
     {% endfor %}
   </section>
@@ -101,7 +103,7 @@ recites every notice is longer than the page it sits on, and the reader still ha
         {% if c.open %}<span class="tag open">{{ c.open }} open</span>{% endif %}
         {% if c.covered %}<span class="tag ok">{{ c.covered }} covered</span>{% endif %}
 {% else %}Every slot is covered.{% endif %}</p>
-<p>{% if c.needs %}<a href="{% url 'event_detail' e.pk %}?filter=problems">See the slots that need someone</a> · {% endif %}<a class="button secondary small" href="{% url 'event_detail' e.pk %}">{% icon 'table' 'small' %}Open the roster</a></p>
+<p>{% if c.needs %}<a href="{% url 'event_detail' e.pk %}?filter=problems">See the slots that need someone</a> · {% endif %}<c-button href="{% url 'event_detail' e.pk %}" variant="secondary" size="small" icon="table">Open the roster</c-button></p>
   </section>
 {% endwith %}
 {% endif %}
