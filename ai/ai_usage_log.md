@@ -6547,3 +6547,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Code generation. The app tests pass; the accessibility sweep for the sysadmin pages passes in Chromium and WebKit; locally the table fits at 1280 px and still scrolls 120–146 px at 700–1024 px with Revoke in view. The Status filter still narrows by it; the CSV keeps Status as its own column; the folded column no longer sorts.
 - **Human Review Status**: Pending review
 - **Git Hash**: 9833d3e
+
+## [2026-12-16 11:20 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: At SK's request, after ops-dev showed Access rosters still 18 px too wide at 1280 px because a full address stayed on one line: an email address on the roster may wrap after its @.
+- **Sections/Files Affected**: apps/ops/templatetags/labels.py (break_after_at, built with format_html so the address stays escaped); templates/credentials/access_rosters.html (the Contact column's two addresses); apps/ops/tests/test_labels.py (the wrap point, escaping, an address with no @)
+- **Nature of Contribution**: Code generation. The app tests pass and the interface check is clean. Measured locally with 44-character addresses: the table fits at 1280 px in Chromium and WebKit, and still scrolls 141–215 px at 800–1024 px with Revoke in view. The accessibility sweep was not rerun for this change.
+- **Human Review Status**: Pending review
+- **Git Hash**: 64dfcd6

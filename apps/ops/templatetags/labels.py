@@ -11,10 +11,19 @@ from __future__ import annotations
 from datetime import timedelta
 
 from django import template
+from django.utils.html import escape, format_html
+from django.utils.safestring import SafeString
 
 from apps.ops.config import setting
 
 register = template.Library()
+
+
+@register.filter
+def break_after_at(address) -> SafeString:
+    """An email address that may wrap after its @ in a narrow column, and nowhere inside a name."""
+    name, at, domain = str(address).partition("@")
+    return format_html("{}@<wbr>{}", name, domain) if at else escape(name)
 
 
 def _label(kind: str, key) -> str:

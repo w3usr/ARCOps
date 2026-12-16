@@ -6,6 +6,7 @@ import pytest
 from django.core.management import call_command
 
 from apps.ops.templatetags.labels import (
+    break_after_at,
     category_label,
     duration,
     kind_label,
@@ -46,3 +47,9 @@ def test_a_period_is_words_rather_than_a_python_repr():
     assert duration(timedelta(days=1)) == "1 day"
     assert duration(timedelta(seconds=90)) == "1 minute"
     assert duration(timedelta(0)) == "never"
+
+
+def test_an_address_may_wrap_after_its_at_and_stays_escaped():
+    assert break_after_at("ada.example@university.example") == "ada.example@<wbr>university.example"
+    assert break_after_at("<b>x</b>@a.b") == "&lt;b&gt;x&lt;/b&gt;@<wbr>a.b"
+    assert break_after_at("no-at-sign") == "no-at-sign"
