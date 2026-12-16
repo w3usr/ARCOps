@@ -6602,4 +6602,4 @@ carries the actual running model ID.
 - **Sections/Files Affected**: .pre-commit-config.yaml (the gitleaks hook, pinned to v8.30.1); .github/workflows/ci.yml (the secrets job: gitleaks 8.30.1, checked against the release's published checksum, over the full history); .gitleaksignore (three findings in the history that are not secrets: a migration's dependency name, a made-up test password, a test's credential-type key); CLAUDE.md
 - **Nature of Contribution**: Configuration. A full-history scan finds nothing beyond the three ignored findings; the hook refused a planted fake token, which was never committed. The CI job has not run yet.
 - **Human Review Status**: Pending review
-- **Git Hash**: [pending]
+- **Git Hash**: 567c0be
