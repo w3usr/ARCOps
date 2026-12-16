@@ -6594,4 +6594,4 @@ carries the actual running model ID.
 - **Sections/Files Affected**: apps/accounts/services.py (returning_account finds only an account that confirmed the address; bring_back keeps a never-admitted account Provisional; an invitation brings a member back only from its mailed link); apps/accounts/views.py, views_entry.py, views_members.py, entry.py (the copied-link answer, the come-back mail to confirmed addresses only, the waiver confirms only the joined address and only on accounts the officer may edit); apps/accounts/adapter.py (the lockout notice goes to the account that confirmed the address); apps/accounts/addresses.py and views_addresses.py (an added address must be a bare email address); config/settings/base.py (the cache holds up to 100,000 entries, so a burst cannot cull the sign-in lockout counters); tests in apps/accounts/tests; docs/REQUIREMENTS.md (addendum A63)
 - **Nature of Contribution**: Code generation and review; tests. tools/check.sh passed but for the three Firefox tests that cannot run on this machine.
 - **Human Review Status**: Pending review
-- **Git Hash**: [pending]
+- **Git Hash**: 007ec4b
