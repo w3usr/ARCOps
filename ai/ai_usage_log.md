@@ -6650,4 +6650,4 @@ carries the actual running model ID.
 - **Sections/Files Affected**: apps/events/tests/test_migration_one_span.py, apps/accounts/tests/test_migration_joined_with.py, apps/ops/tests/test_concurrency.py
 - **Nature of Contribution**: Code generation (test fixes), reproduced and verified on a local PostgreSQL 17 container: 956 passed, 2 xfailed, in three parallel and one serial run, random order
 - **Human Review Status**: Pending review
-- **Git Hash**: [pending]
+- **Git Hash**: 8c571b8
