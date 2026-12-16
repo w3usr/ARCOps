@@ -815,11 +815,18 @@ def member_edit(request, pk):
             return redirect("member_edit", pk=member.pk)
         elif action == "mark_verified" and may_waive:  # FR-120: the officer's waiver
             try:
-                entry.mark_verified(actor, member)
+                done = entry.mark_verified(actor, member)
             except addresses.AddressInUse as exc:
                 messages.error(request, str(exc))
             else:
-                messages.success(request, "Address marked verified.")
+                if done:
+                    messages.success(request, "Address marked verified.")
+                else:
+                    messages.error(
+                        request,
+                        "Not marked: the address they joined with is no longer on the account. "
+                        "Confirm one of their addresses on its own instead.",
+                    )
             return redirect("member_edit", pk=member.pk)
         else:
             raise Http404

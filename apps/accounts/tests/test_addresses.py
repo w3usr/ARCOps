@@ -10,6 +10,7 @@ import re
 import pytest
 from allauth.account.models import EmailAddress
 from django.core import mail
+from django.core.exceptions import ValidationError
 from django.test import Client
 
 from apps.accounts import addresses
@@ -339,3 +340,16 @@ def test_the_librarys_own_address_pages_change_nothing():
     assert r.status_code == 302 and r["Location"] == "/me/edit/"
     assert not EmailAddress.objects.filter(email="newstudent@example.edu").exists()
     assert c.get("/accounts/confirm-email/some-key/")["Location"] == "/me/edit/"
+
+
+def test_an_address_with_a_name_or_comment_in_it_is_refused():
+    """A display name or comment would ride in the club's own mail to that address."""
+    u = _member()
+    c = Client()
+    c.force_login(u)
+    _confirm_it_is_them(c, u)
+    for text in ('"call 555-0100" <victim@example.org>', "victim@example.org (any text)"):
+        c.post(f"/members/{u.pk}/edit/", {"action": "address_add", "address": text})
+    assert {a.address for a in addresses.on_file(u)} == {"mem@example.edu"}
+    with pytest.raises(ValidationError):
+        addresses.add(u, "victim@example.org (any text)")

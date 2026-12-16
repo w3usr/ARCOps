@@ -6587,3 +6587,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Code generation. Looked at locally in Chromium at 1280 px: the Invitations table fits with no scroll, the menu and the confirmation pass the axe check and revoke the row, and the name on Members' ⋮ shows whole. tools/check.sh passes apart from three Firefox tests, Firefox not being installed on this machine (CI runs them). No test was added for the tooltip.
 - **Human Review Status**: Pending review
 - **Git Hash**: e8fa4ec
+
+## [2026-12-16 14:50 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: At SK's direction, fix the findings of the security scan of the accounts entry flows (join links, invitations, the address book) that an outsider can reach or that are cheap to close. Four of the patches were suggested by the scan and reviewed here before applying; the rest were written here.
+- **Sections/Files Affected**: apps/accounts/services.py (returning_account finds only an account that confirmed the address; bring_back keeps a never-admitted account Provisional; an invitation brings a member back only from its mailed link); apps/accounts/views.py, views_entry.py, views_members.py, entry.py (the copied-link answer, the come-back mail to confirmed addresses only, the waiver confirms only the joined address and only on accounts the officer may edit); apps/accounts/adapter.py (the lockout notice goes to the account that confirmed the address); apps/accounts/addresses.py and views_addresses.py (an added address must be a bare email address); config/settings/base.py (the cache holds up to 100,000 entries, so a burst cannot cull the sign-in lockout counters); tests in apps/accounts/tests; docs/REQUIREMENTS.md (addendum A63)
+- **Nature of Contribution**: Code generation and review; tests. tools/check.sh passed but for the three Firefox tests that cannot run on this machine.
+- **Human Review Status**: Pending review
+- **Git Hash**: [pending]

@@ -84,6 +84,8 @@ def handle(request, subject: User):
     if action == "address_add":
         if not address:
             messages.error(request, "Type the address you want to add.")
+        elif not addresses.is_address(address):
+            messages.error(request, f"{address} is not an email address.")
         elif address in {a.address for a in addresses.on_file(subject)}:
             messages.info(request, f"{address} is already on the account.")
         else:

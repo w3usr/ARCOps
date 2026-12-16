@@ -183,6 +183,8 @@ CACHES = {
         "BACKEND": "django.core.cache.backends.db.DatabaseCache",
         "LOCATION": "cache",
         "KEY_FUNCTION": _cache_key,
+        # The default of 300 lets a burst of requests cull the sign-in lockout counters.
+        "OPTIONS": {"MAX_ENTRIES": 100_000},
     }
 }
 

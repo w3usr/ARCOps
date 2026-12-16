@@ -22,6 +22,7 @@ from .forms import OwnDetails, check_passwords, password_field
 from .models import Address, Invitation, User, validate_callsign
 from .services import (
     InvitationUsed,
+    NeedsMailbox,
     admit_from_invitation,
     create_invitation,
     invitation_text,
@@ -415,7 +416,7 @@ def _accept_as_guardian(request, inv):
             return render(
                 request, "accounts/invitation_invalid.html", {"invitation": inv}, status=410
             )
-        except AddressInUse:
+        except (AddressInUse, NeedsMailbox):  # the form refuses a held address; this is a race
             taken = own if own else inv.guardian_email
             form.add_error(
                 None,
@@ -487,6 +488,26 @@ def accept_invitation(request, token):
                 return render(
                     request, "accounts/invitation_invalid.html", {"invitation": inv}, status=410
                 )
+            except NeedsMailbox:
+                # A member who left comes back only from their own mailbox (FR-125), as through a
+                # join link: the address gets the invitation's mailed link, and nothing changes.
+                from django.conf import settings as dj
+
+                from apps.comms.services import send
+
+                base = dj.SITE_URL or f"{request.scheme}://{request.get_host()}"
+                send(
+                    "invitation",
+                    None,
+                    "account",
+                    {
+                        "link": f"{base}/me/invite/{inv.token}/?m={inv.mail_token}",
+                        "expires": inv.expires_at,
+                        "category": inv.category,
+                    },
+                    to=[inv.email],
+                )
+                return render(request, "accounts/join_sent.html", {"email": inv.email})
             except AddressInUse:
                 # Somebody already has an account at this address, so this invitation cannot
                 # make a second one. Say so on the form: it used to reach the person as a

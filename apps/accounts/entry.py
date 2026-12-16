@@ -150,8 +150,8 @@ def join_through_link(
 def returned_through(link: EntryLink, user: User) -> None:
     """A member who left came back through this link.
 
-    They come back as a member whatever kind of link it was: an officer admitted them once
-    already, and the link is only the door they walked through (FR-125). Their old
+    They come back as they left, whatever kind of link it was: a member if an officer admitted
+    them once already, Provisional if none had yet (FR-121, FR-125). Their old
     address is confirmed on the account, so there is nothing to verify either.
     """
     user.joined_via = link
@@ -191,13 +191,21 @@ def complete_verification(user: User, base_url: str, address: str = "") -> str:
 
 
 @transaction.atomic
-def mark_verified(actor: User, user: User) -> None:
-    """The officer's waiver (FR-120): counts as verification for the deadline and the badge."""
+def mark_verified(actor: User, user: User) -> bool:
+    """The officer's waiver (FR-120): counts as verification for the deadline and the badge.
+    It vouches for the address the person joined with and no other: one they added later is only
+    their word for it, and is proved from its own mailbox or confirmed on its own by an officer.
+    Returns whether there was such an address to mark."""
     from . import addresses as address_book
 
-    for row in user.addresses.filter(confirmed=False):
-        address_book.mark_confirmed(user, row.address, actor)
-        record(actor, "email.verified_by_officer", user)
+    if not user.joined_with:
+        return False
+    row = user.addresses.filter(confirmed=False, address__iexact=user.joined_with).first()
+    if row is None:
+        return False
+    address_book.mark_confirmed(user, row.address, actor)
+    record(actor, "email.verified_by_officer", user)
+    return True
 
 
 def notify_officers_of_provisional(user: User, base_url: str) -> None:

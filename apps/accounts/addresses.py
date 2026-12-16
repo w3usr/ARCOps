@@ -15,6 +15,8 @@ from __future__ import annotations
 
 from allauth.account.models import EmailAddress
 from django.core import signing
+from django.core.exceptions import ValidationError
+from django.core.validators import validate_email
 from django.db import IntegrityError, transaction
 from django.urls import reverse
 
@@ -89,6 +91,15 @@ def display(user: User) -> str:
     return ""
 
 
+def is_address(text: str) -> bool:
+    """Whether this is a bare email address, as add() requires."""
+    try:
+        validate_email(text)
+    except ValidationError:
+        return False
+    return True
+
+
 @transaction.atomic
 def add(
     user: User,
@@ -105,6 +116,7 @@ def add(
     address = (address or "").strip().lower()
     if not address:
         raise ValueError("an address is required")
+    validate_email(address)  # a bare address: no display name or comment to ride in club mail
     # Refused whether or not it is confirmed here: an address another account has confirmed could
     # never be confirmed on this one, and adding it would mail that person a link meant for
     # somebody else. Two accounts may still both hold one nobody has confirmed.

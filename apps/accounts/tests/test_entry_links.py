@@ -378,10 +378,40 @@ def test_marking_verified_names_a_clash_instead_of_failing_and_changes_nothing(w
     addresses.add(u, "a-free@example.org")
     addresses.add(u, "z-held@example.org")
     addresses.add(holder, "z-held@example.org", confirmed=True)
+    u.joined_with = "z-held@example.org"  # the waiver is for the address joined with
+    u.save(update_fields=["joined_with"])
     r = _as(world["off"]).post(f"/members/{u.pk}/edit/", {"action": "mark_verified"}, follow=True)
     assert r.status_code == 200
     assert "Another account has already confirmed that address." in r.content.decode()
     assert not u.addresses.filter(address="a-free@example.org", confirmed=True).exists()
+
+
+def test_the_waiver_vouches_only_for_the_address_joined_with(world):
+    """An address added after joining is only the joiner's word for it: an officer's waiver, for
+    the whole link or for one account, must not confirm it as theirs."""
+    from django.contrib.auth.models import Group
+
+    from apps.accounts import addresses
+
+    link = _link(world["off"], "class", required_domain="uni.example")
+    joined = []
+    for who in ("kid", "gone", "peer"):
+        form = {**FORM, "email": f"{who}@uni.example", "category": "student"}
+        Client().post(f"/join/{link.token}/form/", form)
+        joined.append(User.objects.by_address(f"{who}@uni.example").get())
+    kid, gone, peer = joined
+    addresses.add(kid, "other@uni.example", actor=kid)
+    addresses.add(gone, "other@uni.example", actor=gone)
+    addresses.remove(gone, "gone@uni.example", actor=gone)
+    peer.groups.set(Group.objects.filter(name="officer"))  # not below the officer who waives
+    c = _as(world["off"])
+    c.post(f"/me/entry-links/{link.pk}/", {"action": "verify_all"})
+    assert addresses.confirmed(kid) == {"kid@uni.example"}
+    assert not addresses.confirmed(gone)
+    assert not addresses.confirmed(peer)
+    r = c.post(f"/members/{gone.pk}/edit/", {"action": "mark_verified"}, follow=True)
+    assert "Not marked" in r.content.decode()
+    assert not addresses.confirmed(gone)
 
 
 def test_a_class_link_window_vouches_only_for_the_address_joined_with(world):

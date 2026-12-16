@@ -249,7 +249,8 @@ def _tell_the_owner(request, cache_key: str, address: str) -> None:
         dry_run=True,
     ):
         return  # the account's own limit is not what refused
-    user = User.objects.by_address(address).first() if address else None
+    # The owner is the account that proved the address, never one that only typed it in.
+    user = User.objects.by_address(address, confirmed_only=True).first() if address else None
     if user is None or not user.has_access:
         return
     seconds = ratelimit.parse_rates(own)[0].duration
