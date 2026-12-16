@@ -6634,4 +6634,4 @@ carries the actual running model ID.
 - **Sections/Files Affected**: .github/workflows/ci.yml (main's secrets job and the branch's postgres job both kept); ai/ai_usage_log.md (both sides' entries kept, in date order); apps/ops/migrations/0016_auditlog_append_only_on_postgresql.py renamed 0017_auditlog_append_only_on_postgresql.py, now after main's 0016_deleting_accounts_is_sysadmin_only (main's 0016 is already applied where deployed, so the branch's took the next number). The older log entry naming the migration's first name is left as it was written.
 - **Nature of Contribution**: Merge and conflict resolution. makemigrations --check finds no changes and the ops app has one leaf. tools/check.sh quick passes on SQLite. Nothing was run on PostgreSQL, which is not installed here; the postgres CI job runs the suite on it after a push.
 - **Human Review Status**: Pending review
-- **Git Hash**: (filled in after commit)
+- **Git Hash**: c3ad4d1
