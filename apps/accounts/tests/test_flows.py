@@ -780,6 +780,11 @@ def test_the_visitors_address_comes_only_from_the_header_the_proxy_overwrites(se
     settings.CLIENT_IP_HEADER = "CF-Connecting-IP"
     assert client_ip(rf.get("/", HTTP_CF_CONNECTING_IP="203.0.113.9", **forged)) == "203.0.113.9"
     assert client_ip(rf.get("/", **forged)) == "198.51.100.7"  # named but absent: the connection's
+    # Not an address (a header the proxy passed on unchecked): the connection's, never the text,
+    # which the signature's address column refuses on PostgreSQL.
+    junk = {"HTTP_CF_CONNECTING_IP": "<script>", "REMOTE_ADDR": "198.51.100.7"}
+    assert client_ip(rf.get("/", **junk)) == "198.51.100.7"
+    assert client_ip(rf.get("/", HTTP_CF_CONNECTING_IP="nonsense", REMOTE_ADDR="")) == ""
 
 
 def test_the_reset_page_takes_as_long_for_an_unknown_address_as_its_floor(settings):

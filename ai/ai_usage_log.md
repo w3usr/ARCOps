@@ -6627,3 +6627,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Merge and conflict resolution. tools/check.sh quick passes on the merged tree. The image was not built: no container daemon was available; the CI image job builds and starts it after a push.
 - **Human Review Status**: Pending review
 - **Git Hash**: 
+
+## [2026-12-16 16:28 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: At SK's request, a review of the container image and of client_ip's change against today's main, with its real findings fixed: the visitor's address was taken from a header without checking that it is an address, so a proxy passing a header on unchecked could put any text in a signature's record (FR-22), which PostgreSQL's address column refuses, or into sign-in's rate-limit key; the image's build context could still take in security-review report folders, which ignore themselves for git only, a database file other than db.sqlite3, and local tool settings; and a worktree's .venv symlink was not ignored by git.
+- **Sections/Files Affected**: apps/accounts/adapter.py (client_ip keeps the header's value only when it is an IP address, else the connection's, else nothing); apps/accounts/tests/test_flows.py (the client-address test: a value that is not an address); .dockerignore (CLAUDE-SECURITY-* folders, any *.sqlite3 file, .claude/settings.local.json, CLAUDE.local.md); .gitignore (.venv as a file or a link, not only a directory)
+- **Nature of Contribution**: Review and code generation. The new assertions were seen failing before the fix. tools/check.sh quick passes. The image was not built and hadolint was not run: no container daemon or hadolint was available; the CI image job builds and starts the image after a push.
+- **Human Review Status**: Pending review
+- **Git Hash**: 

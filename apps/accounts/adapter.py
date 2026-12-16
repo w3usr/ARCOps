@@ -1,5 +1,6 @@
 """allauth adapter: invitation-only signup (FR-1) and the client IP behind a proxy."""
 
+import ipaddress
 from datetime import timedelta
 from email.utils import formataddr
 
@@ -23,7 +24,12 @@ def client_ip(request) -> str:
     signature's record (FR-22)."""
     header = dj.CLIENT_IP_HEADER
     value = request.META.get("HTTP_" + header.upper().replace("-", "_"), "") if header else ""
-    return (value or request.META.get("REMOTE_ADDR", "")).split(",")[0].strip()
+    for candidate in (value, request.META.get("REMOTE_ADDR", "")):
+        try:
+            return str(ipaddress.ip_address(candidate.split(",")[0].strip()))
+        except ValueError:
+            continue  # not an address: never recorded or keyed on as one
+    return ""
 
 
 class AccountAdapter(DefaultAccountAdapter):

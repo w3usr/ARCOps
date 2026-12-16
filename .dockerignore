@@ -18,6 +18,10 @@ secrets.*
 credentials.json
 # An installation's data and the directories beside a checkout (TR-31, TR-41)
 media
-db.sqlite3*
+**/*.sqlite3*
 club
 backup
+# Local tool state and security-review reports (each folder ignores itself for git only)
+.claude/settings.local.json
+CLAUDE.local.md
+CLAUDE-SECURITY-*
