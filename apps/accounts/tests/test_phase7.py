@@ -48,6 +48,14 @@ def _as(user, view="sysadmin"):
     return c
 
 
+def _in_person(c, url, data=None, password="pw-Testing-123"):
+    """A guardian's guarded act (acting for a ward, a ward's password): the first press sends
+    them to Confirm Access, and the press after confirming does it."""
+    c.post(url, data or {})
+    c.post("/accounts/reauthenticate/", {"password": password})
+    return c.post(url, data or {})
+
+
 def _slot(captain, days=5, minutes=60):
     ev = Event.objects.create(title="Test Contest", state="published")
     start = timezone.now() + dt.timedelta(days=days)
@@ -200,7 +208,9 @@ def test_minor_signs_in_read_only():
 
 def test_starting_to_act_goes_to_the_dashboard_whatever_the_form_sends():
     _, guardian, minor = _family()
-    r = _as(guardian).post(f"/me/wards/{minor.pk}/act/", {"next": "https://elsewhere.example/"})
+    r = _in_person(
+        _as(guardian), f"/me/wards/{minor.pk}/act/", {"next": "https://elsewhere.example/"}
+    )
     assert r.status_code == 302 and r["Location"] == "/"
 
 
@@ -209,7 +219,7 @@ def test_guardian_acts_for_minor_signs_up_names_adult_and_the_audit_names_both()
     slot = _slot(officer)
     c = _as(guardian)
     assert b"Act for Kid" in c.get("/me/", follow=True).content
-    assert c.post(f"/me/wards/{minor.pk}/act/").status_code == 302
+    assert _in_person(c, f"/me/wards/{minor.pk}/act/").status_code == 302
     r = c.get("/")
     assert r.context["user"] == minor and b"Acting for Kid" in r.content
     r = c.post(f"/events/slot/{slot.pk}/signup/", {"role": "observer"})
@@ -455,7 +465,7 @@ def test_a_minor_may_hold_no_address_and_the_guardian_gives_them_one_later():
     assert b"no address of their own" in g.get("/me/", follow=True).content
 
     # the guardian acts for the minor and adds one from the minor's own profile
-    g.post(f"/me/wards/{minor.pk}/act/")
+    _in_person(g, f"/me/wards/{minor.pk}/act/", password="pw-Testing-123!")
     g.post(f"/members/{minor.pk}/edit/", {"action": "address_add", "address": "kim@example.org"})
     minor.refresh_from_db()
     assert minor.email == "kim@example.org"
@@ -535,7 +545,7 @@ def test_a_guardian_resets_their_minor_s_password_and_nobody_else_can():
     minor, guardian = link.minor, link.guardian
     c = Client()
     c.force_login(guardian)
-    r = c.post(f"/me/wards/{minor.pk}/password/")
+    r = _in_person(c, f"/me/wards/{minor.pk}/password/")
     assert r.status_code == 200
     minor.refresh_from_db()
     shown = r.context["password"]
@@ -563,9 +573,28 @@ def test_a_guardian_cannot_act_for_a_ward_whose_access_was_removed():
 
     officer, guardian, minor = _family()
     c = _as(guardian)
-    assert c.post(f"/me/wards/{minor.pk}/act/").status_code == 302
+    assert _in_person(c, f"/me/wards/{minor.pk}/act/").status_code == 302
     assert c.get("/").context["user"] == minor
     suspend(officer, minor, "conduct")
     assert c.get("/").context["user"] == guardian, "a session already acting stops"
     assert c.post(f"/me/wards/{minor.pk}/act/").status_code == 403, "and none starts"
     assert c.get("/").context["user"] == guardian
+
+
+def test_a_guardians_session_alone_neither_acts_for_a_ward_nor_resets_their_password():
+    """Acting for a ward moves the ward's addresses and records; a temporary password opens the
+    account. Both ask the guardian to confirm it is them, as the guardian, before acting."""
+    _, guardian, minor = _family()
+    c = _as(guardian)
+    r = c.post(f"/me/wards/{minor.pk}/act/")
+    assert "/accounts/reauthenticate/" in r["Location"]
+    assert c.get("/").context["user"] == guardian
+    r = c.post(r["Location"], {"password": "pw-Testing-123"})
+    assert r["Location"] == f"/members/{guardian.pk}/"
+    c.post(f"/me/wards/{minor.pk}/act/")
+    assert c.get("/").context["user"] == minor
+    c.post("/me/act/stop/")
+    r = c.post(f"/me/wards/{minor.pk}/password/")
+    assert "/accounts/reauthenticate/" in r["Location"], "a confirmation is spent once"
+    c.post(r["Location"], {"password": "pw-Testing-123"})
+    assert c.post(f"/me/wards/{minor.pk}/password/").status_code == 200

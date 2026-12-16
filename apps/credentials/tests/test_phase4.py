@@ -877,6 +877,8 @@ def test_an_approver_clears_the_institution_address_from_the_row_it_blocks():
     )
 
     c.post(decide, {"action": "address_confirm", "address": "no.badge@example.edu"})
+    c.post("/accounts/reauthenticate/", {"password": "pw-Testing-123"})  # Confirm Access first
+    c.post(decide, {"action": "address_confirm", "address": "no.badge@example.edu"})
     row = member.addresses.get(address="no.badge@example.edu")
     assert row.confirmed and row.proof == "officer"
     assert AuditLog.objects.get(action="address.confirmed").after == {
@@ -1500,3 +1502,21 @@ def test_an_approver_adding_an_address_to_their_own_account_is_sent_to_confirm_a
         {"action": "address_add", "address": "mine@example.edu"},
     )
     assert r.status_code == 302 and "/accounts/reauthenticate/" in r["Location"]
+
+
+def test_after_confirm_access_an_approver_is_back_on_the_approvals_page():
+    call_command("club_import")
+    _, _, t_st, _ = _setup()
+    advisor = _user("adv8@example.org", "advisor", category="faculty")
+    signed = SignedAgreement.objects.create(
+        user=advisor, template=t_st, credential=t_st.credential, signer_name="Ad Visor"
+    )
+    c = Client()
+    c.force_login(advisor)
+    r = c.post(
+        f"/credentials/approvals/{signed.pk}/decide/",
+        {"action": "address_add", "address": "mine@example.edu"},
+    )
+    r = c.post(r["Location"], {"password": "pw-Testing-123"})
+    assert r["Location"] == "/credentials/approvals/"
+    assert c.get(r["Location"]).status_code == 200

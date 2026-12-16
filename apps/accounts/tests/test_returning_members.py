@@ -98,7 +98,7 @@ def test_accepting_the_invitation_brings_the_record_back(people):
     inv = create_invitation(officer, "rae@example.org", "student", False, "")
     c = Client()
     r = c.post(
-        f"/me/invite/{inv.token}/",
+        f"/me/invite/{inv.token}/?m={inv.mail_token}",  # the link mailed to them sets a password
         {
             "first_name": "Rae",
             "last_name": "Turner",
@@ -378,3 +378,48 @@ def test_an_invitation_back_leaves_an_enrolled_second_factor_to_the_sign_in_page
     member.refresh_from_db()
     assert not member.is_archived and "/accounts/login/" in r["Location"]
     assert "_auth_user_id" not in c.session, "the invitation link alone does not answer it"
+
+
+def test_a_copied_invitation_brings_the_record_back_but_its_holder_chooses_no_password(people):
+    """The officer holds the copyable link. Bringing a member back is theirs to do (FR-91);
+    choosing the member's password, and signing in as them, is not."""
+    officer, advisor, member = people
+    _left(advisor, member)
+    inv = create_invitation(officer, "rae@example.org", "student", False, "")
+    c = Client()
+    r = c.post(
+        f"/me/invite/{inv.token}/",
+        {
+            "first_name": "Rae",
+            "last_name": "Turner",
+            "callsign": "",
+            "password1": NEW_PASSWORD,
+            "password2": NEW_PASSWORD,
+            "consent": "on",
+        },
+    )
+    member.refresh_from_db()
+    assert member.status == "active" and not member.is_archived, "the record still comes back"
+    assert r.status_code == 302 and "/accounts/login/" in r["Location"]
+    assert "_auth_user_id" not in c.session
+    assert not Client().login(email="rae@example.org", password=NEW_PASSWORD)
+    assert Client().login(email="rae@example.org", password=PASSWORD), "their own still works"
+
+
+def test_a_return_link_is_spent_once_the_account_is_back(people):
+    from apps.accounts import entry
+
+    officer, advisor, member = people
+    _left(advisor, member)
+    link = _link(officer, EntryLink.Kind.COMMUNITY)
+    token = entry.return_token(member, link)
+    data = {"new_password1": NEW_PASSWORD, "new_password2": NEW_PASSWORD}
+    Client().post(f"/join/return/{token}/", data)
+    member.refresh_from_db()
+    _left(advisor, member)  # closed again within the week
+    c = Client()
+    again = "x-" + NEW_PASSWORD
+    r = c.post(f"/join/return/{token}/", {"new_password1": again, "new_password2": again})
+    assert r.status_code == 410 and "_auth_user_id" not in c.session
+    member.refresh_from_db()
+    assert member.check_password(NEW_PASSWORD) and not member.has_access, "nothing changed"

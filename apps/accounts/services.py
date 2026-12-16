@@ -244,7 +244,12 @@ def admit_from_invitation(inv: Invitation, password: str, **profile) -> User:
         profile.pop("email", None)
         # The category is the invitation's (FR-5): the officer set it for who they are now.
         profile["category"] = inv.category
-        user = bring_back(inv.issued_by or returning, returning, password, **profile)
+        # Only the mailbox chooses a returning member's password: the officer holds the copied
+        # link and a guardian the minor's form, and neither is the member.
+        mailbox = proof == Address.Proof.MAILBOX
+        user = bring_back(
+            inv.issued_by or returning, returning, password if mailbox else "", **profile
+        )
         inv.state = Invitation.State.COMPLETED
         inv.completed_at = timezone.now()
         inv.accepted_by = user

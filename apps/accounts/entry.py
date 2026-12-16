@@ -89,8 +89,15 @@ def user_from_token(token: str) -> tuple[User, str] | None:
 def return_token(user: User, link: EntryLink) -> str:
     """The link that brings a former member back through `link`, sent to their own mail: the
     join form alone never does it, since anyone can type an address (FR-120, FR-125). Signed,
-    nothing stored; good for a week, and spent once the account is back."""
-    return signing.dumps({"u": user.pk, "l": link.pk}, salt=RETURN_SALT)
+    nothing stored; good for a week, and spent once the account is back: it carries a print of
+    the password, and coming back sets a new one."""
+    return signing.dumps({"u": user.pk, "l": link.pk, "p": _password_print(user)}, salt=RETURN_SALT)
+
+
+def _password_print(user: User) -> str:
+    from django.utils.crypto import salted_hmac
+
+    return salted_hmac(RETURN_SALT, user.password).hexdigest()[:16]
 
 
 def from_return_token(token: str) -> tuple[User, EntryLink] | None:
@@ -105,6 +112,10 @@ def from_return_token(token: str) -> tuple[User, EntryLink] | None:
     link = EntryLink.objects.filter(pk=data.get("l")).first()
     if not user or not link or returning_account(user.email)[0] != user:
         return None
+    from django.utils.crypto import constant_time_compare
+
+    if not constant_time_compare(str(data.get("p", "")), _password_print(user)):
+        return None  # spent: the account came back with this link, or another, since
     return user, link
 
 

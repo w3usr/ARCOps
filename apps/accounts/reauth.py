@@ -28,6 +28,8 @@ ASKED = "account.confirmation_asked_at"  # {act: when it sent the person to conf
 RAISE, COMPUTER_PASSWORD = "raise", "computer_password"  # the two guarded acts
 TWO_FACTOR_OFF = "two_factor_off"  # a session alone must not take the second factor away
 OWN_ADDRESSES = "own_addresses"  # where the password reset goes is not a session's to move
+OTHERS_ADDRESSES = "others_addresses"  # nor, by an officer's word, on somebody else's account
+ACT_FOR_WARD, WARD_PASSWORD = "act_for_ward", "ward_password"  # a guardian's, in person
 # An ask left unanswered this long is forgotten, so a confirmation given much later for something
 # else cannot complete it (the same five minutes a pending raise waits).
 ASK_LASTS = 300

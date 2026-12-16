@@ -14,11 +14,13 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.http import HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from apps.ops.audit import record
 
+from . import reauth as reauth_act
 from .models import Guardianship, User
 
 SESSION_KEY = "acting_for_minor_id"
@@ -46,6 +48,25 @@ def _may_act_for(minor: User) -> bool:
     """Suspension, closure and archive take a ward's access away; acting for them must not give
     it back (FR-91), so a guardian acts only for an account that could sign in by itself."""
     return minor.is_active and minor.has_access
+
+
+def _confirmed_first(request, real: User, act: str):
+    """None once the guardian has confirmed it is them for `act` (and spends it), else the way
+    to Confirm Access. A session left open must not act for a ward or open their account. The
+    confirmation is the guardian's own, so a session acting for a ward stops acting first: the
+    library's proof belongs to whoever signed in, never to the ward."""
+    from urllib.parse import urlencode
+
+    from . import reauth
+
+    if reauth.is_confirmed(request, act):
+        reauth.spend(request, act)
+        return None
+    request.session.pop(SESSION_KEY, None)
+    reauth.ask(request, act)
+    messages.info(request, "Confirm it is you, then press the button again.")
+    back = urlencode({"next": reverse("member_detail", args=[real.pk])})
+    return redirect(f"{reverse('account_reauthenticate')}?{back}")
 
 
 class ActingForMiddleware:
@@ -104,6 +125,8 @@ def act_start(request, pk):
         return HttpResponseForbidden(
             "This account's access was removed; a club officer can say why."
         )
+    if (ask := _confirmed_first(request, real, reauth_act.ACT_FOR_WARD)) is not None:
+        return ask
     request.session[SESSION_KEY] = link.minor.pk
     record(real, "guardian.acting_started", link.minor)
     messages.info(
@@ -137,6 +160,8 @@ def ward_password(request, pk):
     )
     if not within_minor_levels(link.minor):  # a guardian never hands out more than Member (332)
         return HttpResponseForbidden("Ask a club officer to reset this password.")
+    if (ask := _confirmed_first(request, real, reauth_act.WARD_PASSWORD)) is not None:
+        return ask
     password = issue_temporary_password(real, link.minor)
     return render(
         request, "accounts/ward_password.html", {"minor": link.minor, "password": password}

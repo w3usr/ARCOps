@@ -144,11 +144,10 @@ def test_an_officer_can_confirm_an_address_without_any_mail():
     addresses.add(m, "mem.home@example.org")
     c = Client()
     c.force_login(off)
-    r = c.post(
-        f"/members/{m.pk}/edit/",
-        {"action": "address_confirm", "address": "mem.home@example.org"},
-        follow=True,
-    )
+    confirm = {"action": "address_confirm", "address": "mem.home@example.org"}
+    c.post(f"/members/{m.pk}/edit/", confirm)  # the officer confirms it is them first
+    c.post("/accounts/reauthenticate/", {"password": PASSWORD})
+    r = c.post(f"/members/{m.pk}/edit/", confirm, follow=True)
     assert r.status_code == 200 and b"is confirmed" in r.content
     assert "mem.home@example.org" in addresses.confirmed(m)
     assert Client().login(email="mem.home@example.org", password=PASSWORD)
@@ -339,3 +338,44 @@ def test_the_librarys_own_address_pages_change_nothing():
     assert r.status_code == 302 and r["Location"] == "/me/edit/"
     assert not EmailAddress.objects.filter(email="newstudent@example.edu").exists()
     assert c.get("/accounts/confirm-email/some-key/")["Location"] == "/me/edit/"
+
+
+def test_an_officers_session_alone_cannot_confirm_an_address_on_another_account():
+    """A confirmed address receives the reset, so an officer's word is given in person."""
+    off = _member("off@example.edu", groups=["officer"])
+    m = _member()
+    addresses.add(m, "thief@example.org")
+    c = Client()
+    c.force_login(off)
+    r = c.post(
+        f"/members/{m.pk}/edit/", {"action": "address_confirm", "address": "thief@example.org"}
+    )
+    assert "/accounts/reauthenticate/" in r["Location"]
+    assert "thief@example.org" not in addresses.confirmed(m)
+    r = c.post(r["Location"], {"password": PASSWORD})
+    assert r["Location"] == f"/members/{m.pk}/edit/"
+    c.post(f"/members/{m.pk}/edit/", {"action": "address_confirm", "address": "thief@example.org"})
+    assert "thief@example.org" in addresses.confirmed(m)
+
+
+def test_the_address_joined_with_stops_signing_in_when_its_window_closes():
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    kid = _member("kid@uni.example", groups=["member"])
+    kid.addresses.update(confirmed=False)
+    kid.joined_with, kid.verification_deadline = (
+        "kid@uni.example",
+        timezone.now() + timedelta(days=1),
+    )
+    kid.save()
+    addresses.add(kid, "kid.home@example.org", actor=kid)
+    addresses.mark_confirmed(kid, "kid.home@example.org", proof="mailbox")
+    User.objects.filter(pk=kid.pk).update(verification_deadline=timezone.now() - timedelta(hours=1))
+    c = Client()
+    c.post("/accounts/login/", {"login": "kid@uni.example", "password": PASSWORD})
+    assert "_auth_user_id" not in c.session, "a window that closed vouches for nothing"
+    assert not EmailAddress.objects.filter(email="kid@uni.example").exists()
+    c.post("/accounts/login/", {"login": "kid.home@example.org", "password": PASSWORD})
+    assert "_auth_user_id" in c.session, "the address they proved still does"

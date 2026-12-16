@@ -58,10 +58,11 @@ def may_correct(actor: User, subject: User) -> bool:
     )  # taking a sysadmin's address off could shut them out
 
 
-def handle(request, subject: User):
+def handle(request, subject: User, back: str = ""):
     """Act on an address control. Returns whether this request was one, so the page can fall
     through to its own form when it was not, or the redirect to Confirm Access when adding or
-    taking off one's own address needs it first."""
+    taking off one's own address needs it first; `back` is the page Confirm Access returns to,
+    for a caller whose own URL takes only a POST."""
     action = request.POST.get("action", "")
     if action not in ACTIONS:
         return False
@@ -75,16 +76,21 @@ def handle(request, subject: User):
     base_url = f"{request.scheme}://{request.get_host()}"
 
     # A confirmed address receives the password reset, so a session left open on a shared
-    # computer must not be able to move it: the person confirms it is them first. A guardian
-    # acting for a ward is answered for by their own sign-in, and has no ward's password to give.
-    guarded = action in ("address_add", "address_remove") and is_self
-    if guarded and getattr(request, "acting_guardian", None) is None:
-        if not reauth.is_confirmed(request, reauth.OWN_ADDRESSES):
-            reauth.ask(request, reauth.OWN_ADDRESSES)
+    # computer must not be able to move it: the person confirms it is them first, whether the
+    # account is their own or one an officer vouches an address onto. A guardian acting for a
+    # ward confirmed it was them to start acting (guardian.act_start).
+    act = None
+    if is_self and action in ("address_add", "address_remove"):
+        act = None if getattr(request, "acting_guardian", None) else reauth.OWN_ADDRESSES
+    elif not is_self and action == "address_confirm":
+        act = reauth.OTHERS_ADDRESSES
+    if act:
+        if not reauth.is_confirmed(request, act):
+            reauth.ask(request, act)
             messages.info(request, "Confirm it is you, then make the change again.")
-            back = urlencode({"next": request.path})
-            return redirect(f"{reverse('account_reauthenticate')}?{back}")
-        reauth.spend(request, reauth.OWN_ADDRESSES)
+            query = urlencode({"next": back or request.path})
+            return redirect(f"{reverse('account_reauthenticate')}?{query}")
+        reauth.spend(request, act)
 
     if action == "address_add":
         if not address:

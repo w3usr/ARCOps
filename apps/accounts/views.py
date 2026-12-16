@@ -48,20 +48,19 @@ def profile_edit(request):
 
 
 @login_required
-@require_http_methods(["GET", "POST"])
+@require_http_methods(["POST"])
 def two_factor(request):
     """Turn two-step verification on or off, which is a deliberate act rather than a side effect
     of enrolling a key (§2.6). Turning it on needs something that can
     answer the second step; turning it off is refused where the club requires it, and elsewhere
-    asks for Confirm Access first, which comes back here by GET to finish."""
+    asks for Confirm Access first, which returns to the switch to be pressed again: a link alone
+    never turns it off."""
     from urllib.parse import urlencode
 
     from . import mfa, reauth
 
     user = request.user
-    if request.method == "GET" and not reauth.is_confirmed(request, reauth.TWO_FACTOR_OFF):
-        return redirect("profile")
-    wanted = request.method == "POST" and request.POST.get("state") == "on"
+    wanted = request.POST.get("state") == "on"
     if wanted:
         if not mfa.has_factor(user):
             messages.error(
@@ -84,8 +83,9 @@ def two_factor(request):
         )
     elif not reauth.is_confirmed(request, reauth.TWO_FACTOR_OFF):
         reauth.ask(request, reauth.TWO_FACTOR_OFF)
-        back = urlencode({"next": reverse("two_factor")})
-        return redirect(f"{reverse('account_reauthenticate')}?{back}")
+        messages.info(request, "Confirm it is you, then turn it off again.")
+        back = reverse("member_edit", args=[user.pk]) + "#security"
+        return redirect(f"{reverse('account_reauthenticate')}?{urlencode({'next': back})}")
     else:
         reauth.spend(request, reauth.TWO_FACTOR_OFF)
         user.two_factor_enabled = False
@@ -467,17 +467,17 @@ def accept_invitation(request, token):
         form = AcceptForm(request.POST, lookup_url=reverse("invitation_names", args=[token]))
         if form.is_valid():
             d = form.cleaned_data
+            from .services import returning_account
+
+            mailed = bool(request.GET.get("m")) and request.GET.get("m") == inv.mail_token
+            returning = returning_account(inv.email)[0] is not None
             try:
                 user = admit_from_invitation(
                     inv,
                     d["password1"],
                     # Arriving by the emailed link proves they read that mailbox; arriving by
                     # the copied one proves the officer believed the address.
-                    proof=(
-                        Address.Proof.MAILBOX
-                        if request.GET.get("m") and request.GET.get("m") == inv.mail_token
-                        else Address.Proof.VOUCHED
-                    ),
+                    proof=Address.Proof.MAILBOX if mailed else Address.Proof.VOUCHED,
                     first_name=d["first_name"],
                     middle_name=d["middle_name"],
                     last_name=d["last_name"],
@@ -508,6 +508,14 @@ def accept_invitation(request, token):
             # fact is a banner rather than a message, and to say nothing the page says.
             from .mfa import asks_second_step
 
+            if returning and not mailed:
+                # The copied link brought the record back and changed no password (services).
+                messages.success(
+                    request,
+                    "Welcome back. Sign in with your password, or reset it by email if you have "
+                    "forgotten it.",
+                )
+                return redirect("account_login")
             if asks_second_step(user):
                 # A returning account keeps its enrolled factor; whoever completed the link,
                 # the sign-in page still asks for it.

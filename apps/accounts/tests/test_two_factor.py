@@ -95,12 +95,11 @@ def test_turning_it_off_leaves_the_keys_alone():
     assert "/accounts/reauthenticate/" in r["Location"] and member.two_factor_enabled, (
         "a session alone does not take the second factor away"
     )
-    assert client.get("/me/two-step/").status_code == 302, "nor does coming back unconfirmed"
+    assert client.get("/me/two-step/").status_code == 405, "nor does opening it as a link"
     member.refresh_from_db()
     assert member.two_factor_enabled
-    client.post("/me/two-step/", {"state": "off"})
     client.post("/accounts/reauthenticate/", {"password": PASSWORD})
-    client.get("/me/two-step/")
+    client.post("/me/two-step/", {"state": "off"})
     member.refresh_from_db()
     assert not member.two_factor_enabled
     assert Authenticator.objects.filter(user=member).count() == 1, "the key is still there"
@@ -251,7 +250,7 @@ def test_turning_it_off_and_later_being_required_still_gets_the_grace_period():
     )
     client.post("/me/two-step/", {"state": "off"})
     client.post("/accounts/reauthenticate/", {"password": PASSWORD})
-    client.get("/me/two-step/")
+    client.post("/me/two-step/", {"state": "off"})
     Authenticator.objects.filter(user=member).delete()
 
     set_setting(None, "security.two_factor_required_groups", ["member"])
@@ -275,3 +274,42 @@ def test_switching_it_on_again_does_not_restart_a_required_accounts_grace_period
     client.post("/me/two-step/", {"state": "on"})
     member.refresh_from_db()
     assert member.two_factor_enabled and member.two_factor_enabled_at == started
+
+
+def test_switching_it_off_is_finished_by_switching_it_off_again_never_by_a_link():
+    member = _member()
+    _key(member)
+    member.two_factor_enabled = True
+    member.save(update_fields=["two_factor_enabled"])
+    client = Client()
+    client.force_login(member)
+    r = client.post("/me/two-step/", {"state": "off"})
+    r = client.post(r["Location"], {"password": PASSWORD})
+    assert r["Location"] == f"/members/{member.pk}/edit/#security", "back to the switch"
+    client.get("/me/two-step/")
+    member.refresh_from_db()
+    assert member.two_factor_enabled, "opening a link changes nothing"
+    client.post("/me/two-step/", {"state": "off"})
+    member.refresh_from_db()
+    assert not member.two_factor_enabled
+
+
+def test_a_passkey_sign_in_is_not_remembered_on_the_device():
+    """A passkey asks nobody "remember this device", so the session ends with the browser and
+    the 12-hour idle rule holds. allauth's passkey view ends in `perform_login`, as here."""
+    from allauth.account.internal.flows.login import perform_login
+    from allauth.account.models import Login
+    from allauth.core import context
+    from django.contrib.auth.models import AnonymousUser
+    from django.contrib.messages.storage.fallback import FallbackStorage
+    from django.contrib.sessions.backends.db import SessionStore
+    from django.test import RequestFactory
+
+    member = _member()
+    request = RequestFactory().get("/accounts/2fa/webauthn/login/")
+    request.session, request.user = SessionStore(), AnonymousUser()
+    request._messages = FallbackStorage(request)
+    with context.request_context(request):
+        perform_login(request, Login(user=member))
+    assert request.session["_auth_user_id"] == str(member.pk)
+    assert request.session.get_expire_at_browser_close()

@@ -111,6 +111,26 @@ class AccountAdapter(DefaultAccountAdapter):
             )
             raise
 
+    def pre_login(self, request, user, **kwargs):
+        """The library's table is brought up to date when an address changes, not when a class
+        link's window closes, so an address that window vouched for could keep signing its
+        joiner in. Signing in checks the rule itself, and the table catches up."""
+        from .addresses import mirror, sign_in_addresses
+
+        email = (kwargs.get("email") or "").lower()
+        if email and email not in sign_in_addresses(user):
+            # shortcut: allauth's internal stagekit (pinned 65.22.1); check it on an upgrade.
+            from allauth.account.internal.stagekit import clear_login
+            from django.http import HttpResponseRedirect
+
+            mirror(user)
+            clear_login(request)
+            messages.error(
+                request, "That address no longer signs you in. Use an address you have confirmed."
+            )
+            return HttpResponseRedirect(reverse("account_login"))
+        return super().pre_login(request, user, **kwargs)
+
     def _get_login_attempts_cache_key(self, request, **credentials) -> str:
         """The per-account lock is per account. The library's key starts with the request's host,
         which the client writes (Host, X-Forwarded-Host), so each spelling of it was a fresh
