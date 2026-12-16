@@ -6642,4 +6642,4 @@ carries the actual running model ID.
 - **Sections/Files Affected**: apps/ops/models.py (AuditLog's docstring names both trigger migrations, 0010 on SQLite and 0017 on PostgreSQL)
 - **Nature of Contribution**: Review and edit. Read on SQLite only: the trigger allows exactly what migration 0010 allows (clearing actor_id) and is reversed by its own drop; the concurrency tests' fixtures and calls were run one after another on SQLite against today's waitlist code and still hold; main's new code adds no raw SQL, PRAGMA or vendor-specific lookup, and no ops migration depends on the migrations other tests roll back. Nothing was run on PostgreSQL, which is not installed here; TR-21's own text still names SQLite triggers alone, left for an addendum.
 - **Human Review Status**: Pending review
-- **Git Hash**: (filled in after commit)
+- **Git Hash**: d95e197
