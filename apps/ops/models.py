@@ -35,7 +35,8 @@ class ClubSetting(models.Model):
 
 
 class AuditLog(models.Model):
-    """Append-only (FR-92). SQLite triggers created in a migration raise on UPDATE and DELETE."""
+    """Append-only (FR-92, TR-21). Triggers made in migrations raise on UPDATE and DELETE: 0010
+    on SQLite, 0017 on PostgreSQL."""
 
     at = models.DateTimeField(auto_now_add=True)
     actor = models.ForeignKey(

@@ -6635,3 +6635,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Merge and conflict resolution. makemigrations --check finds no changes and the ops app has one leaf. tools/check.sh quick passes on SQLite. Nothing was run on PostgreSQL, which is not installed here; the postgres CI job runs the suite on it after a push.
 - **Human Review Status**: Pending review
 - **Git Hash**: c3ad4d1
+
+## [2026-12-16 16:28 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: Review of the PostgreSQL branch (#40) against today's main, at SK's request: the PGDATABASE settings switch, the audit-log trigger migration (TR-21), the concurrency tests, and whether main's changes since 11 December behave differently on PostgreSQL. The one fix: the audit log's model still said its triggers were SQLite's alone.
+- **Sections/Files Affected**: apps/ops/models.py (AuditLog's docstring names both trigger migrations, 0010 on SQLite and 0017 on PostgreSQL)
+- **Nature of Contribution**: Review and edit. Read on SQLite only: the trigger allows exactly what migration 0010 allows (clearing actor_id) and is reversed by its own drop; the concurrency tests' fixtures and calls were run one after another on SQLite against today's waitlist code and still hold; main's new code adds no raw SQL, PRAGMA or vendor-specific lookup, and no ops migration depends on the migrations other tests roll back. Nothing was run on PostgreSQL, which is not installed here; TR-21's own text still names SQLite triggers alone, left for an addendum.
+- **Human Review Status**: Pending review
+- **Git Hash**: (filled in after commit)
