@@ -31,7 +31,7 @@ def test_the_time_sits_on_one_line_in_the_browsers_zone(live_server, engine, zon
         page.goto(f"{live_server.url}/events/{ev.pk}/")
         drawn_in = page.get_attribute("html", "data-tz")
         rows = page.eval_on_selector_all(
-            ".r-row:not([hidden]):not(.r-fold)",
+            ".r-row",
             """rows => rows.map(r => {
                 const lead = r.querySelector('.r-time .lead');
                 const line = parseFloat(getComputedStyle(lead).lineHeight);
@@ -69,7 +69,7 @@ def test_at_phone_width_each_cell_names_its_position_and_the_header_stays(live_s
         sign_in(page, live_server.url, ACCOUNTS["member"])
         page.goto(f"{live_server.url}/events/{ev.pk}/")
         cells = page.eval_on_selector_all(
-            ".roster.grid .r-row:not([hidden]):not(.r-fold) .r-cell",
+            ".roster.grid .r-row .r-cell",
             "cs => cs.filter(c => c.offsetParent).map(c => c.innerText)",
         )
         headers = page.get_by_role("columnheader", name="Second op").count()
@@ -88,7 +88,7 @@ def test_at_phone_width_each_cell_names_its_position_and_the_header_stays(live_s
 @pytest.mark.parametrize("zone", ["UTC", "Asia/Kolkata"])  # :30 offsets make longer labels
 def test_the_time_stays_inside_its_column(live_server, engine, role, width, zone):
     """The time column is a fixed width, the same in every row, so the widest label the roster
-    draws ("11:00 PM–midnight") fits it rather than running into the slot's bar."""
+    draws ("11:00 AM–12:00 PM") fits it rather than running into the slot's bar."""
     from apps.events.models import Event
 
     ev = Event.objects.filter(start__isnull=False).first()
@@ -101,7 +101,7 @@ def test_the_time_stays_inside_its_column(live_server, engine, role, width, zone
         page.goto(f"{live_server.url}/events/{ev.pk}/")
         layout = page.get_attribute(".roster", "class")
         over = page.eval_on_selector_all(
-            ".r-row:not([hidden]) .r-time",
+            ".r-row .r-time",
             """cells => cells.map(c => {
                 const cs = getComputedStyle(c), box = c.getBoundingClientRect();
                 const inner = box.right - parseFloat(cs.paddingRight);

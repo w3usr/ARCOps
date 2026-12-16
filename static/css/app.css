@@ -33,8 +33,7 @@
 @import url("flow.css") layer(flow);
 
 /* Hidden means hidden, whatever display a part gives itself: the one rule outside the layers. It
-   needs no !important, which a layer would turn around (an earlier layer's would win), and so a
-   page's print rule can still show what the screen folds (roster.css). */
+   needs no !important, which a layer would turn around (an earlier layer's would win). */
 [hidden] {
   display: none;
 }

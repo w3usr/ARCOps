@@ -140,21 +140,6 @@ class Cell:
 
 
 @dataclass
-class Fold:
-    """A run of rows with every slot in them open, read as one row: "06:00–14:00, 8 open
-    hours", which opens in place to the hours themselves. Its rows stay on the page, hidden."""
-
-    id: str
-    lead_range: str
-    other_range: str
-    hours: float
-    slots: int
-    open: bool = False  # shown expanded: `?open=<id>`, or `?open=all`
-    lead_hours: str = ""  # as Row's
-    other_hours: str = ""
-
-
-@dataclass
 class Row:
     start: datetime
     end: datetime
@@ -162,8 +147,6 @@ class Row:
     other_range: str
     kind: str
     cells: list[Cell | None] = field(default_factory=list)  # one per position in grid layout
-    fold: Fold | None = None  # the run this row is folded into, if any
-    fold_head: bool = False  # the run's first row, where its one line is drawn
     # The grid's own strings: the zone is named once, in the column's header, so a row names it
     # only where it differs from the header's, after a change of clocks (section 5.9).
     lead_hours: str = ""
@@ -290,8 +273,7 @@ def _gaps(event, slots) -> list[tuple]:
 
 
 def _strip(slots, cells, by_start, zone, label, filtered: bool, event=None) -> list[dict]:
-    """The whole event, a line a day: one mark per time span, linking to its row, or to the row's
-    fold, or past the Problems only filter to the full roster. An hour with no slot is a mark
+    """The whole event, a line a day: one mark per time span, linking to its row, or past the Problems only filter to the full roster. An hour with no slot is a mark
     that links nowhere: off the air, or on the air with no slot yet."""
     spans: dict[tuple, str] = {}
     for s in slots:
@@ -310,8 +292,6 @@ def _strip(slots, cells, by_start, zone, label, filtered: bool, event=None) -> l
             href = ""  # no row to go to
         elif row is None or filtered:
             href = f"?#{anchor}"
-        elif row.fold and not row.fold.open:
-            href = f"?open={row.fold.id}#{anchor}"
         else:
             href = f"#{anchor}"
         day["marks"].append(
@@ -325,58 +305,12 @@ def _strip(slots, cells, by_start, zone, label, filtered: bool, event=None) -> l
     return list(days.values())
 
 
-# Fewer rows than this read faster as themselves than as "3 open hours".
-FOLD_MIN = timedelta(hours=3)
-
-
-def _fold_runs(day: Day, lead_zone: ZoneInfo, other_zone: ZoneInfo | None, open_fold: str):
-    """Folds every run of at least FOLD_MIN of clock time in which each slot, in every position,
-    is open (nobody in it, not over a limit): A13's three hours, however long the slots and
-    however many positions. A run breaks at an occupied or closed slot, a change of kind (setup,
-    operating), a gap in time, and the day's end. Whole rows only, so a grid's columns stay
-    aligned (FR-51, FR-65)."""
-    run: list[Row] = []
-
-    def close():
-        if run and max(r.end for r in run) - run[0].start >= FOLD_MIN:
-            first, last = run[0], max(run, key=lambda r: r.end)
-            fold = Fold(
-                id=f"{first.start:%Y%m%d%H%M}",
-                lead_range=_hours(first.start, last.end, lead_zone, with_day=False),
-                other_range=_hours(first.start, last.end, other_zone, with_day=True)
-                if other_zone
-                else "",
-                hours=round((last.end - first.start).total_seconds() / 3600, 2),
-                slots=sum(1 for r in run for c in r.cells if c),
-            )
-            fold.open = open_fold in ("all", fold.id)
-            first.fold_head = True
-            for r in run:
-                r.fold = fold
-        run.clear()
-
-    for row in day.rows:
-        foldable = any(row.cells) and all(
-            c is None or (c.shown.key == "open" and not c.over_limit) for c in row.cells
-        )
-        if not foldable:
-            close()
-            continue
-        # The list layout has a row per slot, several at one time: the run goes on while each
-        # row starts no later than the run so far ends.
-        if run and (row.kind != run[-1].kind or row.start > max(r.end for r in run)):
-            close()
-        run.append(row)
-    close()
-
-
 @read_once
 def build(
     event: Event,
     viewer,
     now: datetime | None = None,
     filter: str = "",
-    open_fold: str = "",
     only_slot: Slot | None = None,
 ) -> dict:
     """The event's roster for `viewer`. With `only_slot`, that slot's cell alone, for the slot
@@ -495,11 +429,9 @@ def build(
 
     other_label = "" if one_zone else zone_label(starts or now, other_zone)
     for day in days.values():
-        _fold_runs(day, lead_zone, None if one_zone else other_zone, open_fold)
         for row in day.rows:
-            for item in (row, row.fold) if row.fold_head and row.fold else (row,):
-                item.lead_hours = _unlabelled(item.lead_range, lead_label)
-                item.other_hours = _unlabelled(item.other_range, other_label)
+            row.lead_hours = _unlabelled(row.lead_range, lead_label)
+            row.other_hours = _unlabelled(row.other_range, other_label)
     by_start: dict[datetime, Row] = {}
     for day in days.values():
         for row in day.rows:
