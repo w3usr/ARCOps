@@ -376,8 +376,8 @@ def test_sysadmin_edits_every_field_and_the_change_is_audited(people):
     c.post(f"/members/{m.pk}/edit/", {"action": "address_add", "address": "Moved@example.org"})
     assert m.addresses.filter(address="moved@example.org").exists()
     confirm = {"action": "address_confirm", "address": s.email}
-    c.post(f"/members/{m.pk}/edit/", confirm)  # vouching for an address asks Confirm Access
-    c.post("/accounts/reauthenticate/", {"password": "pw-Testing-123"})
+    asked = c.post(f"/members/{m.pk}/edit/", confirm)  # vouching for an address asks Confirm Access
+    c.post(asked["Location"], {"password": "pw-Testing-123"})
     r = c.post(
         f"/members/{m.pk}/edit/",
         {"action": "address_confirm", "address": s.email},

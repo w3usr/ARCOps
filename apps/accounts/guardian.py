@@ -46,8 +46,11 @@ def guardians_of(minor, active_only: bool = True):
 
 def _may_act_for(minor: User) -> bool:
     """Suspension, closure and archive take a ward's access away; acting for them must not give
-    it back (FR-91), so a guardian acts only for an account that could sign in by itself."""
-    return minor.is_active and minor.has_access
+    it back (FR-91), so a guardian acts only for an account that could sign in by itself. Nor
+    for a ward above Member, a level from before A37: acting would hand the guardian that level."""
+    from apps.ops.groups import within_minor_levels
+
+    return minor.is_active and minor.has_access and within_minor_levels(minor)
 
 
 def _confirmed_first(request, real: User, act: str):
@@ -55,18 +58,15 @@ def _confirmed_first(request, real: User, act: str):
     to Confirm Access. A session left open must not act for a ward or open their account. The
     confirmation is the guardian's own, so a session acting for a ward stops acting first: the
     library's proof belongs to whoever signed in, never to the ward."""
-    from urllib.parse import urlencode
-
     from . import reauth
 
-    if reauth.is_confirmed(request, act):
+    back = reverse("member_detail", args=[real.pk])
+    if reauth.is_confirmed(request, act, back):
         reauth.spend(request, act)
         return None
     request.session.pop(SESSION_KEY, None)
-    reauth.ask(request, act)
     messages.info(request, "Confirm it is you, then press the button again.")
-    back = urlencode({"next": reverse("member_detail", args=[real.pk])})
-    return redirect(f"{reverse('account_reauthenticate')}?{back}")
+    return redirect(reauth.ask(request, act, back))
 
 
 class ActingForMiddleware:

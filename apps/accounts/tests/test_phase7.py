@@ -51,8 +51,8 @@ def _as(user, view="sysadmin"):
 def _in_person(c, url, data=None, password="pw-Testing-123"):
     """A guardian's guarded act (acting for a ward, a ward's password): the first press sends
     them to Confirm Access, and the press after confirming does it."""
-    c.post(url, data or {})
-    c.post("/accounts/reauthenticate/", {"password": password})
+    asked = c.post(url, data or {})
+    c.post(asked["Location"], {"password": password})  # it names the page to return to
     return c.post(url, data or {})
 
 
@@ -411,6 +411,24 @@ def test_sysadmin_links_and_unlinks_guardians():
     assert last.active  # the last guardian of a minor stays
 
 
+def test_a_guardian_is_linked_only_by_an_address_they_have_confirmed():
+    """Anyone can put an address on their own account unconfirmed. The stranger also has a
+    confirmed address of their own, which once satisfied the lookup through a second join."""
+    from apps.accounts import addresses
+
+    officer, guardian, minor = _family()
+    c = _as(_user("sys@example.org", "sysadmin"))
+    stranger = _user("stranger@example.org", last_name="Aardvark")
+    addresses.add(stranger, "dad@example.org")
+    link = {"action": "link_guardian", "guardian_email": "dad@example.org", "relationship": "x"}
+    c.post(f"/members/{minor.pk}/edit/", link)
+    assert not Guardianship.objects.filter(minor=minor, guardian=stranger).exists()
+    dad = _user("dad@example.org")  # the real parent confirms it; the stranger sorts first
+    c.post(f"/members/{minor.pk}/edit/", link)
+    assert Guardianship.objects.filter(minor=minor, guardian=dad, active=True).exists()
+    assert not Guardianship.objects.filter(minor=minor, guardian=stranger).exists()
+
+
 def test_a_minor_may_hold_no_address_and_the_guardian_gives_them_one_later():
     """The rule that an account keeps at least one address is about an account someone
     signs in to. A minor need hold none: their guardians are written to and act for them, and the
@@ -553,6 +571,22 @@ def test_a_guardian_resets_their_minor_s_password_and_nobody_else_can():
     stranger = Client()
     stranger.force_login(f.UserFactory())
     assert stranger.post(f"/me/wards/{minor.pk}/password/").status_code == 404
+
+
+def test_a_guardian_gains_no_level_above_member_through_a_ward(settings):
+    """A ward kept a level above Member from before A37. Acting for them, or a reset link copied
+    to the guardian, would hand the guardian that level; the minor still resets their own."""
+    from django.contrib.auth.models import Group
+    from django.core import mail
+
+    settings.EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
+    officer, guardian, minor = _family()
+    minor.groups.add(Group.objects.get_or_create(name="officer")[0])
+    c = _as(guardian)
+    c.post(f"/me/wards/{minor.pk}/act/")
+    assert c.get("/").context["user"] == guardian
+    Client().post("/accounts/password/reset/", {"email": "kid@example.org"})
+    assert [m.to for m in mail.outbox] == [["kid@example.org"]]
 
 
 def test_a_reset_filed_while_club_mail_is_off_says_not_sent(settings):

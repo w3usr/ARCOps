@@ -55,11 +55,10 @@ def two_factor(request):
     answer the second step; turning it off is refused where the club requires it, and elsewhere
     asks for Confirm Access first, which returns to the switch to be pressed again: a link alone
     never turns it off."""
-    from urllib.parse import urlencode
-
     from . import mfa, reauth
 
     user = request.user
+    back = reverse("member_edit", args=[user.pk]) + "#security"
     wanted = request.POST.get("state") == "on"
     if wanted:
         if not mfa.has_factor(user):
@@ -81,11 +80,9 @@ def two_factor(request):
         messages.error(
             request, "Your access level requires two-step verification, so it cannot be turned off."
         )
-    elif not reauth.is_confirmed(request, reauth.TWO_FACTOR_OFF):
-        reauth.ask(request, reauth.TWO_FACTOR_OFF)
+    elif not reauth.is_confirmed(request, reauth.TWO_FACTOR_OFF, back):
         messages.info(request, "Confirm it is you, then turn it off again.")
-        back = reverse("member_edit", args=[user.pk]) + "#security"
-        return redirect(f"{reverse('account_reauthenticate')}?{urlencode({'next': back})}")
+        return redirect(reauth.ask(request, reauth.TWO_FACTOR_OFF, back))
     else:
         reauth.spend(request, reauth.TWO_FACTOR_OFF)
         user.two_factor_enabled = False

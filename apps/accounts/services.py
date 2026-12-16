@@ -669,6 +669,10 @@ def delete_account(actor: User, user: User, reason: str) -> dict:
         raise DeletionRefused(
             "a guardian is deleted only after every linked minor has been converted, re-linked, or deleted"
         )
+    # Sysadmins only, acting at the top level, and never their own account (SYSADMIN_ONLY).
+    at_the_top = actor.is_superuser and getattr(actor, "acting_capabilities", None) is None
+    if not at_the_top or user == actor:
+        raise DeletionRefused("only a sysadmin deletes an account, and never their own")
     # Withdrawn first, and only then are the captains told, so what they hear is saved. If the
     # erasing below fails, the sign-ups are still withdrawn and a second try finishes the job.
     withdrawn = access_removed(actor, user)

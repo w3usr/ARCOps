@@ -73,7 +73,10 @@ def _confirmed(client, password="pw-Testing-123"):
     asks for it every time, and is satisfied by a password or a passkey (§2.6). The page asks
     first: a confirmation counts only after the act asked for it."""
     client.get("/credentials/computer-password/")
-    client.post("/accounts/reauthenticate/", {"password": password})
+    client.post(
+        "/accounts/reauthenticate/",
+        {"password": password, "next": "/credentials/computer-password/"},
+    )
     return client
 
 
@@ -876,8 +879,8 @@ def test_an_approver_clears_the_institution_address_from_the_row_it_blocks():
         "Confirm no.badge@example.edu myself" in c.get("/credentials/approvals/").content.decode()
     )
 
-    c.post(decide, {"action": "address_confirm", "address": "no.badge@example.edu"})
-    c.post("/accounts/reauthenticate/", {"password": "pw-Testing-123"})  # Confirm Access first
+    asked = c.post(decide, {"action": "address_confirm", "address": "no.badge@example.edu"})
+    c.post(asked["Location"], {"password": "pw-Testing-123"})  # Confirm Access first
     c.post(decide, {"action": "address_confirm", "address": "no.badge@example.edu"})
     row = member.addresses.get(address="no.badge@example.edu")
     assert row.confirmed and row.proof == "officer"
@@ -1196,6 +1199,7 @@ def test_every_way_of_ending_an_account_takes_its_signatures_out_of_the_queue():
     call_command("club_import")
     st, it, t_st, t_it = _setup()
     advisor = _user("adv-ends@example.org", "advisor", category="faculty")
+    sysadmin = _user("root-ends@example.org", "sysadmin")  # only a sysadmin deletes
     c = Client()
     c.force_login(advisor)
 
@@ -1203,7 +1207,7 @@ def test_every_way_of_ending_an_account_takes_its_signatures_out_of_the_queue():
         "closed": lambda actor, u: close_account(actor, u, "left the club"),
         "suspended": lambda actor, u: suspend(actor, u, "conduct"),
         "archived": lambda actor, u: archive_member(actor, u, "graduated"),
-        "deleted": lambda actor, u: delete_account(actor, u, "asked to be removed"),
+        "deleted": lambda actor, u: delete_account(sysadmin, u, "asked to be removed"),
     }
     for n, (how, end) in enumerate(endings.items()):
         member = _user(f"ends{n}@example.org", first_name="Ends", last_name=f"Way{n}")

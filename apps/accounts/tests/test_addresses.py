@@ -56,7 +56,7 @@ def _confirm_it_is_them(c, user):
     """Adding or taking off one's own address asks for Confirm Access first."""
     r = c.post(f"/members/{user.pk}/edit/", {"action": "address_add", "address": ""})
     assert "/accounts/reauthenticate/" in r["Location"]
-    c.post("/accounts/reauthenticate/", {"password": PASSWORD})
+    c.post("/accounts/reauthenticate/", {"password": PASSWORD, "next": f"/members/{user.pk}/edit/"})
 
 
 def test_a_session_alone_cannot_add_or_remove_its_own_addresses():
@@ -145,8 +145,8 @@ def test_an_officer_can_confirm_an_address_without_any_mail():
     c = Client()
     c.force_login(off)
     confirm = {"action": "address_confirm", "address": "mem.home@example.org"}
-    c.post(f"/members/{m.pk}/edit/", confirm)  # the officer confirms it is them first
-    c.post("/accounts/reauthenticate/", {"password": PASSWORD})
+    asked = c.post(f"/members/{m.pk}/edit/", confirm)  # the officer confirms it is them first
+    c.post(asked["Location"], {"password": PASSWORD})
     r = c.post(f"/members/{m.pk}/edit/", confirm, follow=True)
     assert r.status_code == 200 and b"is confirmed" in r.content
     assert "mem.home@example.org" in addresses.confirmed(m)

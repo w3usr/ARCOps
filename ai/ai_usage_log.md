@@ -6515,3 +6515,27 @@ carries the actual running model ID.
 - **Nature of Contribution**: Analysis (re-reading the fixes, running their tests against the code before them, probe tests for what was left open); code generation (the fixes and their tests). Each new test failed before its fix. The application tests pass (954); lint, format, mypy, the repository guards and the migration check pass; the accessibility sweep passes in Chromium and WebKit, and its Firefox runs could not start (no local Firefox). Left as they are, by decision: the reset page's timing floor and the lockout notice's remaining writes.
 - **Human Review Status**: Pending review
 - **Git Hash**: 4bc283a
+
+## [2026-12-15 23:02 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: At SK's request, a security scan (Claude Security plugin, medium effort) of the acting-for, guardian, impersonation, capability and permission-level code reported 5 findings (2 medium, 3 low). The plugin then drafted a fix for each, reviewed by a panel of agents; one passed and is applied here: a deactivated account ranked as holding no capabilities, so an officer outranked a deactivated advisor. The other four findings remain open.
+- **Sections/Files Affected**: apps/ops/groups.py (capabilities_held reads an inactive, non-superuser account's rank from its groups and its own permissions); apps/accounts/tests/test_appointments.py (test_a_deactivated_account_keeps_its_rank)
+- **Nature of Contribution**: Analysis (the scan and its verified report); code generation (the fix and its test). tools/check.sh passes, apart from three Firefox accessibility tests that could not start because Playwright's Firefox is not installed; the same tests pass in Chromium.
+- **Human Review Status**: Pending review
+- **Git Hash**: 0382fa4
+
+## [2026-12-15 23:32 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: At SK's request, fixes for the four findings left open by the earlier security scan of the acting-for, guardian, impersonation and capability code (the plugin's own drafted fixes had not passed its review). At SK's direction, deleting an account is made a sysadmin's alone, as FR-118 already says, recorded as technical addendum A42; the binding of Confirm Access to the page it was given for is recorded as A43, which amends A38.
+- **Sections/Files Affected**: apps/accounts/models.py (by_address matches a confirmed address on the same row); views_members.py (a guardian is linked only by an address they have confirmed, and only when one account holds it); guardian.py, adapter.py (no acting for a ward above Member, and no password-reset copy to their guardians); services.py, apps/ops/capabilities.py, apps/ops/views_groups.py, apps/ops/migrations/0016_deleting_accounts_is_sysadmin_only.py (deletion is a sysadmin's alone; the Permission levels page no longer offers it; the migration removes existing grants); reauth.py, signals.py, views_acting.py, views.py, views_addresses.py, apps/credentials/views.py (each Confirm Access counts only for the page it was given for); docs/TECHNICAL_REQUIREMENTS.md (A42, A43, the addendum footer); tests in apps/accounts/tests/ (test_phase7, test_acting_view, test_addresses, test_two_factor), apps/ops/tests/test_groups_page.py, apps/credentials/tests/test_phase4.py and apps/events/tests/test_bug_batch.py
+- **Nature of Contribution**: Code generation (the fixes, the migration, the tests); draft (A42, A43). Each new test fails without its fix and passes with it. tools/check.sh passes, apart from three Firefox accessibility tests that could not start because Playwright's Firefox is not installed; the quick check passes after the addenda and the migration. The fixes were not reviewed by the scan's independent verifier panel. Open: a link that sends the person to Confirm Access for a page they did not ask for (accepted in A43), and a confirmation for one's own address change is bound to the member page rather than to the address.
+- **Human Review Status**: Pending review
+- **Git Hash**: 2ed6291
+
+## [2026-12-15 23:40 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: At SK's request, main merged into the follow-ups to the sign-in fixes and its conflicts resolved. Main had bound each Confirm Access to the page it returns to (A43); the follow-ups' new guarded acts are moved onto that form. Switching two-step verification off stays as the follow-ups made it: pressed again after Confirm Access, never finished by a link.
+- **Sections/Files Affected**: apps/accounts/views.py (two_factor), views_addresses.py (handle), guardian.py (_confirmed_first); tests in apps/accounts/tests/ (test_two_factor, test_addresses, test_members, test_phase7) and apps/credentials/tests/test_phase4.py follow Confirm Access's redirect, which names the page; this log (both sides' entries kept)
+- **Nature of Contribution**: Edit (the merge resolution). tools/check.sh quick passes; the accessibility sweep was not run.
+- **Human Review Status**: Pending review
+- **Git Hash**: 

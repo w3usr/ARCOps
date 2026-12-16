@@ -1,7 +1,12 @@
 """A temporary password (FR-7): spent at the sign-in that uses it, and the flag cleared once the
 member sets their own."""
 
-from allauth.account.signals import password_changed, password_reset, password_set
+from allauth.account.signals import (
+    authentication_step_completed,
+    password_changed,
+    password_reset,
+    password_set,
+)
 from django.contrib.auth import HASH_SESSION_KEY
 from django.contrib.auth.signals import user_logged_in
 from django.dispatch import receiver
@@ -42,3 +47,12 @@ def forget_unless_remembered(sender, request, user, **kwargs):
     holds, as an unremembered one should on the station PC."""
     if request is not None and request.session.get("_session_expiry") is None:
         request.session.set_expiry(0)
+
+
+@receiver(authentication_step_completed)
+def note_what_was_confirmed(sender, request, user, reauthenticated=False, **kwargs):
+    """Confirm Access counts only for the page it was given for (apps.accounts.reauth)."""
+    if reauthenticated and request is not None:
+        from . import reauth
+
+        reauth.given(request)
