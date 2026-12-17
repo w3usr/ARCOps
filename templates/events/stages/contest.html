@@ -9,7 +9,7 @@
           <input id="cf-ref" name="calendar_ref" inputmode="numeric" value="{{ event.calendar_ref|default_if_none:'' }}">
         </c-field>
         {% for key, label, kind in contest_fields %}
-          <c-field label="{{ label }}" for="cf-{{ key }}">
+          <c-field label="{{ label }}" for="cf-{{ key }}" error="{{ contest_errors|dictkey:key }}">
             <input id="cf-{{ key }}" name="{{ key }}" type="{% if kind == 'url' %}url{% elif kind == 'email' %}email{% else %}text{% endif %}" maxlength="500" value="{{ event.contest_fields|dictkey:key|default:'' }}">
           </c-field>
         {% endfor %}

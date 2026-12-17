@@ -6,6 +6,8 @@ from __future__ import annotations
 from django import forms
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.core.exceptions import ValidationError
+from django.core.validators import EmailValidator, URLValidator
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect
 from django.views.decorators.http import require_http_methods, require_POST
@@ -301,9 +303,30 @@ def rules_context(event) -> dict:
 def contest_save(request, pk):
     """FR-37: the WA7BNM field set, entered by hand until the calendar import is authorized."""
     from .contest_fields import KEYS
+    from .views_manage import _step_page  # views_manage imports this module
 
     event = captained_event(request, pk)
     data = {k: request.POST.get(k, "").strip()[:500] for k in KEYS}
+    # The event page links these two, so a javascript: address must never be stored.
+    checks = {
+        "log_upload_url": (
+            URLValidator(schemes=["http", "https"]),
+            "Must be a web address starting with http:// or https://.",
+        ),
+        "log_email": (EmailValidator(), "Must be an e-mail address."),
+    }
+    errors = {}
+    for key, (validate, message) in checks.items():
+        try:
+            if data[key]:
+                validate(data[key])
+        except ValidationError:
+            errors[key] = message
+    if errors:
+        # Nothing is saved: the step comes back with what was typed, on the unsaved event.
+        event.contest_fields = data
+        event.calendar_ref = request.POST.get("calendar_ref", "").strip()
+        return _step_page(request, event, "contest", contest_errors=errors)
     event.contest_fields = {k: v for k, v in data.items() if v}
     if request.POST.get("calendar_ref", "").strip().isdigit():
         event.calendar_ref = int(request.POST["calendar_ref"])

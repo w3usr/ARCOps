@@ -304,12 +304,18 @@ html[data-nav="rail"] #nav-toggle .icon {
     width: min(var(--sidebar-w), 85vw);
     height: 100svh;
     transform: translateX(-100%);
-    transition: transform var(--motion) ease;
+    /* Off the screen is still in the Tab order; hidden is not. It hides once the slide ends. */
+    visibility: hidden;
+    transition:
+      transform var(--motion) ease,
+      visibility 0s linear var(--motion);
     z-index: var(--z-drawer);
     box-shadow: var(--shadow);
   }
   html.js .sidenav.open {
     transform: none;
+    visibility: visible;
+    transition: transform var(--motion) ease;
   }
   html.js .backdrop {
     position: fixed;

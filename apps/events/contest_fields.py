@@ -31,9 +31,15 @@ LABELS = {k: label for k, label, _ in CONTEST_FIELDS}
 
 
 def present(fields: dict) -> list[tuple[str, str, str]]:
-    """(label, value, kind) for the fields with a value, in the calendar's order."""
-    return [
-        (LABELS[k], str(fields.get(k, "")).strip(), kind)
-        for k, _, kind in CONTEST_FIELDS
-        if str(fields.get(k, "")).strip()
-    ]
+    """(label, value, kind) for the fields with a value, in the calendar's order. A "url" that is
+    not http(s), such as a javascript: one saved before contest_save checked it, comes back as
+    "text", so the page shows it rather than linking it."""
+    shown = []
+    for k, _, kind in CONTEST_FIELDS:
+        value = str(fields.get(k, "")).strip()
+        if not value:
+            continue
+        if kind == "url" and not value.lower().startswith(("http://", "https://")):
+            kind = "text"
+        shown.append((LABELS[k], value, kind))
+    return shown
