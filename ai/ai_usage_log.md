@@ -6610,7 +6610,7 @@ carries the actual running model ID.
 - **Sections/Files Affected**: tools/a11y/test_small_scripts.py (new: the copy button, the sidebar's rail and drawer, fields shown while a box is ticked or a choice is made, the roster's count of ticked slots, the role choice of a slot's override, a field that follows another and its tag, "select every", the same pages with JavaScript off, and the closed drawer's Tab order); static/css/shell.css (the closed drawer is hidden once it has slid away, in its own rule)
 - **Nature of Contribution**: Code generation; tests. The drawer test failed before the fix and passes after it. Run in Chromium and WebKit with the axe sweep; Firefox cannot run on this machine.
 - **Human Review Status**: Pending review
-- **Git Hash**: 
+- **Git Hash**: 76e8961
 
 ## [2026-12-17 12:44 EST]
 - **Tool**: Claude (Anthropic), claude-opus-5-5
@@ -6618,4 +6618,4 @@ carries the actual running model ID.
 - **Sections/Files Affected**: apps/events/views_rules.py (contest_save checks the upload URL as http(s) and the log e-mail; a refused save redraws the contest step with what was typed and saves nothing); apps/events/contest_fields.py (present(): a URL that is not http(s) is shown as text, not a link); templates/events/stages/contest.html (each field shows its error); apps/events/tests/test_contest_links.py (new, 6 tests); tools/a11y/test_contest_form.py (new: the refused save in place and with JavaScript off, and a stored javascript: value shown as text)
 - **Nature of Contribution**: Analysis (security scan); code generation; tests. The reproduction failed before the fix and passes after it; the browser test of a stored value failed with the display guard turned off. tools/check.sh all clear, Chromium, Firefox and WebKit.
 - **Human Review Status**: Pending review
-- **Git Hash**:
+- **Git Hash**: 76e8961
