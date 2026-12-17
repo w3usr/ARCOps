@@ -713,13 +713,14 @@ html.js .bulkbar:not(.active) {
 .slotpage {
   max-width: 40rem;
 }
-/* One field width on a slot: a row of fields is as wide as one field, its fields sharing it. */
-.slot-dialog .row,
-.slotpage .row {
+/* One field width on a slot: a row of fields is as wide as one field, its fields sharing it. A
+   field with its button beside it (forms.css, .submit-beside) is the field's width and the button's. */
+.slot-dialog .row:not(.submit-beside),
+.slotpage .row:not(.submit-beside) {
   max-width: 28rem;
 }
-.slot-dialog .row > :where(:not(.field:has(> .check))),
-.slotpage .row > :where(:not(.field:has(> .check))) {
+.slot-dialog .row:not(.submit-beside) > :where(:not(.field:has(> .check))),
+.slotpage .row:not(.submit-beside) > :where(:not(.field:has(> .check))) {
   flex-basis: 8rem;
 } /* a field of tick boxes is as wide as its words (forms.css); a group's fields, as their own */
 /* Manage's forms: related fields in a group under a quiet heading, not a box in a box, and

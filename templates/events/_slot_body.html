@@ -11,38 +11,49 @@ posts: either may answer with a page asking to confirm.{% endcomment %}
 <p class="muted">{{ slot.position.name }} at {{ slot.position.location.name }}{% if slot.kind != "operating" %} ({{ slot.kind|kind_label|lower }}){% endif %}{% if slot.closed %}, <strong>closed</strong>{% endif %}</p>
 
 <p class="slot-state tone-{{ cell.shown.tone }}"><span class="word">{{ cell.shown.word }}</span>{% if cell.shown.detail %} <span class="muted">{{ cell.shown.detail }}</span>{% endif %}</p>
-
-<h2>Who is on it</h2>
-{% if cell.signups and not perms.ops.view_directory %}
-  <p>{{ cell.class_counts }} ({{ cell.signups|length }} signed up{% if cell.mine %}, including you as {{ cell.mine.role|role_label }}{% endif %}). Names appear once a club officer has admitted you as a member.</p>
-{% elif cell.signups %}
-  {% comment %}Each person a row: their name, role and marks, and a captain's acts on them as
-  small buttons at the row's end; Remove them a red button with a bin (D4).{% endcomment %}
-  <ul class="rows list people">
-    {% for s in cell.signups %}
-      <li><span class="grow">{% if is_captain %}{{ s.user.full_name_lettered }}{% else %}{{ s.user.short_name_lettered }}{% endif %}
-        <span class="tag">{{ s.role|role_label }}</span>
-        {% if cell.control_operator and cell.control_operator.pk == s.user.pk %}<span class="tag ok">control operator</span>{% endif %}
-        {% if s.checked_in_at %}<span class="tag ok">checked in</span>{% elif s.confirmed_at %}<span class="tag">confirmed</span>{% endif %}
-        {% if is_captain and s.note %}<br><small class="muted">Note: {{ s.note }}</small>{% endif %}
-        {% if sees_contacts and s.user != user %}{% with email=s.user.email %}{% if email or s.user.cell_phone %}<br><small class="contacts">{% if email %}<a href="mailto:{{ email }}">{{ email }}</a>{% endif %}{% if email and s.user.cell_phone %} · {% endif %}{% if s.user.cell_phone %}<a href="tel:{{ s.user.cell_phone }}">{{ s.user.cell_phone|phone }}</a>{% endif %}</small>{% endif %}{% endwith %}{% endif %}
-        </span>
-        {% if is_captain and s.user != user and not s.kept %}<c-button href="{% url 'confirm_remove_signup' s.pk %}" variant="ghost-danger" size="small" icon="trash">Remove them</c-button>{% endif %}
-        {% if s.user.under_18 %}
-          {% with adults=s.responsible_adults.all %}
-            {% if is_captain or cell.mine or s.user == user %}<details class="inline"><summary>under 18: who accompanies</summary>
-              {% if adults %}<ul class="list">{% for a in adults %}<li>{{ a.name }}{% if is_captain %}{% if a.contact_phone %}, {{ a.contact_phone|phone }}{% endif %}{% if a.contact_email %}, {{ a.contact_email }}{% endif %}{% elif a.phone %}, {{ a.phone|phone }}{% endif %}{% if a.present_at %} <span class="tag ok">present</span>{% endif %}</li>{% endfor %}</ul>{% else %}<p class="muted">No responsible adult named yet.</p>{% endif %}
-              {% if is_captain %}<p class="muted">Guardians: {% for g in s.user.guardianships.all %}{% if g.active %}{{ g.guardian.full_name }}, {{ g.guardian.email }}{% if g.guardian.cell_phone %}, {{ g.guardian.cell_phone|phone }}{% endif %}{% if not forloop.last %}; {% endif %}{% endif %}{% empty %}none linked{% endfor %}</p>
-              <a href="{% url 'signup_adults' s.pk %}">Edit the designation</a>{% elif s.user == user and not minor_readonly %}<a href="{% url 'signup_adults' s.pk %}">Name or change the adult</a>{% endif %}</details>
-        {% elif adults %}<span class="tag">under 18, with an adult</span>{% else %}<span class="tag">under 18</span>{% endif %}
-      {% endwith %}
-    {% endif %}
-    {% if is_captain and not s.checked_in_at and checkin_open %}<form method="post" autocomplete="off"{% if partial %} hx-boost="true"{% endif %} action="{% url 'check_in' s.pk %}" class="inline">{% csrf_token %}{% if s.user.under_18 %}{% for a in s.responsible_adults.all %}<c-check id="ci-{{ s.pk }}-{{ a.pk }}" name="adult" value="{{ a.pk }}" checked="{% if forloop.first %}1{% endif %}">{{ a.name }} present</c-check>{% endfor %}{% endif %}<c-button type="submit" variant="secondary" size="small" icon="check">{{ s|checkin_label }}</c-button></form>{% endif %}
-    {% if is_captain and s.checked_in_at %}<form method="post" autocomplete="off"{% if partial %} hx-boost="true"{% endif %} action="{% url 'signup_no_show' s.pk %}" class="inline">{% csrf_token %}<c-button type="submit" variant="secondary" size="small">{% if s.no_show %}Undo the no-show{% else %}Mark as a no-show{% endif %}</c-button></form>{% endif %}
-    {% if s.no_show %}<span class="tag warn">no-show</span>{% endif %}
-  </li>
-{% endfor %}
-</ul>
+{% if is_captain %}
+  {% comment %}A captain sees the slot as members do, and Manage, their controls, as a tab of its
+  own. In the dialog each tab is fetched into it (hx-boost); on the slot's page it is a link.{% endcomment %}
+  {% url 'slot_detail' event.pk slot.pk as slot_url %}
+  <nav class="tabs" aria-label="This slot"{% if partial %} hx-boost="true"{% endif %}>
+    <a href="{{ slot_url }}"{% if tab == 'slot' %} aria-current="page"{% endif %}>{% icon 'users' 'small' %}Slot</a>
+    <a href="{{ slot_url }}?tab=manage"{% if tab == 'manage' %} aria-current="page"{% endif %}>{% icon 'settings' 'small' %}Manage</a>
+  </nav>
+{% endif %}
+{% if tab == "manage" %}
+  {% include "events/_slot_manage.html" %}
+{% else %}
+  <h2>Who is on it</h2>
+  {% if cell.signups and not perms.ops.view_directory %}
+    <p>{{ cell.class_counts }} ({{ cell.signups|length }} signed up{% if cell.mine %}, including you as {{ cell.mine.role|role_label }}{% endif %}). Names appear once a club officer has admitted you as a member.</p>
+  {% elif cell.signups %}
+    {% comment %}Each person a row: their name, role and marks, and a captain's acts on them as
+    small buttons at the row's end; Remove them a red button with a bin (D4).{% endcomment %}
+    <ul class="rows list people">
+      {% for s in cell.signups %}
+        <li><span class="grow">{% if is_captain %}{{ s.user.full_name_lettered }}{% else %}{{ s.user.short_name_lettered }}{% endif %}
+          <span class="tag">{{ s.role|role_label }}</span>
+          {% if cell.control_operator and cell.control_operator.pk == s.user.pk %}<span class="tag ok">control operator</span>{% endif %}
+          {% if s.checked_in_at %}<span class="tag ok">checked in</span>{% elif s.confirmed_at %}<span class="tag">confirmed</span>{% endif %}
+          {% if is_captain and s.note %}<br><small class="muted">Note: {{ s.note }}</small>{% endif %}
+          {% if sees_contacts and s.user != user %}{% with email=s.user.email %}{% if email or s.user.cell_phone %}<br><small class="contacts">{% if email %}<a href="mailto:{{ email }}">{{ email }}</a>{% endif %}{% if email and s.user.cell_phone %} · {% endif %}{% if s.user.cell_phone %}<a href="tel:{{ s.user.cell_phone }}">{{ s.user.cell_phone|phone }}</a>{% endif %}</small>{% endif %}{% endwith %}{% endif %}
+          </span>
+          {% if is_captain and s.user != user and not s.kept %}<c-button href="{% url 'confirm_remove_signup' s.pk %}" variant="ghost-danger" size="small" icon="trash">Remove them</c-button>{% endif %}
+          {% if s.user.under_18 %}
+            {% with adults=s.responsible_adults.all %}
+              {% if is_captain or cell.mine or s.user == user %}<details class="inline"><summary>under 18: who accompanies</summary>
+                {% if adults %}<ul class="list">{% for a in adults %}<li>{{ a.name }}{% if is_captain %}{% if a.contact_phone %}, {{ a.contact_phone|phone }}{% endif %}{% if a.contact_email %}, {{ a.contact_email }}{% endif %}{% elif a.phone %}, {{ a.phone|phone }}{% endif %}{% if a.present_at %} <span class="tag ok">present</span>{% endif %}</li>{% endfor %}</ul>{% else %}<p class="muted">No responsible adult named yet.</p>{% endif %}
+                {% if is_captain %}<p class="muted">Guardians: {% for g in s.user.guardianships.all %}{% if g.active %}{{ g.guardian.full_name }}, {{ g.guardian.email }}{% if g.guardian.cell_phone %}, {{ g.guardian.cell_phone|phone }}{% endif %}{% if not forloop.last %}; {% endif %}{% endif %}{% empty %}none linked{% endfor %}</p>
+                <a href="{% url 'signup_adults' s.pk %}">Edit the designation</a>{% elif s.user == user and not minor_readonly %}<a href="{% url 'signup_adults' s.pk %}">Name or change the adult</a>{% endif %}</details>
+          {% elif adults %}<span class="tag">under 18, with an adult</span>{% else %}<span class="tag">under 18</span>{% endif %}
+        {% endwith %}
+      {% endif %}
+      {% if is_captain and not s.checked_in_at and checkin_open %}<form method="post" autocomplete="off"{% if partial %} hx-boost="true"{% endif %} action="{% url 'check_in' s.pk %}" class="inline">{% csrf_token %}{% if s.user.under_18 %}{% for a in s.responsible_adults.all %}<c-check id="ci-{{ s.pk }}-{{ a.pk }}" name="adult" value="{{ a.pk }}" checked="{% if forloop.first %}1{% endif %}">{{ a.name }} present</c-check>{% endfor %}{% endif %}<c-button type="submit" variant="secondary" size="small" icon="check">{{ s|checkin_label }}</c-button></form>{% endif %}
+      {% if is_captain and s.checked_in_at %}<form method="post" autocomplete="off"{% if partial %} hx-boost="true"{% endif %} action="{% url 'signup_no_show' s.pk %}" class="inline">{% csrf_token %}<c-button type="submit" variant="secondary" size="small">{% if s.no_show %}Undo the no-show{% else %}Mark as a no-show{% endif %}</c-button></form>{% endif %}
+      {% if s.no_show %}<span class="tag warn">no-show</span>{% endif %}
+    </li>
+  {% endfor %}
+  </ul>
 {% else %}<p class="empty">Nobody has signed up for this slot yet.</p>{% endif %}
 {% if cell.open_roles and published %}<p class="muted">Seats open: {{ cell.open_roles|role_labels }}.</p>{% endif %}
 
@@ -59,10 +70,10 @@ posts: either may answer with a page asking to confirm.{% endcomment %}
     {% if switch_roles %}
       <form method="post" autocomplete="off" action="{% url 'signup_change_role' cell.mine.pk %}" class="stack">
         {% csrf_token %}
-        <c-field label="Change role to" for="switch-{{ slot.pk }}">
-          <select id="switch-{{ slot.pk }}" name="role">{% for r in switch_roles %}<option value="{{ r }}">{{ r|role_label }}</option>{% endfor %}</select>
-        </c-field>
-        <div>
+        <div class="row submit-beside">
+          <c-field label="Change role to" for="switch-{{ slot.pk }}">
+            <select id="switch-{{ slot.pk }}" name="role">{% for r in switch_roles %}<option value="{{ r }}">{{ r|role_label }}</option>{% endfor %}</select>
+          </c-field>
           <c-button type="submit" variant="secondary">
             Change
           </c-button>
@@ -72,10 +83,10 @@ posts: either may answer with a page asking to confirm.{% endcomment %}
     {% if published %}
       <form method="post" autocomplete="off"{% if partial %} hx-boost="true"{% endif %} action="{% url 'signup_note' cell.mine.pk %}" class="stack">
         {% csrf_token %}
-        <c-field label="Note to the captains (optional)" for="mynote-{{ slot.pk }}">
-          <input id="mynote-{{ slot.pk }}" name="note" maxlength="500" value="{{ cell.mine.note }}" placeholder="Running 10 minutes late">
-        </c-field>
-        <div>
+        <div class="row submit-beside">
+          <c-field label="Note to the captains (optional)" for="mynote-{{ slot.pk }}">
+            <input id="mynote-{{ slot.pk }}" name="note" maxlength="500" value="{{ cell.mine.note }}" placeholder="Running 10 minutes late">
+          </c-field>
           <c-button type="submit" variant="secondary">
             Save note
           </c-button>
@@ -97,7 +108,7 @@ posts: either may answer with a page asking to confirm.{% endcomment %}
   <c-field label="Note to the captains (optional)" for="note-{{ slot.pk }}">
     <input id="note-{{ slot.pk }}" name="note" maxlength="500" placeholder="Happy to be paired with a mentor">
   </c-field>
-  <div>
+  <div class="actions form-actions">
     <c-button type="submit">
       Sign up
     </c-button>
@@ -117,10 +128,10 @@ posts: either may answer with a page asking to confirm.{% endcomment %}
 {% elif waitable %}
   <form method="post" autocomplete="off"{% if partial %} hx-boost="true"{% endif %} action="{% url 'waitlist_join' slot.pk %}" class="stack">
     {% csrf_token %}
-    <c-field label="Full for now. Join the waitlist as" for="wait-{{ slot.pk }}">
-      <select id="wait-{{ slot.pk }}" name="role">{% for r in waitable %}<option value="{{ r }}">{{ r|role_label }}</option>{% endfor %}</select>
-    </c-field>
-    <div>
+    <div class="row submit-beside">
+      <c-field label="Full for now. Join the waitlist as" for="wait-{{ slot.pk }}">
+        <select id="wait-{{ slot.pk }}" name="role">{% for r in waitable %}<option value="{{ r }}">{{ r|role_label }}</option>{% endfor %}</select>
+      </c-field>
       <c-button type="submit" variant="secondary">
         Join the waitlist
       </c-button>
@@ -130,177 +141,6 @@ posts: either may answer with a page asking to confirm.{% endcomment %}
 </div>
 {% elif locked %}<p class="muted">The roster is locked; sign-ups go through a captain.</p>
 {% elif not published %}<p class="muted">Sign-ups open when the event is published.</p>{% endif %}
-
-{% if is_captain %}
-  {% comment %}Manage this slot: folded away until a captain opens
-it, and open again after anything done from inside it (each form posts manage=1, and the slot comes
-back with ?manage=1). A disclosure holding forms is allowed here because it is inside a dialog
-  (docs/INTERFACE.md, "Something more to read").{% endcomment %}
-  <details class="card manage-slot"{% if manage_open %} open{% endif %}>
-    {# A line break inside a summary draws as a space before its heading. #}
-    {# djlint:off #}<summary><h2 id="captain-{{ slot.pk }}">Manage this slot</h2></summary>{# djlint:on #}
-    <div class="stack">
-      <form method="post" autocomplete="off"{% if partial %} hx-boost="true"{% endif %} action="{% url 'slot_capacities' event.pk slot.pk %}" class="stack">
-        {% csrf_token %}
-        <input type="hidden" name="manage" value="1">
-        <div class="row">
-          {% for r in roles %}
-            <c-field label="{{ r.label }} seats" for="cap-{{ slot.pk }}-{{ r.key }}">
-              <input id="cap-{{ slot.pk }}-{{ r.key }}" type="number" min="0" max="20" name="cap_{{ r.key }}" value="{{ capacities|default_if_none:''|dictkey:r.key|default:0 }}">
-            </c-field>
-          {% endfor %}
-        </div>
-        <div>
-          <c-button type="submit">
-            Save seats
-          </c-button>
-        </div>
-      </form>
-      {% if cell.signups %}
-        <form method="post" autocomplete="off"{% if partial %} hx-boost="true"{% endif %} action="{% url 'slot_control_operator' event.pk slot.pk %}" class="stack">
-          {% csrf_token %}
-          <input type="hidden" name="manage" value="1">
-          <c-field label="Control operator" for="co-{{ slot.pk }}">
-            <select id="co-{{ slot.pk }}" name="user"><option value="">By the rule (highest class on air)</option>{% for s in cell.co_choices %}<option value="{{ s.user.pk }}"{% if slot.control_operator_id == s.user.pk %} selected{% endif %}>{{ s.user.short_name }}</option>{% endfor %}</select>
-          </c-field>
-          <div>
-            <c-button type="submit" variant="secondary">
-              Set
-            </c-button>
-          </div>
-        </form>
-      {% endif %}
-      {% if published or locked %}
-        <form method="post" autocomplete="off"{% if partial %} hx-boost="true"{% endif %} action="{% url 'slot_assign' event.pk slot.pk %}" class="stack" aria-labelledby="assign-h-{{ slot.pk }}">
-          {% csrf_token %}
-          <input type="hidden" name="manage" value="1">
-          <h3 id="assign-h-{{ slot.pk }}">Sign someone up</h3>
-          <c-field label="Role" for="assign-role-{{ slot.pk }}">
-            <select id="assign-role-{{ slot.pk }}" name="role" hx-get="{% url 'slot_detail' event.pk slot.pk %}" hx-trigger="change" hx-select="#assign-{{ slot.pk }}-found" hx-target="#assign-{{ slot.pk }}-found" hx-swap="outerHTML" hx-include="#assign-{{ slot.pk }}-q">{% for r in roles %}<option value="{{ r.key }}"{% if r.key == assign_role %} selected{% endif %}>{{ r.label }}</option>{% endfor %}</select>
-          </c-field>
-          {% url 'slot_detail' event.pk slot.pk as pick_url %}
-          {% include "_member_pick.html" with pick_id=assign_id label="Member" name="user" url=pick_url q=assign_q found=assign_found more=assign_more include=assign_include %}
-          <div>
-            <c-button type="submit" variant="secondary">
-              Add
-            </c-button>
-          </div>
-        </form>
-      {% endif %}
-      <form method="post" autocomplete="off"{% if partial %} hx-boost="true"{% endif %} action="{% url 'slot_toggle' slot.pk %}" class="inline">
-        {% csrf_token %}
-        <input type="hidden" name="manage" value="1">
-        <c-button type="submit" name="what" value="close" variant="secondary" icon="{% if slot.closed %}unlock{% else %}lock{% endif %}">{% if slot.closed %}Reopen slot{% else %}Close slot{% endif %}</c-button>
-      </form>
-      {% if waiting_count %}<p class="muted">{{ waiting_count }} on the waitlist for this slot.</p>{% endif %}
-      {% comment %}Re-time, split, merge (FR-46): with people in the slot too.
-  Moved, they are told and confirm again; split, they are in both parts; merged, with the slot
-      that follows on. Not once it has started or has a check-in.{% endcomment %}
-      <section class="stack" aria-labelledby="reshape-h-{{ slot.pk }}">
-        <h3 id="reshape-h-{{ slot.pk }}">Change the time, split or merge</h3>
-        {% if frozen %}<p class="muted">{{ frozen }}</p>{% else %}
-          <div class="stack reshape">
-            <form method="post" autocomplete="off"{% if partial %} hx-boost="true"{% endif %} action="{% url 'slot_retime' event.pk slot.pk %}" class="stack" aria-labelledby="rt-h-{{ slot.pk }}">
-              {% csrf_token %}
-              <input type="hidden" name="manage" value="1">
-              <h4 id="rt-h-{{ slot.pk }}">Move it</h4>
-              <div class="row">
-                <c-field label="Starts" for="rt-start-{{ slot.pk }}">
-                  <input id="rt-start-{{ slot.pk }}" type="datetime-local" autocomplete="off" name="start" value="{{ slot.start|date:'Y-m-d\TH:i' }}" data-instant required>
-                </c-field>
-                <c-field label="Length (minutes)" for="rt-min-{{ slot.pk }}">
-                  <input id="rt-min-{{ slot.pk }}" name="minutes" inputmode="numeric" pattern="[0-9]*" class="num" size="3" value="{{ slot_minutes }}" required>
-                </c-field>
-              </div>
-              <p class="helptext">{% if cell.signups|length == 1 %}The person in it stays, is told the old and the new time, and is asked to confirm again.{% elif cell.signups %}The {{ cell.signups|length }} people in it stay, are told the old and the new time, and are asked to confirm again.{% else %}Nobody is in it, so nobody is told.{% endif %}</p>
-              <div>
-                <c-button type="submit" variant="secondary">
-                  Move the slot
-                </c-button>
-              </div>
-            </form>
-            <form method="post" autocomplete="off"{% if partial %} hx-boost="true"{% endif %} action="{% url 'slot_split' event.pk slot.pk %}" class="stack" aria-labelledby="sp-h-{{ slot.pk }}">
-              {% csrf_token %}
-              <input type="hidden" name="manage" value="1">
-              <h4 id="sp-h-{{ slot.pk }}">Split it</h4>
-              <c-field label="Split at" for="sp-at-{{ slot.pk }}">
-                <input id="sp-at-{{ slot.pk }}" type="datetime-local" autocomplete="off" name="at" value="{{ slot_middle|date:'Y-m-d\TH:i' }}" data-instant required>
-              </c-field>
-              <p class="helptext">Two slots with the same seats.{% if cell.signups %} Everyone in it is in both, and nobody is told, since nobody's hours change.{% endif %}</p>
-              <div>
-                <c-button type="submit" variant="secondary">
-                  Split the slot
-                </c-button>
-              </div>
-            </form>
-            {% if next_slot %}
-              <form method="post" autocomplete="off"{% if partial %} hx-boost="true"{% endif %} action="{% url 'slot_merge' event.pk slot.pk %}" class="stack" aria-labelledby="mg-h-{{ slot.pk }}">
-                {% csrf_token %}
-                <input type="hidden" name="manage" value="1"><input type="hidden" name="with" value="{{ next_slot.pk }}">
-                <h4 id="mg-h-{{ slot.pk }}">Merge it</h4>
-                <p class="helptext">Merging with the slot that follows, {% utc_span next_slot.start next_slot.end False %}, makes one slot of the two with everyone from both in it. Anyone whose hours grow is told and asked to confirm again.</p>
-                <div>
-                  <c-button type="submit" variant="secondary">
-                    Merge with the next slot
-                  </c-button>
-                </div>
-              </form>
-            {% endif %}
-          </div>
-        {% endif %}
-      </section>
-      <section class="stack" aria-labelledby="override-h-{{ slot.pk }}">
-        <h3 id="override-h-{{ slot.pk }}">Who may sign up for this slot (override)</h3>
-        {% if slot_rules %}<ul class="list">{% for r in slot_rules %}<li><strong>{{ r.role|role_label }}</strong>: {% if r.categories %}{% for c in r.categories %}{{ c|category_label }}{% if not forloop.last %}, {% endif %}{% endfor %}{% else %}any category{% endif %}{% if r.min_license_class %}, {{ r.min_license_class }}+{% endif %}{% if r.required_credentials %}, needs {% for c in r.required_credentials %}{{ c|credential_label }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}{% if not r.minors_allowed %}, no minors{% endif %}
-        <form method="post" autocomplete="off"{% if partial %} hx-boost="true"{% endif %} action="{% url 'slot_eligibility' event.pk slot.pk %}" class="inline">{% csrf_token %}<input type="hidden" name="manage" value="1"><input type="hidden" name="role" value="{{ r.role }}"><input type="hidden" name="clear" value="1"><c-button type="submit" variant="ghost-danger" size="small" icon="trash">Clear this override</c-button></form></li>{% endfor %}</ul>{% endif %}
-  <form method="post" autocomplete="off"{% if partial %} hx-boost="true"{% endif %} action="{% url 'slot_eligibility' event.pk slot.pk %}" class="stack">
-    {% csrf_token %}
-    <input type="hidden" name="manage" value="1">
-    {% comment %}It starts from the rule the event applies to the role chosen: each role's choice
-      carries that rule, the first is drawn filled in, and app.js fills the boxes when the role changes.
-    Saved unchanged, nothing is stored.{% endcomment %}
-    {% with first=override.0.rule %}
-      <div class="row">
-        <c-field label="Role" for="se-role-{{ slot.pk }}"><select id="se-role-{{ slot.pk }}" name="role" data-role-select>{% for r in override %}<option value="{{ r.key }}" data-rule="{{ r.json }}">{{ r.label }}</option>{% endfor %}</select></c-field>
-        <div class="field"><span class="label">Categories</span>{% for c in categories %}<c-check id="se-cat-{{ slot.pk }}-{{ c.key }}" name="cat_{{ override.0.key }}" data-role-field="cat" value="{{ c.key }}" checked="{% if c.key in first.categories %}1{% endif %}">{{ c.label }}</c-check>{% endfor %}</div>
-        <c-field label="Minimum class" for="se-class-{{ slot.pk }}"><select id="se-class-{{ slot.pk }}" name="class_{{ override.0.key }}" data-role-field="class"><option value=""{% if not first.class %} selected{% endif %}>none</option><option value="any"{% if first.class == 'any' %} selected{% endif %}>Any class</option>{% for l in ladder %}<option value="{{ l }}"{% if first.class == l %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></c-field>
-        <div class="field"><span class="label">Required credentials</span>{% for ct in override_credentials %}<c-check id="se-cred-{{ slot.pk }}-{{ ct.key }}" name="cred_{{ override.0.key }}" data-role-field="cred" value="{{ ct.key }}" checked="{% if ct.key in first.credentials %}1{% endif %}">{{ ct.label }}</c-check>{% endfor %}</div>
-        <div class="field"><c-check id="se-minors-{{ slot.pk }}" name="minors_{{ override.0.key }}" data-role-field="minors" checked="{% if first.minors_allowed %}1{% endif %}">Minors may sign up</c-check></div>
-      </div>
-    {% endwith %}
-    <div>
-      <c-button type="submit">
-        Save override
-      </c-button>
-    </div>
-  </form>
-</section>
-{% if slot.kept %}
-  <p class="muted">{{ slot.kept }}</p>
-{% else %}
-  <p>
-    <c-button variant="danger-outline" commandfor="slot-cancel-{{ slot.pk }}" command="show-modal">
-      Cancel this slot
-    </c-button>
-  </p>
-  <c-confirm id="slot-cancel-{{ slot.pk }}" heading="Cancel this slot?">
-    <p>The slot goes off the roster and cannot be brought back. {% if cell.signups %}{{ cell.signups|length }} {{ cell.signups|length|pluralize:"person is,people are" }} in it, and {{ cell.signups|length|pluralize:"is,are" }} told, with your reason.{% else %}Nobody is in it, so nobody is told.{% endif %}</p>
-    <form method="post" autocomplete="off"{% if partial %} hx-boost="true"{% endif %} action="{% url 'slot_toggle' slot.pk %}" class="stack">
-      {% csrf_token %}
-      <input type="hidden" name="manage" value="1"><input type="hidden" name="what" value="cancel"><input type="hidden" name="confirmed" value="yes">
-      {% if cell.signups %}
-        <c-field label="Reason" for="cancel-reason-{{ slot.pk }}" required>
-          <input id="cancel-reason-{{ slot.pk }}" name="reason" maxlength="300" placeholder="Station closed for the storm" required>
-        </c-field>
-      {% endif %}
-      <c-confirm.actions dialog="slot-cancel-{{ slot.pk }}" keep="Keep the slot">
-        <c-button type="submit" variant="danger">{% if cell.signups %}Cancel the slot and tell {{ cell.signups|length }}{% else %}Cancel the slot{% endif %}</c-button>
-      </c-confirm.actions>
-    </form>
-  </c-confirm>
-{% endif %}
-</div>
-</details>
 {% endif %}
 {% if partial %}
   {% include "events/_roster_cell.html" with c=cell oob=True %}

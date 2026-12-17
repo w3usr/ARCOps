@@ -145,11 +145,11 @@ def sign_up(request, slot_id):
     cap = RoleCapacity.objects.filter(slot=slot, role=role).first()
     if not cap:
         messages.error(request, "That role is not open in this slot.")
-        return roster_or_slot(request, slot)
+        return roster_or_slot(request, slot, "slot")
     allowed, reason = can_sign_up(request.user, slot, role)
     if not allowed:
         messages.error(request, f"You cannot take that role: {reason}.")
-        return roster_or_slot(request, slot)
+        return roster_or_slot(request, slot, "slot")
     taken = waitlist.take_seat(
         slot,
         role,
@@ -181,7 +181,7 @@ def sign_up(request, slot_id):
                 f"Now name the responsible adult who will accompany {request.user.display_first}.",
             )
             return redirect("signup_adults", signup_id=su.pk)
-    return roster_or_slot(request, slot)
+    return roster_or_slot(request, slot, "slot")
 
 
 @login_required

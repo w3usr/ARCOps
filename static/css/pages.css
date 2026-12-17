@@ -617,14 +617,6 @@ pre {
   border-top: 1px solid var(--line);
 }
 
-/* Manage this slot: its heading is the summary, on the chevron's line. */
-.manage-slot > summary > h2 {
-  display: inline;
-  margin: 0;
-}
-.manage-slot[open] > summary {
-  margin-bottom: var(--space-3);
-}
 /* A whole message or announcement folded into its card: the summary is its heading line. */
 details[open]:is(.card, .msglist details) > :not(summary) {
   margin-left: var(--space-5);

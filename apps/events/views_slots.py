@@ -48,18 +48,18 @@ def _visible(user, event: Event) -> bool:
     return event.visible_to_members or user.can_captain(event)
 
 
-def back_to_slot(request, pk, slot_id):
-    """The slot again, with Manage this slot still open when the action came from inside it (its
-    forms post manage=1)."""
+def back_to_slot(request, pk, slot_id, tab="manage"):
+    """The slot again, after an action on it, on the tab it was taken from: Manage, for every
+    captain's action, or the slot itself, for signing up."""
     url = reverse("slot_detail", args=[pk, slot_id])
-    return redirect(f"{url}?manage=1" if request.POST.get("manage") else url)
+    return redirect(f"{url}?tab=manage" if tab == "manage" else url)
 
 
-def roster_or_slot(request, slot: Slot):
+def roster_or_slot(request, slot: Slot, tab="manage"):
     """Where an action on a slot lands: the roster, or from the roster's dialog (an htmx request)
     the slot again, so the dialog shows what changed and the roster stays where it was."""
     if request.headers.get("HX-Request"):
-        return back_to_slot(request, slot.event.pk, slot.pk)
+        return back_to_slot(request, slot.event.pk, slot.pk, tab)
     return redirect("event_detail", pk=slot.event.pk)
 
 
@@ -144,7 +144,8 @@ def slot_detail(request, pk, slot_id):
         "on_air": [s for s in cell.signups],
         **(_assign_pick(request, slot, data["roles"]) if is_captain else {}),
         "partial": bool(request.headers.get("HX-Request")),
-        "manage_open": request.GET.get("manage") == "1",
+        # A captain's controls are a tab of their own; anyone else sees only the slot.
+        "tab": "manage" if is_captain and request.GET.get("tab") == "manage" else "slot",
         "roster": data,  # for the roster cell sent back with the dialog
         "day": data["day"],
     }
@@ -264,7 +265,9 @@ def slot_assign(request, pk, slot_id):
         messages.error(request, "Captains sign people up once the event is published.")
         return back_to_slot(request, pk, slot_id)
     if request.POST.get("find"):  # with script off: list who matches
-        return find_redirect(request, reverse("slot_detail", args=[pk, slot_id]), "role", "manage")
+        return find_redirect(
+            request, reverse("slot_detail", args=[pk, slot_id]) + "?tab=manage", "role"
+        )
     if not request.POST.get("user"):
         messages.error(request, "Type part of a name or callsign, then choose who.")
         return back_to_slot(request, pk, slot_id)

@@ -19,9 +19,9 @@ spelling it was created with, because changing it is a migration and not a proof
 
 **Headings are plain nouns.** "Email", not "Where we write, and how you sign in". "Guardians",
 not "The adults who can act for you". The heading names the thing; the sentence under it, if
-one is needed at all, explains it. One deliberate exception: a slot's box of captain's controls
-is headed **Manage this slot**, chosen by NAF (2026-11-16) to match the event's **Manage** tab;
-"Manage …" may head a box of controls.
+one is needed at all, explains it. A slot's captain's controls are its **Manage** tab, named to
+match the event's **Manage** tab (NAF, 2026-11-16, then a box headed Manage this slot; a tab since
+SK, 2026-12-17).
 
 **Nothing from inside the program reaches a page.** No counts of database rows, no dotted
 setting keys, no enum values, no state names, no Python `timedelta` strings, no file format
@@ -362,11 +362,11 @@ A disclosure (`<details>`) folds away what is read on demand: the agreement's te
 can do, a contest's details, a message in a list. They all look the same: a chevron in the action
 color that turns as it opens, and what opens set in under a thin rule. A whole message or
 announcement folded into its card keeps the card instead of the rule. A disclosure never holds a
-form somebody fills in to change something: that is a button and a dialog. The one exception is
-inside a dialog already: a slot's **Manage this slot**, closed until a captain opens it and open
-again after anything done from inside it, with no fold inside it (NAF, 2026-11-16). A short
-confirmation may open over a dialog (canceling a slot from it), but a form to fill in does not
-open a second one.
+form somebody fills in to change something: that is a button and a dialog. A slot's **Manage
+this slot** was the one exception, folded inside the slot's dialog (NAF, 2026-11-16); it is a
+tab of its own, **Slot | Manage**, so the slot reads as it does for members and a captain's
+controls have the dialog to themselves (SK, 2026-12-17). A short confirmation may open over a
+dialog (canceling a slot from it), but a form to fill in does not open a second one.
 
 ## Forms
 
@@ -402,7 +402,9 @@ open a second one.
 - **A form's buttons are at the right**, Cancel and then the primary, in a dialog and on the
   form's own page, as a confirmation's are (SK, 2026-12-03); on a phone they share the line, or
   the primary takes the top one. A red button that replaces the work, as **Regenerate slots**,
-  is drawn at the left, apart, and comes last in the form, so Enter never presses it.
+  is drawn at the left, apart, and comes last in the form, so Enter never presses it. A form of
+  one field has its button beside the box, as Find does, not on a line of its own (SK,
+  2026-12-17).
 - **A dialog is named for what it does**: opened from **Add slots to the empty hours**, its
   heading says that, not "Generate slots". Where its act would do nothing, its line says so and
   the button is not drawn: a line saying why stands in place of a button, never a greyed one

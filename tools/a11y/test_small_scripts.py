@@ -189,10 +189,10 @@ def test_a_slots_override_is_written_for_the_role_chosen(live_server, engine):
         page.locator("a[data-slot]").first.click()
         dialog = page.locator("#slot-dialog")
         expect(dialog).to_be_visible()
+        dialog.locator(".htmx-added, .htmx-settling").first.wait_for(state="detached")
+        dialog.get_by_role("link", name="Manage").click()  # the override is on the Manage tab
         select = dialog.locator("[data-role-select]")
-        select.evaluate(
-            "s => { for (let d = s.closest('details'); d; d = d.parentElement.closest('details')) d.open = true; }"
-        )
+        expect(select).to_be_visible()
         roles = select.evaluate("s => [...s.options].map(o => o.value)")
         assert len(roles) > 1, roles
         names = "s => [...s.form.querySelectorAll('[data-role-field]')].map(e => e.name)"

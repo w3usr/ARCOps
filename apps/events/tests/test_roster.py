@@ -316,9 +316,9 @@ def test_sign_someone_up_needs_a_live_slot_and_a_published_or_locked_event(world
         c.post(assign, {"user": mem.pk, "role": "observer"})
         assert not SignUp.objects.filter(slot=slot).exists(), state
     Event.objects.filter(pk=ev.pk).update(state=Event.State.DRAFT)
-    assert "Sign someone up" not in c.get(page).content.decode()
+    assert "Sign someone up" not in c.get(f"{page}?tab=manage").content.decode()
     Event.objects.filter(pk=ev.pk).update(state=Event.State.LOCKED)  # when captains place people
-    assert "Sign someone up" in c.get(page).content.decode()
+    assert "Sign someone up" in c.get(f"{page}?tab=manage").content.decode()
     c.post(assign, {"user": mem.pk, "role": "observer"})
     assert SignUp.objects.filter(slot=slot, user=mem).exists()
     SignUp.objects.filter(slot=slot).delete()
@@ -689,20 +689,31 @@ def test_sign_someone_up_finds_by_any_part_of_a_name_or_call_and_leaves_out_who_
     choice = f'name="user" value="{mem.pk}"'
     assert choice not in c.get(page).content.decode()  # nothing typed, nobody listed
     for q in ("n0m", "MEMB", "mo mem"):
-        assert choice in c.get(page, {"q": q, "role": "observer"}).content.decode(), q
-    assert "Nobody here matches" in c.get(page, {"q": "zzz", "role": "observer"}).content.decode()
+        assert (
+            choice in c.get(page, {"tab": "manage", "q": q, "role": "observer"}).content.decode()
+        ), q
+    assert (
+        "Nobody here matches"
+        in c.get(page, {"tab": "manage", "q": "zzz", "role": "observer"}).content.decode()
+    )
     # Find with script off posts, and comes back to the slot with what was typed and the role
-    r = c.post(f"{page}assign/", {"find": "1", "q": "n0m", "role": "observer", "manage": "1"})
-    assert r.status_code == 302 and r.url == f"{page}?q=n0m&role=observer&manage=1"
+    r = c.post(f"{page}assign/", {"find": "1", "q": "n0m", "role": "observer"})
+    assert r.status_code == 302 and r.url == f"{page}?tab=manage&q=n0m&role=observer"
     assert not SignUp.objects.filter(slot=slot).exists()
     # the role's own rule decides who is offered: one that refuses Operator leaves Mo out of it
     monkeypatch.setattr(
         views_slots, "can_sign_up", lambda m, s, role, **kw: (role != "operator", "no license")
     )
-    assert choice not in c.get(page, {"q": "n0m", "role": "operator"}).content.decode()
-    assert choice in c.get(page, {"q": "n0m", "role": "observer"}).content.decode()
+    assert (
+        choice
+        not in c.get(page, {"tab": "manage", "q": "n0m", "role": "operator"}).content.decode()
+    )
+    assert choice in c.get(page, {"tab": "manage", "q": "n0m", "role": "observer"}).content.decode()
     SignUp.objects.create(slot=slot, user=mem, role="observer")
-    assert choice not in c.get(page, {"q": "n0m", "role": "observer"}).content.decode()
+    assert (
+        choice
+        not in c.get(page, {"tab": "manage", "q": "n0m", "role": "observer"}).content.decode()
+    )
 
 
 def test_appoint_a_captain_finds_by_name_and_leaves_out_the_captains(world):
@@ -729,20 +740,24 @@ def test_members_sort_without_regard_to_case(world):
     ] == ["aaron", "ABEL"]
 
 
-def test_manage_this_slot_is_folded_until_used_and_open_after(world):
-    """The captain's box is a closed disclosure named Manage this slot, and comes back open after an
-    action taken from inside it."""
+def test_manage_is_a_tab_of_its_own_for_captains(world):
+    """A captain sees the slot as members do, with Slot and Manage tabs; Manage holds the controls,
+    and an action taken there comes back to it. A member has no tabs, and asking for Manage shows
+    them the slot."""
     c = _as(world["off"])
     ev = world["ev"]
     slot = Slot.objects.filter(position=world["mult"], kind="operating").first()
     page = f"/events/{ev.pk}/slot/{slot.pk}/"
     body = c.get(page).content.decode()
-    assert '<details class="card manage-slot">' in body and "Manage this slot" in body
+    assert 'aria-label="This slot"' in body and "Save seats" not in body
     assert ">Captain<" not in body
-    r = c.post(f"{page}seats/", {"cap_operator": "2", "cap_observer": "2", "manage": "1"})
-    assert r.url == f"{page}?manage=1"
-    assert '<details class="card manage-slot" open>' in c.get(r.url).content.decode()
-    assert _as(world["mem"]).get(page).content.decode().count("Manage this slot") == 0
+    managed = c.get(f"{page}?tab=manage").content.decode()
+    assert "Save seats" in managed and "Who is on it" not in managed
+    r = c.post(f"{page}seats/", {"cap_operator": "2", "cap_observer": "2"})
+    assert r.url == f"{page}?tab=manage"
+    member = _as(world["mem"])
+    assert 'aria-label="This slot"' not in member.get(page).content.decode()
+    assert "Save seats" not in member.get(f"{page}?tab=manage").content.decode()
 
 
 def test_change_seats_on_ticked_slots_reviews_first_and_refuses_per_slot(world):

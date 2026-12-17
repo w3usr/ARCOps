@@ -6619,3 +6619,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Analysis (security scan); code generation; tests. The reproduction failed before the fix and passes after it; the browser test of a stored value failed with the display guard turned off. tools/check.sh all clear, Chromium, Firefox and WebKit.
 - **Human Review Status**: Pending review
 - **Git Hash**: 76e8961
+
+## [2026-12-17 14:58 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: At SK's request, take a slot's captain controls out of their fold and stop the slot dialog's buttons from each taking a line of their own; then, on SK's choice between the options offered, give the controls a tab of their own: Slot | Manage.
+- **Sections/Files Affected**: templates/events/_slot_body.html (the Slot and Manage tabs; each form's button at the right, or beside its one field; Close slot and Cancel this slot in one row at the foot); templates/events/_slot_manage.html (new: the Manage tab, its sections headed Seats, Sign someone up, Change the time, split or merge, and the override); apps/events/views_slots.py (the tab, and every captain's action comes back to Manage); apps/events/views.py (signing up comes back to the slot's own tab); apps/accounts/pick.py (Find keeps a URL's own query); static/css/forms.css (.submit-beside), roster.css (the slot's one-field width leaves .submit-beside rows alone), pages.css (the fold's rules removed); static/js/app.js (a tab pressed keeps focus on the tab row); docs/INTERFACE.md, templates/help/on-the-day.html; tools/interface_debt.txt (the override's three hand-drawn fields moved with it to _slot_manage.html); tests in apps/events/tests and tools/a11y
+- **Nature of Contribution**: Design options and code generation; looked at in screenshots of both tabs at desktop and phone width. tools/check.sh: the application tests and the accessibility sweep pass in Chromium, Firefox and WebKit; the interface guard passes after the debt line was moved.
+- **Human Review Status**: Pending review
+- **Git Hash**: pending

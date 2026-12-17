@@ -40,7 +40,7 @@ def test_a_slot_with_people_is_re_timed_and_they_are_told_and_confirm_again(
         reminder_sent_at=timezone.now(),
     )
     url = f"/events/{ev.pk}/slot/{d.pk}/retime/"
-    page = c.get(f"/events/{ev.pk}/slot/{d.pk}/").content.decode()
+    page = c.get(f"/events/{ev.pk}/slot/{d.pk}/?tab=manage").content.decode()
     assert f'action="{url}"' in page and 'value="2027-06-26T21:00"' in page  # A35
     # onto another slot's time, or outside the period: refused, nothing moves, nobody told
     r = c.post(url, {"start": "2027-06-26T18:30", "minutes": "60"}, follow=True)
@@ -124,7 +124,7 @@ def test_back_to_back_slots_merge_with_everyone_in_them(
     SignUp.objects.create(slot=b, user=other, role="operator", confirmed_at=now)
     SignUp.objects.create(slot=b, user=officer, role="operator")  # a third operator, of 2 seats
     RoleCapacity.objects.filter(slot=b, role="operator").update(capacity=3)
-    page = c.get(f"/events/{ev.pk}/slot/{a.pk}/").content.decode()
+    page = c.get(f"/events/{ev.pk}/slot/{a.pk}/?tab=manage").content.decode()
     assert f'action="/events/{ev.pk}/slot/{a.pk}/merge/"' in page
     # only the slot that follows on: not one further along
     r = c.post(f"/events/{ev.pk}/slot/{a.pk}/merge/", {"with": x.pk}, follow=True)
@@ -148,7 +148,7 @@ def test_a_slot_that_has_started_or_has_a_check_in_keeps_its_time(officer, membe
     ev = _future(c)
     a, b, *_ = _slots(ev)
     SignUp.objects.create(slot=a, user=member, role="operator", checked_in_at=timezone.now())
-    page = c.get(f"/events/{ev.pk}/slot/{a.pk}/").content.decode()
+    page = c.get(f"/events/{ev.pk}/slot/{a.pk}/?tab=manage").content.decode()
     assert "keeps its time" in page and f"/slot/{a.pk}/retime/" not in page
     for what, data in (
         ("retime", {"start": "2027-06-26T18:15", "minutes": "45"}),
@@ -259,7 +259,7 @@ def test_a_slot_is_moved_on_the_viewers_clock(officer):
     ev = _future(c)  # built in UTC, the club's zone here
     c.cookies["tz"] = "America/New_York"  # June: EDT, four hours behind UTC
     d = _slots(ev)[-1]  # 21:00 UTC
-    page = c.get(f"/events/{ev.pk}/slot/{d.pk}/").content.decode()
+    page = c.get(f"/events/{ev.pk}/slot/{d.pk}/?tab=manage").content.decode()
     assert "data-instant" in page and 'value="2027-06-26T17:00"' in page and "UTC" not in page
     url = f"/events/{ev.pk}/slot/{d.pk}/retime/"
     c.post(url, {"start": "2027-06-26T17:15", "minutes": "45"})  # no script: EDT's wall clock

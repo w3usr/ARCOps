@@ -44,4 +44,4 @@ def find_redirect(request, url: str, *keep: str):
     """Find, pressed with script off: back to the form's page with what was typed (and `keep`,
     e.g. the role), so the page lists the matches."""
     params = {k: request.POST[k] for k in ("q", *keep) if request.POST.get(k)}
-    return redirect(f"{url}?{urlencode(params)}")
+    return redirect(f"{url}{'&' if '?' in url else '?'}{urlencode(params)}")

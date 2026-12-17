@@ -264,8 +264,8 @@ def test_a_slots_override_starts_from_the_events_rule(officer):
     c = _as(officer)
     ev = _future(c)
     slot = _live(ev).first()
-    page = c.get(f"/events/{ev.pk}/slot/{slot.pk}/").content.decode()
-    form = page.split("Who may sign up for this slot", 1)[1].split("</details>", 1)[0]
+    page = c.get(f"/events/{ev.pk}/slot/{slot.pk}/?tab=manage").content.decode()
+    form = page.split("Who may sign up for this slot", 1)[1]
     assert 'value="any"' in form  # the override can say "any class"
     assert "data-rule=" in form  # each role carries the rule it starts from
 
@@ -317,7 +317,7 @@ def test_a_slots_override_offers_only_the_clubs_credentials(officer):
 
     _a_removed_credential()
     ev, (slot, *_) = _event(timezone.now() + timedelta(days=2), captain=officer)
-    page = _as(officer).get(f"/events/{ev.pk}/slot/{slot.pk}/").content.decode()
+    page = _as(officer).get(f"/events/{ev.pk}/slot/{slot.pk}/?tab=manage").content.decode()
     assert 'value="station_access"' in page
     assert 'value="key_fob"' not in page
 

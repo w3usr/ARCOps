@@ -156,6 +156,11 @@ function wireDialog(dlg, opener, refocus) {
         if (back) back.focus();
         dlg.showModal();
       }
+      // A tab pressed keeps focus on the tab row, on the tab now shown.
+      if (ev.detail.requestConfig.elt.closest(".tabs")) {
+        const tab = body.querySelector(".tabs a[aria-current]");
+        if (tab) return tab.focus();
+      }
       const f = body.querySelector(".messages") || body.querySelector("h1");
       if (f) {
         f.setAttribute("tabindex", "-1");

@@ -15,7 +15,7 @@ def test_an_empty_slot_is_canceled_only_once_confirmed(officer):
     c = _as(officer)
     ev = _build(c)
     s = Slot.objects.filter(position__location__event=ev, kind="operating").first()
-    page = c.get(f"/events/{ev.pk}/slot/{s.pk}/").content.decode()
+    page = c.get(f"/events/{ev.pk}/slot/{s.pk}/?tab=manage").content.decode()
     assert "Cancel this slot?" in page and "Nobody is in it, so nobody is told." in page
     assert 'name="reason"' not in page
     c.post(f"/events/slot/{s.pk}/toggle/", {"what": "cancel"})

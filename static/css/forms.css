@@ -328,6 +328,15 @@ form label,
   flex: 1 1 auto;
   min-width: 0;
 }
+/* A form of one field: its button beside the box, as Find is, not on a line of its own (the
+   slot's Change role, Set, Split). */
+.submit-beside > .field {
+  flex: 1 1 10rem;
+  max-width: 28rem;
+}
+.submit-beside > :is(button, .button) {
+  flex: 0 0 auto;
+}
 /* A field of tick boxes is as wide as its words on one line, beside other fields if they fit and on
    a line of its own if not; only a line too narrow for them wraps the words, beside the box (as in
    a dialog's 28rem rows). */
