@@ -6460,6 +6460,14 @@ carries the actual running model ID.
 - **Human Review Status**: Pending review
 - **Git Hash**: 87b17af
 
+## [2026-12-11 14:02 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: The container image for a shared installation (#25, at SK's request): one image for the web server and the scheduled jobs, configured only by the environment, and a CI job that builds it and checks that it starts.
+- **Sections/Files Affected**: Dockerfile (new: python:3.13-slim, WeasyPrint's libraries and a font, static files and the compiled catalogue built in, a non-root user with a home, gunicorn with a server's options on $PORT); .dockerignore (new); .github/workflows/ci.yml (new image job: build, migrate a fresh database, /healthz must answer 200)
+- **Nature of Contribution**: Code generation. Built and run locally (588 MB): /healthz, the sign-in page and the hashed stylesheet answer 200; selfcheck runs as a job; a WeasyPrint PDF renders, after a fontconfig warning found in the first build was fixed by giving the user a home; the CI job's script passes when run locally. Not in the image yet: `age` for the SQLite backup and serving uploaded files (no nginx); both change with the PostgreSQL and object-storage work. Not published to any registry. tools/check.sh quick passes.
+- **Human Review Status**: Pending review
+- **Git Hash**: 965f1af
+
 ## [2026-12-11 14:24 EST]
 - **Tool**: Claude (Anthropic), claude-opus-5-5
 - **Session Purpose**: The Settings page's "remove" tick box sat misaligned with its word, which a later code review (/code-review, at SK's request) traced to tick boxes being hand-written on each page. At SK's request: a tick-box component, every page moved onto it, and the review's Settings findings fixed.
@@ -6467,6 +6475,14 @@ carries the actual running model ID.
 - **Nature of Contribution**: Code generation and edit. The component and the Settings image row, privacy section and kit section were screenshotted in Chromium (WebKit for the first fix only); the roster's and Approvals' select-all boxes were not seen on screen, since the demo has neither. The guard was seen refusing a hand-written tick box. tools/check.sh passes except three Firefox accessibility tests, which need Firefox (run in CI). Not fixed: a ticked remove box comes back unticked after a validation error.
 - **Human Review Status**: Pending review
 - **Git Hash**: fc8262b
+
+## [2026-12-11 14:56 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: Five findings of a code review (/code-review, at SK's request) on the container image, fixed at SK's request: the visitor's address was read from headers a visitor reaching the image directly could forge (sign-in's rate limit and a signature's record); the build could copy an installation's data and secrets files into the image; the release steps left out a new installation's club_import; CI started the image with its own command, not the image's; and the mail relay could not be set from the environment.
+- **Sections/Files Affected**: apps/accounts/adapter.py (client_ip reads only settings.CLIENT_IP_HEADER, then the connection's address; X-Forwarded-For no longer read); config/settings/base.py (CLIENT_IP_HEADER, default X-Real-IP; EMAIL_HOST, EMAIL_PORT, EMAIL_USE_TLS, EMAIL_HOST_USER, EMAIL_HOST_PASSWORD from the environment, defaults as before); Dockerfile (CLIENT_IP_HEADER empty; the release, proxy and mail documented); .dockerignore (secrets files, media, db.sqlite3, club, backup); .github/workflows/ci.yml (migrate and club_import as a job on a volume, then the image's own command); apps/accounts/tests/test_flows.py (1 test)
+- **Nature of Contribution**: Code generation. The new test was written with the fix, not seen failing before it. Built and run locally: the private directories are absent from /app, migrate then club_import run as a job, the default command starts gunicorn with all its options, /healthz answers 200. Mail through a relay was not tried. tools/check.sh passes except three Firefox accessibility tests, which need Firefox (run in CI).
+- **Human Review Status**: Pending review
+- **Git Hash**: 72ea666
 
 ## [2026-12-14 12:29 EST]
 - **Tool**: Claude (Anthropic), claude-opus-5-5
@@ -6603,3 +6619,35 @@ carries the actual running model ID.
 - **Nature of Contribution**: Configuration. A full-history scan finds nothing beyond the three ignored findings; the hook refused a planted fake token, which was never committed. The CI job has not run yet.
 - **Human Review Status**: Pending review
 - **Git Hash**: 567c0be
+
+## [2026-12-16 16:25 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: At SK's request, the container image's branch brought up to date with main by a merge (not a rebase, as the branch is pushed), with its conflicts resolved, before a review of the image and of the visitor's-address change.
+- **Sections/Files Affected**: apps/accounts/tests/test_flows.py (both sides' tests kept: the branch's client-address test and main's reset-floor, sign-in-lock, lockout-notice and escaping tests); ai/ai_usage_log.md (every entry from both sides kept, in date order). Merged without conflict: apps/accounts/adapter.py (main's confirmed-only owner lookup, queued lockout notice and per-account lock key beside the branch's client_ip), config/settings/base.py (main's cache MAX_ENTRIES beside the branch's CLIENT_IP_HEADER and mail settings), .github/workflows/ci.yml (main's secrets job beside the branch's image job).
+- **Nature of Contribution**: Merge and conflict resolution. tools/check.sh quick passes on the merged tree. The image was not built: no container daemon was available; the CI image job builds and starts it after a push.
+- **Human Review Status**: Pending review
+- **Git Hash**: 8b35b7c
+
+## [2026-12-16 16:28 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: At SK's request, a review of the container image and of client_ip's change against today's main, with its real findings fixed: the visitor's address was taken from a header without checking that it is an address, so a proxy passing a header on unchecked could put any text in a signature's record (FR-22), which PostgreSQL's address column refuses, or into sign-in's rate-limit key; the image's build context could still take in security-review report folders, which ignore themselves for git only, a database file other than db.sqlite3, and local tool settings; and a worktree's .venv symlink was not ignored by git.
+- **Sections/Files Affected**: apps/accounts/adapter.py (client_ip keeps the header's value only when it is an IP address, else the connection's, else nothing); apps/accounts/tests/test_flows.py (the client-address test: a value that is not an address); .dockerignore (CLAUDE-SECURITY-* folders, any *.sqlite3 file, .claude/settings.local.json, CLAUDE.local.md); .gitignore (.venv as a file or a link, not only a directory)
+- **Nature of Contribution**: Review and code generation. The new assertions were seen failing before the fix. tools/check.sh quick passes. The image was not built and hadolint was not run: no container daemon or hadolint was available; the CI image job builds and starts the image after a push.
+- **Human Review Status**: Pending review
+- **Git Hash**: 13624f6
+
+## [2026-12-16 17:06 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: Record SK's decision reversing technical addendum A4 ("no Docker; Compose deferred"): ARCOps ships as a container image whatever the hosting, local development stays Docker-free, and the platform and what runs the image stay open.
+- **Sections/Files Affected**: docs/TECHNICAL_REQUIREMENTS.md (new addendum A44; the addenda footer's dates)
+- **Nature of Contribution**: Draft of a decision record, at SK's direction
+- **Human Review Status**: Pending review
+- **Git Hash**: fcb20bd
+
+## [2026-12-16 17:10 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: SK chose Docker Compose to run the image on a single machine (the interim larger server). Added a generic compose.yaml, made CI's image job start the image through it so the file cannot drift, and recorded the choice in addendum A44.
+- **Sections/Files Affected**: compose.yaml (new); .github/workflows/ci.yml (image job); docs/TECHNICAL_REQUIREMENTS.md (A44)
+- **Nature of Contribution**: Code generation and decision record, at SK's direction. The image job's steps were run locally under Docker (OrbStack): build, migrate and club_import as a one-off container, compose up, /healthz answered 200, the app runs as the non-root user.
+- **Human Review Status**: Pending review
+- **Git Hash**: c27adf4

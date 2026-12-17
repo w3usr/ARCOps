@@ -83,3 +83,24 @@ jobs:
       - name: Accessibility (axe-core) and phone-width check
         # One worker per role: each is mostly waiting on a browser, not computing.
         run: pytest tools/a11y -o addopts="" -p no:cacheprovider -q -n auto -k "${{ matrix.only }}"
+  image:
+    # The container image (Dockerfile) builds, runs a new installation's release (migrate, then
+    # club_import) as a job, starts under compose.yaml and answers /healthz. Built, not
+    # published: where it goes is not decided.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -t arcops .
+      - name: The image starts under compose.yaml and answers /healthz
+        run: |
+          key=$(python3 -c 'import base64, os; print(base64.urlsafe_b64encode(os.urandom(32)).decode())')
+          printf 'SECRET_KEY=ci-only\nFIELD_ENCRYPTION_KEY=%s\nALLOWED_HOSTS=localhost\n' "$key" > .env
+          docker compose run --rm web sh -c 'python manage.py migrate --noinput && python manage.py club_import'
+          docker compose up -d
+          for _ in $(seq 1 30); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8000/healthz) || true
+            [ "$code" = 200 ] && exit 0
+            sleep 2
+          done
+          docker compose logs web
+          echo "healthz answered ${code:-nothing}" && exit 1
