@@ -3,13 +3,16 @@ FR-48), eligibility rules (FR-53), and openings (FR-54, FR-80)."""
 
 from __future__ import annotations
 
+from urllib.parse import quote
+
 from django import forms
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
-from django.core.validators import EmailValidator, URLValidator
+from django.core.validators import EmailValidator, MinValueValidator, URLValidator
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect
+from django.urls import reverse
 from django.views.decorators.http import require_http_methods, require_POST
 
 from apps.credentials.services import club_credential_types, credential_choices, ladder
@@ -17,7 +20,7 @@ from apps.ops import when
 from apps.ops.audit import record
 from apps.ops.config import setting
 from apps.ops.forms import NoColon, utc_field
-from apps.ops.templatetags.labels import role_label
+from apps.ops.templatetags.labels import category_label, role_label
 
 from .form_pages import done, form_page, step_url
 from .models import EligibilityRule, Event, Opening, OperatingLimit, Slot
@@ -66,6 +69,13 @@ class LimitForm(NoColon, forms.ModelForm):
             ),
         }
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for f in ("max_hours_per_day", "max_total_hours"):
+            self.fields[f].validators.append(
+                MinValueValidator(0, message="cannot be below 0 hours")
+            )
+
 
 @login_required
 @require_POST
@@ -94,7 +104,15 @@ def limits_save(request, pk):
             after={k: (str(v) if v is not None else None) for k, v in form.cleaned_data.items()},
         )
     else:
-        messages.error(request, "; ".join(e for errs in form.errors.values() for e in errs))
+        # The step shows only the message, so each error names its box.
+        messages.error(
+            request,
+            "; ".join(
+                f"{form.fields[f].label}: {e}" if f in form.fields else e
+                for f, errs in form.errors.items()
+                for e in errs
+            ),
+        )
     return redirect("event_step", pk=pk, step="slots")
 
 
@@ -102,20 +120,24 @@ def _club_credentials() -> set[str]:
     return {k for k, _ in credential_choices()}
 
 
-def _rule_from_post(post, role: str) -> dict:
-    """A rule as the form gives it. "Any class" is a valid license of any class: the license
-    among the required credentials, which is how the club's default states it. A credential off
-    the club's list is dropped: no member could hold it."""
-    cls = post.get(f"class_{role}", "") or ""
+def _rule_from_post(post, suffix: str = "") -> dict:
+    """A rule as the form gives it, its fields named `class` and so on plus `suffix` (the event's
+    form names one set per role). "Any class" is a valid license of any class: the license
+    among the required credentials, which is how the club's default states it. A class, category
+    or credential off the club's lists is dropped: no member could hold it."""
+    cls = post.get(f"class{suffix}", "") or ""
+    if cls != "any" and cls not in ladder():
+        cls = ""
     kept = _club_credentials() - {"amateur_license"}
-    creds = [c for c in post.getlist(f"cred_{role}") if c in kept]
+    creds = [c for c in post.getlist(f"cred{suffix}") if c in kept]
     if cls == "any":
         cls, creds = "", ["amateur_license", *creds]
+    categories = {c["key"] for c in setting("member_categories", []) or []}
     return {
-        "categories": [c for c in post.getlist(f"cat_{role}") if c],
+        "categories": [c for c in post.getlist(f"cat{suffix}") if c in categories],
         "min_license_class": cls,
         "required_credentials": creds,
-        "minors_allowed": post.get(f"minors_{role}") == "on",
+        "minors_allowed": post.get(f"minors{suffix}") == "on",
     }
 
 
@@ -152,7 +174,7 @@ def eligibility_save(request, pk):
     roles = [r["key"] for r in (setting("slot_roles", []) or [])]
     changed = {}
     for role in roles:
-        d = _rule_from_post(request.POST, role)
+        d = _rule_from_post(request.POST, f"_{role}")
         existing = EligibilityRule.objects.filter(event=event, slot__isnull=True, role=role).first()
         if same_rule(d, club_default_rule(role)):
             if existing:
@@ -178,7 +200,22 @@ def slot_eligibility(request, pk, slot_id):
     event = captained_event(request, pk)
     slot = get_object_or_404(Slot, pk=slot_id, position__location__event=event)
     role = request.POST.get("role", "")
-    d = _rule_from_post(request.POST, role)
+    from .views_slots import back_to_slot  # views_slots imports this module
+
+    if not request.POST.get("clear") and role not in {
+        r["key"] for r in setting("slot_roles", []) or []
+    }:
+        messages.error(request, "Choose one of the club's roles.")
+        return back_to_slot(request, pk, slot_id)
+    drawn = request.POST.get("drawn_for", role)
+    if not request.POST.get("clear") and drawn != role:
+        # Without JavaScript the boxes still show the rule of the role they were drawn for:
+        # saved, that rule would land on this role. Draw them for this role instead.
+        messages.info(request, f"Set the rule for {role_label(role)}, then save the override.")
+        url = reverse("slot_detail", args=[pk, slot_id])
+        return redirect(f"{url}?tab=manage&role={quote(role)}")
+    # One set of fields whatever the role chosen, so the form works without JavaScript.
+    d = _rule_from_post(request.POST)
     # The event's rule as the form showed it: a credential since taken off the club's list is
     # neither shown nor kept when posted, so it cannot make an untouched save an override.
     shown_rule = event_rule(event, role)
@@ -198,8 +235,6 @@ def slot_eligibility(request, pk, slot_id):
         )
         messages.success(request, f"Override for {role_label(role)} saved on this slot.")
     record(request.user, "slot.eligibility", slot, after={"role": role})
-    from .views_slots import back_to_slot  # views_slots imports this module
-
     return back_to_slot(request, pk, slot_id)
 
 
@@ -256,10 +291,8 @@ def opening_add(request, pk):
         o,
         after={"role": o.role, "opens_at": opens.isoformat(), "categories": o.categories},
     )
-    messages.success(
-        request,
-        f"{o.role.capitalize()} opens {when.local(opens, year=True)} to {', '.join(o.categories) or 'everyone'}.",
-    )
+    to = ", ".join(category_label(c) for c in o.categories) or "everyone"
+    messages.success(request, f"{role_label(o.role)} opens {when.local(opens, year=True)} to {to}.")
     return done(request, step_url(pk, "rules"))
 
 
@@ -322,14 +355,17 @@ def contest_save(request, pk):
                 validate(data[key])
         except ValidationError:
             errors[key] = message
+    ref = request.POST.get("calendar_ref", "").strip()
+    # The largest number the database column holds on every engine the app runs on.
+    if ref and not (ref.isdecimal() and int(ref) <= 2147483647):
+        errors["calendar_ref"] = "Must be the number from the calendar page's address."
     if errors:
         # Nothing is saved: the step comes back with what was typed, on the unsaved event.
         event.contest_fields = data
-        event.calendar_ref = request.POST.get("calendar_ref", "").strip()
+        event.calendar_ref = ref
         return _step_page(request, event, "contest", contest_errors=errors)
     event.contest_fields = {k: v for k, v in data.items() if v}
-    if request.POST.get("calendar_ref", "").strip().isdigit():
-        event.calendar_ref = int(request.POST["calendar_ref"])
+    event.calendar_ref = int(ref) if ref else None
     event.save(update_fields=["contest_fields", "calendar_ref"])
     record(
         request.user, "event.contest_fields", event, after={"fields": sorted(event.contest_fields)}

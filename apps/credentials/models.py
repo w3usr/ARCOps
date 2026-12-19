@@ -243,6 +243,10 @@ class SignedAgreement(models.Model):
         CredentialType, on_delete=models.PROTECT, related_name="signatures"
     )
     signer_name = models.CharField(max_length=160)
+    # The account as it stood at signing, so the record does not follow a later change of
+    # callsign or address. db_default lets code still running during a deploy insert rows.
+    signer_callsign = models.CharField(max_length=12, blank=True, default="", db_default="")
+    signer_email = models.EmailField(blank=True, default="", db_default="")
     signed_by_guardian = models.BooleanField(default=False)
     signed_at = models.DateTimeField(auto_now_add=True)
     signer_ip = models.GenericIPAddressField(null=True, blank=True)
@@ -294,6 +298,12 @@ class SignedAgreement(models.Model):
 
     def __str__(self) -> str:
         return f"{self.user} {self.credential.key} {self.state}"
+
+    def save(self, *args, **kwargs):
+        if self._state.adding:
+            self.signer_callsign = self.signer_callsign or self.user.callsign or ""
+            self.signer_email = self.signer_email or self.user.email or ""
+        super().save(*args, **kwargs)
 
 
 class CredentialDecision(models.Model):

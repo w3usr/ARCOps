@@ -332,3 +332,68 @@ def test_seats_added_together_are_offered_to_as_many_waiting(
     first.refresh_from_db()
     second.refresh_from_db()
     assert (first.state, second.state) == (Waitlist.State.OFFERED, Waitlist.State.OFFERED)
+
+
+def test_a_member_who_rejoins_the_waitlist_goes_to_the_back(officer):
+    """FR-57: C joins before D, withdraws, and joins again: D is now first in line, so the place
+    that opens is offered to D."""
+    now = timezone.now()
+    holder, c, d = (_user(f"{n}@example.org") for n in ("rjh", "rjc", "rjd"))
+    ev, (slot, _) = _event(now + timedelta(days=2), captain=officer)
+    held = SignUp.objects.create(slot=slot, user=holder, role="operator")
+    first, second = waitlist.join(c, slot, "operator"), waitlist.join(d, slot, "operator")
+    Waitlist.objects.filter(pk=first.pk).update(created=now - timedelta(hours=1))
+    Waitlist.objects.filter(pk=second.pk).update(created=now - timedelta(minutes=55))
+    waitlist.withdraw(c, first)
+    waitlist.join(c, slot, "operator")
+    held.delete()
+    waitlist.on_place_opened(slot, "operator")
+    first.refresh_from_db()
+    second.refresh_from_db()
+    assert (first.state, second.state) == (Waitlist.State.PENDING, Waitlist.State.OFFERED)
+
+
+def _override_form_as_posted_without_js(page: str, slot: Slot, **chosen) -> dict:
+    """What a browser without JavaScript posts from the slot's override form: its fields as
+    drawn, with `chosen` selects set and every ticked box sent."""
+    from html.parser import HTMLParser
+
+    action = f"/slot/{slot.pk}/eligibility/"
+    form = [f for f in page.split("<form")[1:] if action in f.split(">", 1)[0]][-1]  # not a Clear
+    data: dict = {}
+
+    class Fields(HTMLParser):
+        select = None
+
+        def handle_starttag(self, tag, attrs):
+            a = dict(attrs)
+            if tag == "input" and a.get("name"):
+                if a.get("type") != "checkbox" or "checked" in a:
+                    data.setdefault(a["name"], []).append(a.get("value", "on"))
+            elif tag == "select":
+                self.select = a["name"]
+                data[self.select] = [chosen.get(self.select.split("_")[0], "")]
+            elif tag == "option" and "selected" in a and self.select.split("_")[0] not in chosen:
+                data[self.select] = [a["value"]]
+
+    Fields().feed(form.split("</form>", 1)[0])
+    return data
+
+
+def test_a_slot_override_saved_without_javascript_keeps_its_rule(officer):
+    """FR-53: without JavaScript the boxes are drawn for the first role. Choosing another role
+    saves nothing from them; the form comes back drawn for the role chosen, and the rule set
+    there is saved for that role, rather than the first role's rule or an empty one."""
+    ev, (slot, _) = _event(timezone.now() + timedelta(days=2), captain=officer)
+    c = _client(officer)
+    url = f"/events/{ev.pk}/slot/{slot.pk}/eligibility/"
+    page = c.get(f"/events/{ev.pk}/slot/{slot.pk}/?tab=manage").content.decode()
+    data = _override_form_as_posted_without_js(page, slot, role="mentor", **{"class": "General"})
+    r = c.post(url, data)
+    assert not EligibilityRule.objects.filter(slot=slot).exists()
+    assert "role=mentor" in r["Location"]
+    page = c.get(r["Location"]).content.decode()
+    data = _override_form_as_posted_without_js(page, slot, role="mentor", **{"class": "General"})
+    c.post(url, data)
+    rule = EligibilityRule.objects.get(slot=slot, role="mentor")
+    assert rule.min_license_class == "General"

@@ -673,7 +673,7 @@ def test_mail_leads_with_utc_and_gives_the_events_zone_beside_it(world):
         r"\w{3} \d+ \w{3} \d{4} \d\d:\d\d–\d\d:\d\d UTC \(.+ [AP]M E[SD]T\)", text
     ), text
     ev = world["ev"]
-    span = mail_when(ev.start, ev.end, ev, " to ")
+    span = mail_when(ev.start, ev.end, ev)
     assert span.index("UTC") < span.index("(") and " – " in span  # across days
 
 

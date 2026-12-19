@@ -1,7 +1,6 @@
 """allauth adapter: invitation-only signup (FR-1) and the client IP behind a proxy."""
 
 from datetime import timedelta
-from email.utils import formataddr
 
 from allauth.account.adapter import DefaultAccountAdapter
 from allauth.core import context
@@ -128,12 +127,9 @@ class AccountAdapter(DefaultAccountAdapter):
     # subject stands on its own.
 
     def get_from_email(self) -> str:
-        return formataddr(
-            (
-                setting("club.sending_display_name", "Club Operations"),
-                setting("club.sending_address", "ops@example.org"),
-            )
-        )
+        from apps.comms.services import sender
+
+        return sender()
 
     def format_email_subject(self, subject: str) -> str:
         return subject

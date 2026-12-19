@@ -11,6 +11,7 @@ from datetime import UTC, datetime
 import pytest
 from django.core.management import call_command
 from django.core.management.base import CommandError
+from django.db import connection
 from django.test import override_settings
 
 from apps.accounts.models import User
@@ -42,6 +43,7 @@ def fake_age(tmp_path, monkeypatch):
         yield out
 
 
+@pytest.mark.skipif(connection.vendor != "sqlite", reason="opens the SQLite copy")
 @pytest.mark.django_db(
     transaction=True
 )  # VACUUM INTO refuses to run in a transaction; the job runs in none

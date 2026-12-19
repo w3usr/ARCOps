@@ -58,35 +58,16 @@ def adults(request, signup_id):
     if request.method == "POST":
         action = request.POST.get("action", "add")
         if action == "remove":
-            a = get_object_or_404(ResponsibleAdult, pk=request.POST.get("adult"), signup=su)
+            a = get_object_or_404(ResponsibleAdult, pk=_pk(request.POST.get("adult")), signup=su)
             record(request.user, "responsible_adult.removed", su, before={"name": a.name})
             a.delete()
             messages.success(request, f"{a.name} removed.")
-        elif action == "pick":  # from the saved list: "name|email|phone|member_id"
-            name, email, phone, member_id = (request.POST.get("saved", "") + "|||").split("|")[:4]
-            member = (
-                User.objects.with_access().filter(pk=member_id, under_18=False).first()
-                if member_id
-                else None
-            )
-            if member:  # a link to the member, never a copy of their details (327)
-                name, email, phone = member.full_name, "", ""
-            if name.strip():
-                ResponsibleAdult.objects.create(
-                    signup=su,
-                    name=name.strip(),
-                    email=email.strip(),
-                    phone=phone.strip(),
-                    member=member,
-                )
-                record(request.user, "responsible_adult.named", su, after={"name": name.strip()})
-                messages.success(request, f"{name.strip()} will accompany {su.user.display_first}.")
         elif action == "member" and request.POST.get("find"):  # script off
             return find_redirect(request, reverse("signup_adults", args=[su.pk]))
         elif action == "member" and not request.POST.get("member"):
             messages.error(request, "Type part of a name or callsign, then choose who.")
         elif action == "member":
-            member = get_object_or_404(User, pk=request.POST.get("member"), under_18=False)
+            member = get_object_or_404(User, pk=_pk(request.POST.get("member")), under_18=False)
             if not member.has_access:
                 raise Http404
             # The member, linked: their email and phone are not copied here, where the guardian and
@@ -99,10 +80,18 @@ def adults(request, signup_id):
                 after={"name": member.full_name, "member": member.pk},
             )
             messages.success(request, f"{member.full_name} will accompany {su.user.display_first}.")
-        else:
-            name, email, phone = (
-                request.POST.get(k, "").strip() for k in ("name", "email", "phone")
+        elif action == "pick" and (member := _saved_member(request.POST.get("saved", ""))):
+            # a link to the member, never a copy of their details
+            ResponsibleAdult.objects.create(signup=su, name=member.full_name, member=member)
+            record(request.user, "responsible_adult.named", su, after={"name": member.full_name})
+            messages.success(request, f"{member.full_name} will accompany {su.user.display_first}.")
+        else:  # typed fresh, or picked from the saved list: "name|email|phone|member_id"
+            typed = (
+                (request.POST.get("saved", "") + "|||").split("|")[:3]
+                if action == "pick"
+                else [request.POST.get(k, "") for k in ("name", "email", "phone")]
             )
+            name, email, phone = (v.strip() for v in typed)
             if not name or not phone:
                 messages.error(request, "A name and a phone number are needed.")
             else:
@@ -126,6 +115,19 @@ def adults(request, signup_id):
             "pick": _pick(request, User.objects.with_access().filter(under_18=False)),
         },
     )
+
+
+def _pk(value) -> int | None:
+    """A posted id, or None (found nowhere) when it is not a number."""
+    return int(value) if value and str(value).isdecimal() else None
+
+
+def _saved_member(saved: str) -> User | None:
+    """The member a saved-list entry links to, while they may still be named."""
+    member_id = _pk((saved + "|||").split("|")[3])
+    if not member_id:
+        return None
+    return User.objects.with_access().filter(pk=member_id, under_18=False).first()
 
 
 def _pick(request, people):

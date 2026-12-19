@@ -10,7 +10,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 from playwright.sync_api import expect, sync_playwright
-from test_axe import ACCOUNTS, sign_in  # the sweep lives beside this file
+from test_axe import ACCOUNTS, audit, describe, sign_in  # the sweep lives beside this file
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
@@ -40,6 +40,8 @@ def test_a_form_opens_in_the_dialog_keeps_focus_and_comes_back(live_server, engi
         expect(dialog).to_be_visible()
         expect(dialog.get_by_role("heading", name="Event start and end")).to_be_visible()
         expect(dialog.get_by_label("Starts")).to_be_focused()
+        bad = audit(page)
+        assert not bad, describe("the Manage dialog", 1280, bad)
 
         start, later = f"{ev.start:%Y-%m-%dT%H:%M}", ev.end + timedelta(hours=1)
         dialog.get_by_label("Starts").fill(start)
@@ -48,6 +50,8 @@ def test_a_form_opens_in_the_dialog_keeps_focus_and_comes_back(live_server, engi
         expect(dialog.locator(".msg.error")).to_contain_text("Problem:")
         expect(dialog.locator(".msg.error")).to_be_focused()
         expect(dialog.get_by_label("Starts")).to_have_value(start)
+        bad = audit(page)
+        assert not bad, describe("the Manage dialog, refused", 1280, bad)
         assert page.url == setup
 
         page.keyboard.press("Escape")

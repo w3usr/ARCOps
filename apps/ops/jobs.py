@@ -50,57 +50,58 @@ JOBS: dict[str, JobSpec] = {
         JobSpec("jobs:stale", "Stale-job watchdog", timedelta(hours=1), timedelta(minutes=30)),
         JobSpec(
             "notify:reminders",
-            "Slot reminders (FR-72)",
+            "Slot reminders",  # FR-72
             timedelta(minutes=15),
             timedelta(minutes=30),
         ),
         JobSpec(
             "notify:warnings",
-            "At-risk warnings and no-show notices (FR-73, FR-113)",
+            "At-risk warnings and no-show notices",  # FR-73, FR-113
             timedelta(minutes=15),
             timedelta(minutes=30),
         ),
-        JobSpec("digest:weekly", "Weekly digest (FR-79)", timedelta(days=7), timedelta(days=1)),
-        JobSpec("uls:sync", "FCC ULS import (FR-14, TR-13)", timedelta(days=1), timedelta(hours=6)),
+        JobSpec("digest:weekly", "Weekly digest", timedelta(days=7), timedelta(days=1)),  # FR-79
+        # FR-14, TR-13
+        JobSpec("uls:sync", "FCC ULS import", timedelta(days=1), timedelta(hours=6)),
         JobSpec(
             "licenses:expiry",
-            "License expiry notices (FR-17)",
+            "License expiry notices",  # FR-17
             timedelta(days=1),
             timedelta(hours=6),
         ),
         JobSpec(
             "agreements:expiry",
-            "Agreement expiry notices and approver summary (FR-28)",
+            "Agreement expiry notices and approver summary",  # FR-28
             timedelta(days=1),
             timedelta(hours=6),
         ),
         JobSpec(
             "retention:apply",
-            "Retention schedule (§4.3, TR-28)",
+            "Retention schedule",  # §4.3, TR-28
             timedelta(days=1),
             timedelta(hours=6),
         ),
         JobSpec(
             "backup:nightly",
-            "Nightly encrypted backup (TR-22)",
+            "Nightly encrypted backup",  # TR-22
             timedelta(days=1),
             timedelta(hours=6),
         ),
         JobSpec(
             "events:complete",
-            "Complete events whose last slot has ended (FR-44)",
+            "Complete events whose last slot has ended",  # FR-44
             timedelta(hours=1),
             timedelta(hours=1),
         ),
         JobSpec(
             "outbox:send",
-            "Send the mail a page queued: announcements, an event's publication (FR-75, FR-44)",
+            "Send the mail a page queued: announcements, an event's publication",  # FR-75, FR-44
             timedelta(minutes=1),
             timedelta(minutes=10),
         ),
         JobSpec(
             "openings:announce",
-            "Announce role openings that have fired (FR-80); lapse waitlist offers (FR-57)",
+            "Announce role openings that have fired; lapse waitlist offers",  # FR-80, FR-57
             timedelta(minutes=15),
             timedelta(minutes=30),
         ),

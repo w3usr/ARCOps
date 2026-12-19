@@ -3,6 +3,7 @@ pending entry is offered it by message and has a window to accept before it pass
 
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Callable
 from datetime import datetime, timedelta
 
@@ -31,8 +32,8 @@ def seats_open(slot: Slot, role: str, user=None) -> bool:
     closed takes nobody either, as joining its waitlist is refused, and nor does one that has
     ended: it could never be attended, and would count as scheduled in the participation report.
 
-    An offer out to somebody else holds its seat until it lapses (FR-57), so a direct sign-up
-    cannot jump the line; `user` is the person taking it, whose own offer does not count."""
+    An offer out to somebody else holds its seat (FR-57), so a direct sign-up cannot jump the
+    line; `user` is the person taking it, whose own offer does not count."""
     now = timezone.now()
     if slot.cancelled or slot.closed or slot.end <= now:
         return False
@@ -41,12 +42,19 @@ def seats_open(slot: Slot, role: str, user=None) -> bool:
     cap = RoleCapacity.objects.filter(slot=slot, role=role).first()
     if not cap:
         return False
-    offered = Waitlist.objects.filter(
-        slot=slot, role=role, state=Waitlist.State.OFFERED, offer_expires_at__gt=now
-    )
-    if user is not None:
-        offered = offered.exclude(user=user)
-    return slot.signups.filter(role=role).count() + offered.count() < cap.capacity
+    offered = offers_out([slot], user)[(slot.pk, role)]
+    return slot.signups.filter(role=role).count() + offered < cap.capacity
+
+
+def offers_out(slots, but=None) -> Counter[tuple[int, str]]:
+    """The seats held by offers out, by (slot id, role), for sign-up and every page that shows a
+    seat free to agree. An offer holds its seat whatever its window says until it is taken,
+    withdrawn or passed on, so nobody signs up between its lapsing and the next in line being
+    offered it. `but` is the person whose own offer does not count."""
+    offers = Waitlist.objects.filter(slot__in=slots, state=Waitlist.State.OFFERED)
+    if but is not None:
+        offers = offers.exclude(user=but)
+    return Counter(offers.values_list("slot_id", "role"))
 
 
 def take_seat[T](slot: Slot, role: str, make: Callable[[], T], user=None) -> T | None:
@@ -63,10 +71,11 @@ def join(user, slot: Slot, role: str) -> Waitlist:
     entry, _ = Waitlist.objects.get_or_create(
         slot=slot, user=user, role=role, defaults={"state": Waitlist.State.PENDING}
     )
-    # Any finished entry goes back in line: withdrawn, lapsed, or accepted for a place since given up.
+    # Any finished entry goes back in line, at the back: withdrawn, lapsed, or accepted for a
+    # place since given up. The line runs by `created`, so it is the time of this join.
     if entry.state not in (Waitlist.State.PENDING, Waitlist.State.OFFERED):
-        entry.state = Waitlist.State.PENDING
-        entry.save(update_fields=["state"])
+        entry.state, entry.created = Waitlist.State.PENDING, timezone.now()
+        entry.save(update_fields=["state", "created"])
     record(user, "waitlist.joined", entry, after={"role": role})
     return entry
 

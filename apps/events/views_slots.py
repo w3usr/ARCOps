@@ -106,6 +106,8 @@ def slot_detail(request, pk, slot_id):
             override.append(
                 {"key": r["key"], "label": r["label"], "rule": rule, "json": json.dumps(rule)}
             )
+        # Drawn for the role asked for, which is how the form works without JavaScript.
+        override.sort(key=lambda r: r["key"] != request.GET.get("role"))
     ctx = {
         "event": event,
         "slot": slot,
@@ -271,7 +273,7 @@ def slot_assign(request, pk, slot_id):
     if not request.POST.get("user"):
         messages.error(request, "Type part of a name or callsign, then choose who.")
         return back_to_slot(request, pk, slot_id)
-    member = get_object_or_404(User, pk=request.POST.get("user"))
+    member = get_object_or_404(User.objects.with_access(), pk=request.POST.get("user"))
     role = request.POST.get("role", "")
     ok, reason = can_sign_up(member, slot, role, by_captain=True)
     if not ok:
@@ -498,7 +500,7 @@ def signup_no_show(request, signup_id):
 # ------------------------------------------------ re-time, split, merge (FR-46) ---
 
 
-def _typed_utc(text, data, event):
+def _typed_utc(text):
     """A time box's text as (a UTC time or None, why not): ISO 8601 with the browser's offset, or
     without the page's script the viewer's wall clock (A38; when.parse_box). `why` is said only
     for a time the clocks skip or repeat; anything else unreadable is None."""
@@ -521,7 +523,7 @@ def next_slot(slot: Slot):
 @require_POST
 def slot_retime(request, pk, slot_id):
     event, slot = _captain_slot(request, pk, slot_id)
-    start, unreadable = _typed_utc(request.POST.get("start", ""), request.POST, event)
+    start, unreadable = _typed_utc(request.POST.get("start", ""))
     minutes = request.POST.get("minutes", "")
     why = reshape.frozen(slot) or unreadable
     if not why and not (start and minutes.isdigit() and int(minutes) <= 720):
@@ -550,7 +552,7 @@ def slot_retime(request, pk, slot_id):
 @require_POST
 def slot_split(request, pk, slot_id):
     event, slot = _captain_slot(request, pk, slot_id)
-    at, unreadable = _typed_utc(request.POST.get("at", ""), request.POST, event)
+    at, unreadable = _typed_utc(request.POST.get("at", ""))
     why = reshape.frozen(slot) or unreadable
     if not why and not at:
         why = "Give the time to split it at."

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from datetime import timedelta
+from datetime import datetime, time, timedelta
 
 from django.template.defaultfilters import pluralize
 from django.utils import timezone
@@ -217,8 +217,9 @@ def set_on_air(event, spans) -> list[tuple]:
 @read_once
 def health(event) -> dict:
     """FR-66: counts by status, hours against limits, and the sign-ups in the next 48 hours that
-    are neither confirmed nor checked in."""
-    counts = {"total": 0, "empty": 0, "not_viable": 0, "viable": 0}
+    are neither confirmed nor checked in. A closed slot counts as closed, as the event page's
+    coverage counts it, whoever is in it."""
+    counts = {"total": 0, "empty": 0, "not_viable": 0, "viable": 0, "closed": 0}
     slots = list(
         Slot.objects.filter(position__location__event=event, cancelled=False)
         .select_related("position__location__event")
@@ -227,7 +228,10 @@ def health(event) -> dict:
     held = held_for(slots)
     for slot in slots:
         counts["total"] += 1
-        counts[evaluate(slot, list(slot.signups.all()), held).status] += 1
+        if slot.closed:
+            counts["closed"] += 1
+        else:
+            counts[evaluate(slot, list(slot.signups.all()), held).status] += 1
     report = limit_report(event)
     now = timezone.now()
     unconfirmed = SignUp.objects.filter(
@@ -262,30 +266,40 @@ def limit_report(event) -> dict:
     total limit; the slots that push a day or the event over are named. Advisory only.
 
     On-air time is the station's: the clock time covered by any operating slot, so positions on
-    the air at once count once, and a gap shorter than the minimum break is not off time."""
+    the air at once count once, and a gap shorter than the minimum break is not off time. It is
+    merged once for the whole event, then cut at midnight in the day basis's zone, so a slot that
+    crosses midnight counts on each day it covers."""
     limit = getattr(event, "limit", None)
     zone = _basis_zone(event)
     per_day: dict[str, float] = {}
-    blocks: dict[str, list] = {}  # per day: hours in closed blocks, the open block's start and end
     over_ids: set[int] = set()
     total = 0.0
     day_max = float(limit.max_hours_per_day) if (limit and limit.max_hours_per_day) else None
     total_max = float(limit.max_total_hours) if (limit and limit.max_total_hours) else None
     min_break = timedelta(minutes=(limit.min_break_minutes or 0) if limit else 0)
+
+    def by_day(a, b):
+        """(day, hours) for each part of a to b, cut at midnight in `zone`."""
+        while a < b:
+            local = a.astimezone(zone)
+            midnight = datetime.combine(local.date() + timedelta(days=1), time(), tzinfo=zone)
+            cut = min(b, midnight)
+            yield local.strftime("%Y-%m-%d"), (cut - a).total_seconds() / 3600
+            a = cut
+
+    edge = None  # the end of the on-air time so far
     for s in Slot.objects.filter(
         position__location__event=event, kind="operating", cancelled=False
     ).order_by("start", "position_id"):
-        key = s.start.astimezone(zone).strftime("%Y-%m-%d")
-        b = blocks.setdefault(key, [0.0, s.start, s.end])
-        if s.start - b[2] < min_break:  # overlapping, touching, or a gap too short to be a break
-            b[2] = max(b[2], s.end)
-        else:
-            b[0] += (b[2] - b[1]).total_seconds() / 3600
-            b[1], b[2] = s.start, s.end
-        before_day = per_day.get(key, 0.0)
-        per_day[key] = b[0] + (b[2] - b[1]).total_seconds() / 3600
-        total += per_day[key] - before_day
-        if (day_max is not None and per_day[key] > day_max + 1e-9) or (
+        # Only the time not yet counted is new; a gap too short to be a break counts with it.
+        a = s.start if edge is None or s.start - edge >= min_break else edge
+        touched = {day for day, _ in by_day(s.start, s.end)}
+        for day, hours in by_day(a, s.end):
+            per_day[day] = per_day.get(day, 0.0) + hours
+            total += hours
+            touched.add(day)
+        edge = s.end if edge is None else max(edge, s.end)
+        if (day_max is not None and any(per_day.get(d, 0.0) > day_max + 1e-9 for d in touched)) or (
             total_max is not None and total > total_max + 1e-9
         ):
             over_ids.add(s.pk)

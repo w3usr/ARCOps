@@ -26,7 +26,7 @@ from apps.ops.groups import people_who_may
 from apps.ops.templatetags.labels import role_label
 from apps.ops.when import day as plain_day
 
-from ..models import Event, SignUp, Slot, SlotWarning
+from ..models import Event, SignUp, Slot, SlotWarning, Waitlist
 from .roster import UTC, _span, display_zone
 from .viability import evaluate, held_for, needs_from_reasons
 
@@ -65,12 +65,12 @@ def contact_line(u: User) -> str:
 # -------------------------------------------------------------------------- times ---
 
 
-def mail_when(start: datetime, end: datetime, event: Event, sep: str = "–") -> str:
+def mail_when(start: datetime, end: datetime, event: Event) -> str:
     """UTC first and the event's zone beside it, as on the pages (functional addendum A12, for
-    mail as well). `sep` " to " is for a span of days."""
-    utc = _span(start, end, UTC, sep)
+    mail as well)."""
+    utc = _span(start, end, UTC)
     local = display_zone(event)
-    return utc if local == UTC else f"{utc} ({_span(start, end, local, sep)})"
+    return utc if local == UTC else f"{utc} ({_span(start, end, local)})"
 
 
 def when_text(slot: Slot, zone=None) -> str:
@@ -564,14 +564,24 @@ def cancel_slot_with_people(actor: User, slot: Slot, reason: str = "") -> int:
 
 
 def event_cancelled(actor: User, event: Event, reason: str = "") -> int:
-    """FR-44, FR-74: everyone signed up for a future slot is told once."""
+    """FR-44, FR-74: everyone signed up for a future slot is told once. So is everyone waiting
+    on one of its waitlists (FR-57), whose places there are withdrawn."""
     now = timezone.now()
     signups = SignUp.objects.filter(
         slot__position__location__event=event, slot__end__gte=now, slot__cancelled=False
     ).select_related("user")
-    by_user: dict[int, list[SignUp]] = {}
+    by_user: dict[int, list[SignUp | Waitlist]] = {}
     for su in signups:
         by_user.setdefault(su.user_id, []).append(su)
+    for entry in Waitlist.objects.filter(
+        slot__position__location__event=event,
+        slot__end__gte=now,
+        state__in=[Waitlist.State.PENDING, Waitlist.State.OFFERED],
+    ).select_related("user"):
+        entry.state = Waitlist.State.WITHDRAWN
+        entry.save(update_fields=["state"])
+        record(actor, "waitlist.withdrawn", entry, after={"by": "event canceled"})
+        by_user.setdefault(entry.user_id, []).append(entry)
     for sus in by_user.values():
         send(
             "event.cancelled",
@@ -676,7 +686,7 @@ def send_digest(now: datetime | None = None) -> dict:
         rows.append(
             {
                 "title": e.title,
-                "when": mail_when(start, end, e, " to ") if start and end else "",
+                "when": mail_when(start, end, e) if start and end else "",
                 "open": open_n,
                 "needs": needs_n,
                 "link": dj.SITE_URL + reverse("event_detail", args=[e.pk]),
@@ -688,7 +698,7 @@ def send_digest(now: datetime | None = None) -> dict:
         mine = [
             f"{s.slot.event.title}, {when_text(s.slot)}, {s.slot.position.name} as {role_label(s.role)}"
             for s in SignUp.objects.filter(user=u, slot__start__gte=now, slot__cancelled=False)
-            .exclude(slot__position__location__event__state=Event.State.CANCELLED)
+            .exclude(slot__position__location__event__state__in=Event.NOT_RUNNING)
             .select_related("slot__position__location__event")
             .order_by("slot__start")[:20]
         ]

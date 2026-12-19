@@ -72,7 +72,7 @@ MIDDLEWARE = [
     # Outermost of the app's own, so it sees every redirect, the sign-in gate's included.
     "apps.ops.middleware.HtmxRedirectMiddleware",
     # Before anything that reads a setting: the zone below is the first.
-    "apps.ops.middleware.settings_once",
+    "apps.ops.config.read_once",  # each request reads the settings in one query
     "apps.ops.middleware.ViewerZoneMiddleware",  # pages in the viewer's own zone (A38)
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -279,11 +279,13 @@ LOGGING = {
     "disable_existing_loggers": False,
     # One JSON object per line (TR-33): the journal keeps them, and each field can be searched.
     "formatters": {"json": {"()": "config.logjson.JsonFormatter"}},
+    "filters": {"route_not_path": {"()": "config.logjson.RouteNotPath"}},
     "handlers": {"console": {"class": "logging.StreamHandler", "formatter": "json"}},
     "root": {"handlers": ["console"], "level": "INFO"},
     # Django's own line for a 4xx names the path, and a path can carry a token; the request line
-    # above already records the status by route. A 5xx still logs here, with its traceback.
-    "loggers": {"django.request": {"level": "ERROR"}},
+    # above already records the status by route. A 5xx still logs here, with its traceback, and
+    # with the route in place of the path.
+    "loggers": {"django.request": {"level": "ERROR", "filters": ["route_not_path"]}},
 }
 
 # ------------------------------------------------------------ application ---

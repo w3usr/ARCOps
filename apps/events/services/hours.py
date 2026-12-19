@@ -20,6 +20,7 @@ def course_report(label: str) -> dict:
     signups = (
         SignUp.objects.filter(user__joined_via__label=label, slot__cancelled=False)
         .select_related("user", "slot", "slot__position", "slot__position__location__event")
+        .prefetch_related("user__addresses")  # the export shows each person's address
         .order_by("user__last_name", "user__first_name", "slot__start")
     )
     rows: list = []

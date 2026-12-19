@@ -67,6 +67,27 @@ def test_the_reminder_box_shows_the_clubs_default_and_untouched_follows_it(offic
     assert _input_value(page, "reminder_hours_before") == "12"
 
 
+def test_a_reminder_of_no_hours_before_is_refused_not_silently_replaced(officer):
+    """0 was saved and then read as "no value", so the reminder still went a day ahead."""
+    c = _as(officer)
+    ev = _future(c)
+    details = {"title": ev.title, "type": "contest", "reminder_hours_before": "0"}
+    page = c.post(f"/events/{ev.pk}/details/", details).content.decode()
+    ev.refresh_from_db()
+    assert ev.reminder_hours_before is None and "at least 1 hour" in page
+
+
+def test_a_club_reminder_of_no_hours_does_not_block_saving_an_untouched_event(officer):
+    """The box shows the club's value; a club default of 0, sent back unchanged, is the club's."""
+    c = _as(officer)
+    ev = _future(c)
+    _club("defaults.reminder_hours_before", 0)
+    details = {"title": "Renamed", "type": "contest", "reminder_hours_before": "0"}
+    c.post(f"/events/{ev.pk}/details/", details)
+    ev.refresh_from_db()
+    assert ev.title == "Renamed" and ev.reminder_hours_before is None
+
+
 def test_the_checkin_window_is_the_events_own_or_the_clubs_and_its_refusal_says_when(
     officer, member
 ):
@@ -356,9 +377,9 @@ def test_a_slot_saved_untouched_follows_the_event_after_a_credential_leaves_the_
         f"/events/{ev.pk}/slot/{slot.pk}/eligibility/",
         {
             "role": "mentor",
-            "class_mentor": "",
-            "cred_mentor": ["station_access"],
-            "minors_mentor": "on",
+            "class": "",
+            "cred": ["station_access"],
+            "minors": "on",
         },
     )
     assert not EligibilityRule.objects.filter(slot=slot).exists()

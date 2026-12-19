@@ -62,7 +62,7 @@ the edit page behind the button, so a page opened to read somebody's callsign ca
   {% if standing.agreements %}
     <dl class="dl">
       {% for a in standing.agreements %}<dt>{{ a.template.title }}</dt>
-        <dd>{{ a.get_state_display }}{% if a.state == "approved" and a.approved_at %} by {{ a.approver.short_name|default:"an approver" }} on {{ a.approved_at|plain_day }}{% endif %}{% if a.expires_on %}{% if a.state == "approved" and a.approved_at %},{% endif %} until {{ a.expires_on|plain_day }}{% endif %}.{% if a.days_left is not None %} <strong>Expires {% if a.days_left == 0 %}today{% else %}in {{ a.days_left }} day{{ a.days_left|pluralize }}{% endif %}</strong>{% if is_self %}; <a href="{% url 'agreements' %}">re-sign on Agreements</a>{% endif %}.{% endif %} <a href="{% url 'agreement_pdf' a.pk %}">Open the signed copy</a></dd>{% endfor %}
+        <dd>{{ a.get_state_display }}{% if a.state == "approved" and a.approved_at %} by {{ a.approver.short_name|default:"an approver" }} on {{ a.approved_at|plain_day }}{% endif %}{% if a.expires_on %}{% if a.state == "approved" and a.approved_at %},{% endif %} until {{ a.expires_on|plain_day }}{% endif %}.{% if a.days_left is not None %} <strong>Expires {% if a.days_left == 0 %}today{% else %}in {{ a.days_left }} day{{ a.days_left|pluralize }}{% endif %}</strong>{% if is_self %}; <a href="{% url 'agreements' %}">re-sign on Agreements</a>{% endif %}.{% endif %}{% if is_self or perms.ops.approve_agreements %} <a href="{% url 'agreement_pdf' a.pk %}">Open the signed copy</a>{% endif %}</dd>{% endfor %}
     </dl>
   {% else %}<p class="muted">None signed.</p>{% endif %}
 </section>

@@ -70,6 +70,10 @@ def handle(request, subject: User):
     who = "you" if is_self else subject.display_first
     address = request.POST.get("address", "").strip().lower()
     base_url = f"{request.scheme}://{request.get_host()}"
+    # A minor posts nothing of their own, so here it is an officer, and the guardians approve.
+    for_guardians = addresses.guardians_approve(subject) and not getattr(
+        request, "acting_guardian", None
+    )
 
     # A confirmed address receives the password reset, so a session left open on a shared
     # computer must not be able to move it: the person confirms it is them first. A guardian
@@ -90,10 +94,18 @@ def handle(request, subject: User):
             messages.info(request, f"{address} is already on the account.")
         else:
             try:
-                addresses.add(subject, address, actor=actor)
+                addresses.add(subject, address, actor=actor, delivery=not for_guardians)
             except addresses.AddressInUse as exc:
                 messages.error(request, str(exc))
             else:
+                if for_guardians:
+                    _ask_the_guardians(subject, address, actor)
+                    messages.success(
+                        request,
+                        f"{address} is on {who}'s account, receiving nothing and signing nobody "
+                        "in. Their guardians are asked to approve it.",
+                    )
+                    return True
                 addresses.send_confirmation(subject, address, base_url)
                 messages.success(
                     request,
@@ -124,6 +136,13 @@ def handle(request, subject: User):
         row = subject.addresses.filter(address__iexact=address).first()
         if row is None:
             messages.error(request, "That address is not on the account.")
+        elif for_guardians and not row.confirmed and not row.delivery:
+            # Club mail to it waits for a guardian's approval, as signing in does (A65).
+            messages.error(
+                request,
+                f"A guardian approves an address on {who}'s account by sending it the "
+                "confirmation link.",
+            )
         elif row.delivery and len([a for a in addresses.on_file(subject) if a.delivery]) == 1:
             # A warning, not a problem: nothing went wrong, the switch stays as it is.
             messages.warning(
@@ -146,7 +165,7 @@ def handle(request, subject: User):
             return True
         try:
             addresses.mark_confirmed(subject, address, actor)
-        except addresses.AddressInUse as exc:
+        except (addresses.AddressInUse, addresses.GuardianApproves) as exc:
             messages.error(request, str(exc))
         else:
             messages.success(request, f"{address} is confirmed; {who} can sign in with it.")
@@ -170,7 +189,9 @@ def handle(request, subject: User):
         return True
 
     if action == "address_send_link":
-        if address not in {a.address for a in addresses.on_file(subject)}:
+        if for_guardians:
+            messages.error(request, f"A guardian sends the link to an address on {who}'s account.")
+        elif address not in {a.address for a in addresses.on_file(subject)}:
             messages.error(request, "That address is not on the account.")
         elif Address.objects.filter(
             user=subject, address__iexact=address, confirmed=True, proof__in=PROVED
@@ -182,3 +203,16 @@ def handle(request, subject: User):
         return True
 
     return True
+
+
+def _ask_the_guardians(minor: User, address: str, actor: User) -> None:
+    """Each guardian is told, since the address is theirs to approve (A65)."""
+    from apps.comms.services import send
+
+    for link in minor.guardianships.filter(active=True).select_related("guardian"):
+        send(
+            "guardian.approve_address",
+            link.guardian,
+            "account",
+            {"minor": minor, "address": address, "added_by": actor.display_first},
+        )

@@ -65,14 +65,15 @@ def _instant(t):
 
 
 def day(d: date | datetime | str | None) -> str:
-    """`21 Nov 2026`: a plain date, or the UTC date of an instant."""
+    """`21 Nov 2026`: a plain date, or an instant's date in the current zone: the viewer's on a
+    page (A38), UTC in a job. Mail and the agreement PDF drawn inside a request pin UTC."""
     if d in (None, ""):
         return ""
     got = _instant(d)
     if got is None:
         return str(d)  # not a date at all: shown as it is, never a page that fails
     if isinstance(got, datetime):
-        got = (got if got.tzinfo else got.replace(tzinfo=UTC)).astimezone(UTC).date()
+        got = timezone.localtime(got if got.tzinfo else got.replace(tzinfo=UTC)).date()
     return f"{got.day} {got:%b %Y}"
 
 

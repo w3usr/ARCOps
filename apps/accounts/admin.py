@@ -107,6 +107,12 @@ class UserAdmin(DjangoUserAdmin):
     readonly_fields = ("date_joined", "public_id", "under_18")
     inlines = (AddressInline,)
 
+    def get_readonly_fields(self, request, obj=None):
+        # Category, positions and legal hold change on Edit profile, which writes the audit row
+        # (FR-92); a new account is still given its category here.
+        audited = ("category", "club_positions", "legal_hold") if obj else ()
+        return (*self.readonly_fields, *audited)
+
     @admin.display(description="Permission level")
     def access_shown(self, obj) -> str:
         if obj.is_superuser:
@@ -125,7 +131,6 @@ class UserAdmin(DjangoUserAdmin):
 admin.site.unregister(Group)
 
 admin.site.register(Guardianship)
-admin.site.register(Invitation)
 admin.site.register(CallsignHistory)
 admin.site.register(NotificationPreference)
 admin.site.register(PushSubscription)
@@ -138,3 +143,8 @@ class AddressAdmin(admin.ModelAdmin):
     list_display = ("address", "user", "kind", "confirmed", "delivery", "created")
     list_filter = ("kind", "confirmed", "delivery")
     search_fields = ("address", "user__first_name", "user__last_name", "user__callsign")
+
+
+@admin.register(Invitation)
+class InvitationAdmin(admin.ModelAdmin):
+    readonly_fields = ("token", "mail_token")  # a link's secret, never typed in by hand

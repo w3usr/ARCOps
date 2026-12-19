@@ -39,6 +39,16 @@ class LastAddress(Exception):
     """An account keeps at least one address."""
 
 
+class GuardianApproves(Exception):
+    """A minor's address is confirmed from its mailbox after a guardian approves it, never on an
+    officer's word (A65)."""
+
+
+def guardians_approve(user: User) -> bool:
+    """Whether an address on this account is the guardians' to approve: a minor with one."""
+    return bool(user.under_18 and user.guardianships.filter(active=True).exists())
+
+
 def kind_for(address: str) -> str:
     """An address at the club's institution domain is the institution one; anything else is
     personal. The club's domain is configuration, so another club's rule follows its own."""
@@ -74,10 +84,15 @@ def sign_in_addresses(user: User) -> set[str]:
 
 def for_delivery(user: User) -> list[str]:
     """Where club mail goes. With no switch on, every address receives, because an unreachable
-    member is worse than an extra copy."""
+    member is worse than an extra copy. On a minor's account an address the guardians have not
+    approved is left out of that fallback (A65); the guardians receive every message anyway."""
     rows = on_file(user)
     wanted = [a.address for a in rows if a.delivery]
-    return wanted or [a.address for a in rows]
+    if wanted:
+        return wanted
+    if guardians_approve(user):
+        rows = [a for a in rows if a.confirmed]
+    return [a.address for a in rows]
 
 
 def display(user: User) -> str:
@@ -171,6 +186,11 @@ def mark_confirmed(user: User, address: str, actor: User | None = None, proof: s
     # Confirming by hand is somebody deciding it is theirs; following a link from the mailbox is
     # the mailbox saying so. The callers that know which, say which.
     given = proof or Address.Proof.OFFICER
+    if given == Address.Proof.OFFICER and guardians_approve(user):
+        raise GuardianApproves(
+            f"An address on {user.display_first}'s account is approved by a guardian, who sends "
+            "it the confirmation link while acting for them."
+        )
     weak = (Address.Proof.VOUCHED, "")
     if not row.confirmed or (row.proof in weak and given not in weak):
         # An address vouched for when the account was made can be raised to a real proof without

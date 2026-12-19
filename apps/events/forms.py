@@ -42,7 +42,11 @@ class EventForm(NoColon, forms.ModelForm):
     def clean_reminder_hours_before(self):
         """A value equal to the club's is the club's: not stored, so the event follows it."""
         n = self.cleaned_data.get("reminder_hours_before")
-        return None if n is None or n == self._reminder_default else n
+        if n is None or n == self._reminder_default:
+            return None
+        if n == 0:  # stored, it reads as "no value" and the reminder goes at the club's lead
+            raise forms.ValidationError("A reminder goes at least 1 hour before the slot.")
+        return n
 
     def clean_checkin_opens_minutes_before(self):
         """As the reminder: the club's value is not stored, so the event follows it."""

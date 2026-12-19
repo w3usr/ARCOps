@@ -18,3 +18,19 @@ class JsonFormatter(logging.Formatter):
         if record.exc_info:
             line["exc"] = self.formatException(record.exc_info)
         return json.dumps(line, default=str)
+
+
+class RouteNotPath(logging.Filter):
+    """Django's request logger names the path ("Internal Server Error: /join/<token>/"), and a path
+    can carry a live token. This puts the route the request matched in its place, as the request
+    line (apps.ops.middleware) names it; an unmatched path keeps its first segment only."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        request = getattr(record, "request", None)
+        if request is not None and isinstance(record.args, tuple):
+            match = getattr(request, "resolver_match", None)
+            head, _, rest = request.path.lstrip("/").partition("/")
+            route = f"/{match.route}" if match else (f"/{head}/…" if rest else f"/{head}")
+            path = request.path.encode("unicode_escape").decode("ascii")  # as django.utils.log
+            record.args = tuple(route if a == path else a for a in record.args)
+        return True

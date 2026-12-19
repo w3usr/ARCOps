@@ -50,6 +50,12 @@ class AuditLog(models.Model):
 
     class Meta:
         ordering = ["-at"]
+        # The log is never pruned: an account's rows, one kind of row, and the newest first.
+        indexes = [
+            models.Index(fields=["subject_type", "subject_id", "action"], name="auditlog_subject"),
+            models.Index(fields=["action"], name="auditlog_action"),
+            models.Index(fields=["at"], name="auditlog_at"),
+        ]
 
     def __str__(self) -> str:
         return f"{self.at:%Y-%m-%d %H:%M} {self.action} {self.subject_type}:{self.subject_id}"

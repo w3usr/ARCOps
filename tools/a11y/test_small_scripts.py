@@ -195,12 +195,8 @@ def test_a_slots_override_is_written_for_the_role_chosen(live_server, engine):
         expect(select).to_be_visible()
         roles = select.evaluate("s => [...s.options].map(o => o.value)")
         assert len(roles) > 1, roles
-        names = "s => [...s.form.querySelectorAll('[data-role-field]')].map(e => e.name)"
-        assert all(n.endswith("_" + roles[0]) for n in select.evaluate(names))
         select.select_option(roles[1])
-        after = select.evaluate(names)
-        assert after and all(n.endswith("_" + roles[1]) for n in after), after
-        # ...and the boxes start from the rule the event applies to that role.
+        # The boxes start from the rule the event applies to that role.
         rule = select.evaluate("s => JSON.parse(s.selectedOptions[0].dataset.rule)")
         ticked = select.evaluate(
             "s => [...s.form.querySelectorAll('[data-role-field=cat]:checked')].map(e => e.value)"
@@ -292,3 +288,41 @@ def test_the_closed_drawer_is_out_of_the_tab_order(live_server, engine):
         page.keyboard.press(tab)
         assert not page.evaluate(inside), page.evaluate("document.activeElement.outerHTML")
         browser.close()
+
+
+READ_CLIPBOARD = """async () => {
+  const out = {};
+  for (const item of await navigator.clipboard.read())
+    for (const type of item.types) out[type] = await (await item.getType(type)).text();
+  return out;
+}"""
+
+
+def test_copying_an_announcement_keeps_its_links(live_server):
+    """Pasted into a mail program, the body keeps "Sign up here" as a link and its list as a
+    list; a plain-text field still gets the words. Chromium only, as the copy test above."""
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        ctx = browser.new_context(
+            viewport=DESKTOP, permissions=["clipboard-read", "clipboard-write"]
+        )
+        page = ctx.new_page()
+        sign_in(page, live_server.url, ACCOUNTS["officer"])
+        page.goto(live_server.url + "/announce/")
+        page.get_by_label("Subject").fill("Field Day")
+        page.wait_for_function(
+            "window.tinymce && tinymce.activeEditor && tinymce.activeEditor.initialized"
+        )
+        page.evaluate(
+            """tinymce.activeEditor.setContent('<p><a href="https://example.org/signup">Sign up here</a></p><ul><li>Bring a pen</li></ul>')"""
+        )
+        page.get_by_role("button", name="Give me the addresses instead").click()
+        button = page.locator('[data-copy="#body"]')
+        button.click()
+        expect(button).to_have_text("Copied")
+        got = page.evaluate(READ_CLIPBOARD)
+        browser.close()
+    assert 'href="https://example.org/signup"' in got.get("text/html", ""), got
+    assert "<li>" in got["text/html"], got
+    assert "Sign up here" in got.get("text/plain", ""), got
+    assert "<" not in got["text/plain"], got

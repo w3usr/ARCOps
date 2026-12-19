@@ -10,7 +10,7 @@ from apps.ops.config import setting
 from apps.ops.templatetags.labels import category_label, role_label
 
 from ..models import EligibilityRule, Opening
-from .viability import _credential_word
+from .viability import _credential_word, slot_day
 
 
 def club_default_rule(role: str) -> dict:
@@ -81,7 +81,7 @@ def can_sign_up(user, slot, role: str, now=None, by_captain: bool = False) -> tu
         if (
             cfg
             and cfg.get("requires_license")
-            and not holds(user, "amateur_license", slot.start.date())
+            and not holds(user, "amateur_license", slot_day(slot))
         ):
             return False, f"{role_label(role)} needs a valid amateur license"
     if rule:
@@ -91,12 +91,12 @@ def can_sign_up(user, slot, role: str, now=None, by_captain: bool = False) -> tu
             names = ", ".join(category_label(c) for c in rule.categories)
             return False, f"{role_label(role)} is limited to: {names}"
         if rule.min_license_class and (
-            not holds(user, "amateur_license", slot.start.date())
+            not holds(user, "amateur_license", slot_day(slot))
             or class_rank(getattr(getattr(user, "license", None), "effective_class", None))
             < class_rank(rule.min_license_class)
         ):
             return False, f"{role_label(role)} needs a {rule.min_license_class} or higher license"
         for key in rule.required_credentials or []:
-            if not holds(user, key, slot.start.date()):
+            if not holds(user, key, slot_day(slot)):
                 return False, f"{role_label(role)} needs {_credential_word(key)}"
     return True, ""

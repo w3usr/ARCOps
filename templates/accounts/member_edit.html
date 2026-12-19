@@ -103,7 +103,7 @@ set one. The name on the record is in Details, in the three fields it is
   {% if standing.agreements %}
     <dl class="dl">
       {% for a in standing.agreements %}<dt>{{ a.template.title }}</dt>
-        <dd>{{ a.get_state_display }}{% if a.expires_on %} until {{ a.expires_on|plain_day }}{% endif %}. <a href="{% url 'agreement_pdf' a.pk %}">Open the signed copy</a>
+        <dd>{{ a.get_state_display }}{% if a.expires_on %} until {{ a.expires_on|plain_day }}{% endif %}.{% if is_self or perms.ops.approve_agreements %} <a href="{% url 'agreement_pdf' a.pk %}">Open the signed copy</a>{% endif %}
           {% if a.state == "approved" and can_revoke %}
             <div class="actions">
               <c-button variant="ghost-danger" size="small" icon="trash" commandfor="rv-dlg-{{ a.pk }}" command="show-modal">
@@ -418,14 +418,14 @@ page that reads holds none. What it is, and whether the club requires it, is
   <div class="dz-row">
     <div>
       <h3>Close my account</h3>
-      <p class="helptext">Your access ends at once and your record is archived.</p>
+      <p class="helptext">Your access ends at once, and an advisor later moves your record to the archive.</p>
     </div>
     <c-button variant="danger-outline" commandfor="dz-leave" command="show-modal">
       Close my account
     </c-button>
   </div>
   <c-confirm id="dz-leave" heading="Close your account?">
-    <p>Your access ends at once and your record is archived. Your name, callsign, contact details, signed agreements, and what you took part in are kept as the club's record of its members, where the faculty advisor and the people who administer this site can read them. If you would rather it were deleted outright than archived, say so and an administrator can do that.</p>
+    <p>Your access ends at once, and an advisor later moves your record to the club's archive. Your name, callsign, contact details, signed agreements, and what you took part in are kept as the club's record of its members, where the faculty advisor and the people who administer this site can read them. If you would rather it were deleted outright than archived, say so and an administrator can do that.</p>
     <form method="post" autocomplete="off" action="{% url 'request_closure' %}" class="stack">
       {% csrf_token %}
       <c-check id="close-confirm" name="confirm" value="yes">

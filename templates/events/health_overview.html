@@ -17,6 +17,7 @@
             <th scope="col">Nobody yet</th>
             <th scope="col">Needs someone</th>
             <th scope="col">Covered</th>
+            <th scope="col">Closed</th>
             <th scope="col">Hours</th>
             <th scope="col">Unconfirmed, next 48 h</th>
           </tr>
@@ -30,10 +31,11 @@
               <td data-label="Nobody yet">{% if r.health.counts.empty %}<span class="tag open">{{ r.health.counts.empty }}</span>{% else %}0{% endif %}</td>
               <td data-label="Needs someone">{% if r.health.counts.not_viable %}<span class="tag warn">{{ r.health.counts.not_viable }}</span>{% else %}0{% endif %}</td>
               <td data-label="Covered">{{ r.health.counts.viable }}</td>
+              <td data-label="Closed">{{ r.health.counts.closed }}</td>
               <td data-label="Hours">{{ r.health.scheduled_hours|floatformat:"-1" }}{% if r.health.over_total_limit %} <span class="tag bad">over limit</span>{% endif %}</td>
               <td data-label="Unconfirmed, next 48 h">{% if r.health.unconfirmed_48h %}<span class="tag warn">{{ r.health.unconfirmed_48h }}</span>{% else %}0{% endif %}</td>
             </tr>
-{% empty %}<tr><td colspan="8" class="empty">No published event falls in that window. Widen it above, or publish an event from its manage page.</td></tr>{% endfor %}
+{% empty %}<tr><td colspan="9" class="empty">No published event falls in that window. Widen it above, or publish an event from its manage page.</td></tr>{% endfor %}
   </tbody>
   </table>
   </div>

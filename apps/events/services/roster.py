@@ -28,7 +28,8 @@ from apps.ops.config import read_once, setting
 
 from ..models import Event, Position, SignUp, Slot
 from .slots import limit_report
-from .viability import evaluate, held_for, may_control, needs_from_reasons
+from .viability import evaluate, held_for, may_control, needs_from_reasons, slot_day
+from .waitlist import offers_out
 
 GRID_MAX_POSITIONS = 4
 UTC = ZoneInfo("UTC")
@@ -47,10 +48,10 @@ def zone_label(dt: datetime, zone: ZoneInfo) -> str:
     return dt.astimezone(zone).strftime("%Z") or str(zone)
 
 
-def _span(start: datetime, end: datetime, z, sep: str = "–") -> str:
-    """A span in one zone for mail: UTC in the one form, the event's zone in the US convention.
-    `sep` is no longer read: each form decides how a span across days reads. A page uses
-    when.local_span in the viewer's zone, UTC included (A38)."""
+def _span(start: datetime, end: datetime, z) -> str:
+    """A span in one zone for mail: UTC in the one form, the event's zone in the US convention;
+    each form decides how a span across days reads. A page uses when.local_span in the viewer's
+    zone, UTC included (A38)."""
     from apps.ops import when
 
     return when.utc_span(start, end) if z == UTC else when.local_span(start, end, z, year=True)
@@ -209,6 +210,7 @@ def coverages(events, now: datetime | None = None) -> dict[int, dict]:
         .prefetch_related("signups__user__license", "signups__responsible_adults", "capacities")
     )
     held = held_for(slots)
+    offered = offers_out(slots)
     for s in slots:
         event = s.position.location.event
         published = event.state == Event.State.PUBLISHED
@@ -216,7 +218,9 @@ def coverages(events, now: datetime | None = None) -> dict[int, dict]:
         counts = by_event[event.pk]
         signups = list(s.signups.all())
         taken = Counter(su.role for su in signups)
-        open_roles = [c.role for c in s.capacities.all() if taken[c.role] < c.capacity]
+        open_roles = [
+            c.role for c in s.capacities.all() if taken[c.role] + offered[s.pk, c.role] < c.capacity
+        ]
         shown = present(
             s,
             evaluate(s, signups, held),
@@ -349,6 +353,7 @@ def build(
     mine = {su.slot_id: su for su in SignUp.objects.filter(user=viewer, slot__in=slots)}
     # The credentials, read once for the whole roster: the access badges and each slot's viability.
     held = held_for(slots)
+    offered = offers_out(slots, viewer)  # seats held by offers out, as sign-up counts them
 
     cells: dict[int, Cell] = {}
     counts = {"total": 0, "open": 0, "covered": 0, "needs": 0, "closed": 0}
@@ -357,7 +362,7 @@ def build(
         st = evaluate(s, signups, held)
         caps = {c.role: c.capacity for c in s.capacities.all()}
         taken = Counter(su.role for su in signups)
-        open_roles = [r for r, c in caps.items() if taken[r] < c]
+        open_roles = [r for r, c in caps.items() if taken[r] + offered[s.pk, r] < c]
         shown = present(
             s,
             st,
@@ -368,7 +373,7 @@ def build(
             now=now,
             locked=locked,
         )
-        on = s.start.date()
+        on = slot_day(s)
         badges = {}
         for su in signups:
             b = []
@@ -467,9 +472,7 @@ def build(
         "strip_gaps": gap_states,  # which of the two no-slot marks the Key explains
         "span": {
             "lead": when.local_span(starts, ends, lead_zone, year=True) if starts and ends else "",
-            "other": _span(starts, ends, other_zone, " – ")
-            if starts and ends and not one_zone
-            else "",
+            "other": _span(starts, ends, other_zone) if starts and ends and not one_zone else "",
         },
         "roles": roles,
         # Tick-boxes only where the bulk bar offers something: a member's sign-up while the

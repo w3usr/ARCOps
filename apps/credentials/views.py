@@ -13,6 +13,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.html import format_html
+from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
 from apps.accounts import views_addresses
@@ -581,6 +582,7 @@ def decide(request, pk):
     return redirect("approvals")
 
 
+@never_cache  # shows a password: never kept for the back button after signing out
 @login_required
 def computer_password(request):
     """FR-33: the shared password, behind Confirm Access, asked for every single time.

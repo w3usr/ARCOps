@@ -91,6 +91,22 @@ def test_signup_view_enforces_capacity_and_eligibility():
     assert not SignUp.objects.filter(user=minor).exists()
 
 
+def test_a_captain_assigns_only_someone_with_access():
+    """A captain signs up whoever the search offers; an account with no access (pending, closed
+    or archived) is not offered, and a hand-made post naming one is refused the same way."""
+    ev, slot = event_with_slot()
+    cap = user("cap")
+    Captaincy.objects.create(event=ev, user=cap)
+    gone = user("gone", groups=[])  # no group: no access
+    c = Client()
+    c.force_login(cap)
+    r = c.post(f"/events/{ev.pk}/slot/{slot.pk}/assign/", {"user": gone.pk, "role": "observer"})
+    assert r.status_code == 404 and not SignUp.objects.filter(user=gone).exists()
+    ok = user("ok")
+    c.post(f"/events/{ev.pk}/slot/{slot.pk}/assign/", {"user": ok.pk, "role": "observer"})
+    assert SignUp.objects.filter(user=ok, slot=slot).exists()
+
+
 def test_roster_shows_short_names_to_members_and_full_names_to_captains():
     ev, slot = event_with_slot()
     op = user("Bartholomew", callsign="N0BAR")

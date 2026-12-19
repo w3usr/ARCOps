@@ -70,6 +70,9 @@ def test_a_refused_save_comes_back_with_everything_typed_and_saves_nothing(offic
     for value in posted.values():
         assert f'value="{value}"' in body, value
     field = body.split('for="cf-log_email"', 1)[1].split("</div>", 1)[0]
-    assert '<span class="fielderror">Must be an e-mail address.</span>' in field
+    assert (
+        '<span class="fielderror" id="cf-log_email_error">Must be an e-mail address.</span>'
+        in field
+    )
     ev.refresh_from_db()
     assert ev.contest_fields == {} and ev.calendar_ref is None

@@ -227,7 +227,9 @@ def test_officer_says_who_is_a_member_but_not_who_holds_an_office(people):
 
 def test_temporary_password_shown_once_and_access_removed_and_restored(people):
     c, mem = _as(people["sys"]), people["mem"]
-    body = c.post(f"/members/{mem.pk}/edit/", {"action": "temporary_password"}).content.decode()
+    r = c.post(f"/members/{mem.pk}/edit/", {"action": "temporary_password"})
+    assert "no-store" in r["Cache-Control"]  # never kept for the back button on a shared computer
+    body = r.content.decode()
     shown = re.search(r'<code id="tpv">([^<]+)</code>', body).group(1)
     mem.refresh_from_db()
     assert mem.password_is_temporary and mem.check_password(shown)
@@ -560,3 +562,54 @@ def test_an_advisor_cannot_take_over_a_peer_or_a_sysadmin_with_one(people):
         c.post(f"/members/{who.pk}/edit/", {"action": "temporary_password"})
         who.refresh_from_db()
         assert who.password == before and not who.password_is_temporary, who
+
+
+def test_an_advisor_changes_nothing_on_a_sysadmins_account(people):
+    """Edit member privileges is bounded like the groups: a sysadmin's account is a sysadmin's
+    to change. Without the bound an advisor could retype a sysadmin's callsign or take off their
+    retention, and the page offered Close for an account the server would refuse to close."""
+    from apps.accounts.account import editable_fields
+
+    adv = User.objects.create_user(
+        "adv@uni.example", "pw-Testing-123", groups=["advisor"], first_name="Al", last_name="Vise"
+    )
+    s = people["sys"]
+    s.callsign, s.legal_hold = "N0SYS", True
+    s.save()
+    assert set(editable_fields(adv, s)).isdisjoint(
+        {"callsign", "first_name", "preferred_name", "category", "legal_hold", "student_level"}
+    )
+    c = _as(adv)
+    page = c.get(f"/members/{s.pk}/edit/").content.decode()
+    assert "Close this account" not in page
+    c.post(
+        f"/members/{s.pk}/edit/",
+        {"action": "save", "callsign": "N0EVIL", "first_name": "X", "last_name": "Y"},
+    )
+    s.refresh_from_db()
+    assert s.callsign == "N0SYS" and s.legal_hold and s.first_name == "Sys"
+    # a member is still theirs to edit
+    assert "legal_hold" in editable_fields(adv, people["mem"])
+
+
+def test_a_level_that_edits_member_details_without_appointing_still_edits_them(people):
+    """Edit member privileges stands on its own: a club's level that holds it, and not the right
+    to appoint levels, still edits the details of an account below it, never one above."""
+    from django.contrib.auth.models import Permission
+
+    from apps.accounts.account import editable_fields
+    from apps.ops.capabilities import APP_LABEL
+
+    registrars = Group.objects.create(name="registrars")  # a member's, and the two
+    registrars.permissions.set(
+        Permission.objects.filter(
+            content_type__app_label=APP_LABEL,
+            codename__in=["view_member_records", "edit_member_privileges"],
+        )
+        | Group.objects.get(name="member").permissions.all()
+    )
+    reg = User.objects.create_user(
+        "reg@example.org", "pw-Testing-123", groups=["registrars"], first_name="Reg"
+    )
+    assert {"category", "legal_hold"} <= set(editable_fields(reg, people["mem"]))
+    assert "category" not in editable_fields(reg, people["sys"])

@@ -824,3 +824,48 @@ def test_the_clubs_short_name_is_escaped_beside_the_reset_link(settings):
     html = [c for c, t in mail.outbox[0].alternatives if t == "text/html"][0]
     assert "<img src=" not in html and "Club&lt;img" in html
     assert "Reset my password</span></font></a>" in html, "the button is still drawn"
+
+
+def _guardian_accepts(minor_email):
+    inv = create_invitation(
+        officer(), "kid@example.org", "student", is_minor=True, guardian_email="parent@example.org"
+    )
+    r = Client().post(
+        f"/me/invite/{inv.token}/",
+        {
+            "guardian_first_name": "Pat",
+            "guardian_last_name": "Parent",
+            "guardian_phone": "555-0100",
+            "relationship": "parent",
+            "guardian_password1": "pw-Testing-123!",
+            "guardian_password2": "pw-Testing-123!",
+            "first_name": "Kim",
+            "last_name": "Kid",
+            "minor_email": minor_email,
+            "password1": "pw-Kid-Testing-123!",
+            "password2": "pw-Kid-Testing-123!",
+            "consent": "on",
+        },
+    )
+    assert r.status_code == 302
+    return User.objects.get(first_name="Kim")
+
+
+def test_an_address_the_guardian_types_for_a_minor_is_proved_before_it_signs_in():
+    """The officer typed the invitation's address; one the guardian types instead is nobody's
+    word yet. Stored as confirmed, a typo would hand a stranger the minor's password reset."""
+    from apps.accounts import addresses
+    from apps.comms.models import Outbox
+
+    minor = _guardian_accepts("kid.typo@example.org")
+    assert not minor.addresses.get().confirmed
+    assert minor.addresses.get().address == "kid.typo@example.org"
+    assert not addresses.sign_in_addresses(minor)
+    sent = [m for m in Outbox.objects.filter(user=minor) if "/verify-address/" in m.body_html]
+    assert len(sent) == 1 and "kid.typo@example.org" in sent[0].to_addresses
+
+
+def test_the_invitations_own_address_for_a_minor_stays_vouched_for():
+    from apps.accounts import addresses
+
+    assert addresses.sign_in_addresses(_guardian_accepts("kid@example.org")) == {"kid@example.org"}

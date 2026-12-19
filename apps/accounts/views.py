@@ -386,6 +386,11 @@ def _accept_as_guardian(request, inv):
         d = form.cleaned_data
         guardian = existing
         own = (d.get("minor_email") or "").lower()
+        # The officer vouched for the invitation's address; one the guardian typed instead is
+        # proved by its own mailbox before it signs in, or a typo would hand a stranger the
+        # password reset. Club mail goes to it meanwhile: the guardian typing it is their own
+        # approval (A65).
+        vouched = own == inv.email.lower()
         try:
             with transaction.atomic():  # the guardian's new account goes with it if this fails
                 if guardian is None:
@@ -411,6 +416,7 @@ def _accept_as_guardian(request, inv):
                     preferred_name=d["preferred_name"],
                     callsign="",
                     cell_phone=d["cell_phone"],
+                    confirmed=vouched,
                 )
         except InvitationUsed:
             return render(
@@ -429,6 +435,10 @@ def _accept_as_guardian(request, inv):
                 {"form": form, "invitation": inv, "guardian": existing},
             )
         link_guardian(guardian, minor, guardian, d["relationship"])
+        if own and not vouched:  # the typed address proves itself before it signs in
+            from . import addresses
+
+            addresses.send_confirmation(minor, own, f"{request.scheme}://{request.get_host()}")
         if d["callsign"].strip():
             apply_callsign(minor, d["callsign"])
         if not request.user.is_authenticated:
@@ -437,7 +447,8 @@ def _accept_as_guardian(request, inv):
             request,
             f"{minor.display_first}'s account is ready. You act for them from your profile, and "
             + (
-                f"they sign in read-only with {minor.email}."
+                f"they sign in read-only with {minor.email}"
+                + ("." if vouched else " once they follow the confirmation link sent to it.")
                 if minor.email
                 else "everything addressed to them reaches you."
             ),

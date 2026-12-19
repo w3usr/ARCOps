@@ -8,7 +8,7 @@ from django.test import Client
 from django.utils import timezone
 
 from apps.accounts.models import Guardianship
-from apps.events.models import ResponsibleAdult, SignUp, Slot
+from apps.events.models import Event, ResponsibleAdult, SignUp, Slot
 from apps.events.services import notify
 from apps.events.tests.test_notify import _event, _user
 from apps.ops.models import AuditLog
@@ -109,3 +109,55 @@ def test_a_minors_run_records_the_adult_only_where_they_are_designated():
     assert [bool(su.checked_in_at) for su in runs] == [True, True, False]
     assert all(ResponsibleAdult.objects.get(pk=a.pk).present_at for a in ray)
     assert ResponsibleAdult.objects.get(name="Aunt May").present_at is None
+
+
+@pytest.mark.parametrize("state", [Event.State.COMPLETED, Event.State.CANCELLED])
+def test_no_check_in_once_the_event_is_over_or_called_off(state):
+    """FR-44, FR-113: an event completed early or canceled keeps its sign-ups in the record, but
+    nobody checks in for a slot that will not run, from my schedule or by a captain."""
+    now = timezone.now()
+    cap = _user("cap@example.org", first_name="Cy", last_name="Captain")
+    mem = _user("mem@example.org", first_name="Mo", last_name="Member")
+    ev, slots = _event(now + timedelta(minutes=10), hours=1, captain=cap)
+    (su,) = _signed(mem, slots)
+    checkin = f"/events/signup/{su.pk}/checkin/"
+    slot_page = f"/events/{ev.pk}/slot/{slots[0].pk}/"
+    assert checkin in _as(cap).get(slot_page).content.decode()  # while the event runs
+    assert checkin in _as(mem).get("/").content.decode()  # Home leads with it
+    Event.objects.filter(pk=ev.pk).update(state=state)
+    assert checkin not in _as(mem).get("/").content.decode()
+    assert "<h2>Check in:" not in _as(mem).get("/events/mine/").content.decode()
+    assert checkin not in _as(cap).get(slot_page).content.decode()
+    for who in (mem, cap):
+        r = _as(who).post(f"/events/signup/{su.pk}/checkin/", follow=True)
+        assert "can no longer be checked in" in r.content.decode()
+        su.refresh_from_db()
+        assert su.checked_in_at is None
+    # Nor is the member asked to confirm they will be there, and a confirm posted makes none.
+    confirm = f"/events/signup/{su.pk}/confirm/"
+    assert confirm not in _as(mem).get("/").content.decode()
+    _as(mem).post(confirm)
+    su.refresh_from_db()
+    assert su.confirmed_at is None
+
+
+def test_an_event_completed_early_leaves_the_members_plans():
+    """FR-44: once an event is completed before its last slot, that slot is nobody's plan: it
+    leaves My schedule, the calendar feed, and the weekly digest, as a canceled event's do."""
+    from apps.comms.models import Outbox
+    from apps.events.services.notify import send_digest
+    from apps.events.views_member import feed_token
+
+    now = timezone.now()
+    mem = _user("plans@example.org", first_name="Pat", last_name="Plans")
+    ev, slots = _event(now + timedelta(days=1), hours=1, title="Early Finish Sprint")
+    _signed(mem, slots)
+    feed = f"/events/feed/{feed_token(mem)}.ics"
+    assert "Early Finish Sprint" in _as(mem).get("/events/mine/").content.decode()
+    assert "Early Finish Sprint" in Client().get(feed).content.decode()
+    Event.objects.filter(pk=ev.pk).update(state=Event.State.COMPLETED)
+    assert "Early Finish Sprint" not in _as(mem).get("/events/mine/").content.decode()
+    assert "Early Finish Sprint" not in Client().get(feed).content.decode()
+    send_digest(now)
+    digest = Outbox.objects.get(user=mem, category="digest")
+    assert "Early Finish Sprint" not in digest.body_html

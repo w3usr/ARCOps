@@ -64,6 +64,14 @@ def test_an_officer_says_who_is_a_member_and_nothing_else():
     )
 
 
+def test_an_advisor_changes_nothing_on_another_advisors_account():
+    """An advisor may make a second advisor, and from then on that account is not theirs to
+    change: not the names, the category, the position, the legal hold or the access. A sysadmin
+    changes it, or its owner."""
+    advisor, peer = _user("adv@example.org", "advisor"), _user("adv2@example.org", "advisor")
+    assert editable_fields(advisor, peer) == []
+
+
 def test_a_sysadmin_sets_everything_on_any_account_including_their_own():
     sys_user, m = _user("sys@example.org", "sysadmin"), _user("mem@example.org")
     for subject in (m, sys_user):

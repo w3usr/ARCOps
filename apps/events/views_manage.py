@@ -15,7 +15,7 @@ from datetime import timedelta
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
-from django.db.models import Count, Prefetch, Q
+from django.db.models import Count, F, Prefetch, Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.template.defaultfilters import pluralize
@@ -235,12 +235,14 @@ def _summary(event, steps, captains) -> list[dict]:
         [f"who may sign up set for {', '.join(role_label(r.role) for r in rules)}"] if rules else []
     )
     said += [f"{openings} opening{pluralize(openings)}"] if openings else []
+    rules_said = "; ".join(said)
     holds = {
         "details": f"{event.title}, {dict(event_type_choices()).get(event.type, event.type)}",
         "span": span,
         "locations": places,
         "slots": held,
-        "rules": "; ".join(said).capitalize() if said else "Club defaults",
+        # the first letter only: capitalize() would lowercase the role names after it
+        "rules": rules_said[:1].upper() + rules_said[1:] if said else "Club defaults",
     }
     rows = []
     for st in steps:
@@ -388,6 +390,13 @@ def publish_blocker(event) -> str:
     return not_ready(event, stages(event, positions, slots))
 
 
+def lock_slots(slots) -> None:
+    """Hold `slots` until the transaction ends. A sign-up takes its slot's lock before it is
+    made (waitlist.take_seat), so none lands between a check that nobody has signed up and the
+    change that check allows. SQLite ignores it; its write lock does the same."""
+    list(slots.select_for_update(of=("self",)).values_list("pk", flat=True))
+
+
 def to_step(pk, step):
     """Back to the step a form was on."""
     return redirect("event_step", pk=pk, step=step)
@@ -465,9 +474,14 @@ def _step_page(request, event, step, **extra):
 @require_http_methods(["GET", "POST"])
 def span_edit(request, pk):
     """The event's start and end, set or put right (FR-38 as A32: one per event,
-    edited, never removed). Made longer, every slot stays and Add slots to the empty hours fills
-    the new time. Made shorter, the operating slots left outside it are canceled; while anybody is
-    signed up in one, nothing changes."""
+    edited, never removed). Moved, start and end by the same amount, everything moves with it, as
+    a copy's dates do (FR-42): every slot, setup and breakdown included, the on-air hours and the
+    openings still to come, and the people in a slot are told its new time, as a re-timed slot's
+    are (FR-46).
+    Otherwise, made longer, every slot stays and Add slots to the empty hours fills the new time;
+    made shorter, the operating slots left outside it are canceled, and while anybody is signed
+    up in one, nothing changes."""
+    from .services.reshape import frozen, retime
     from .services.slots import chosen, set_on_air
 
     event = captained_event(request, pk)
@@ -478,28 +492,67 @@ def span_edit(request, pk):
     )
     if request.method == "POST" and form.is_valid():
         start, end = form.cleaned_data["start"], form.cleaned_data["end"]
-        slots = left_outside(event, start, end)
-        people = SignUp.objects.filter(slot__in=slots).values("user").distinct().count()
-        if people:
-            form.add_error(
+        was = (
+            f"{event.start:%Y-%m-%d %H:%M}–{event.end:%Y-%m-%d %H:%M} UTC"
+            if event.start and event.end
+            else None
+        )
+        moved = start - event.start if event.start and event.end else None
+        if moved and end - event.end != moved:
+            moved = None
+        # One transaction under the slots' lock: the check for people and the change it allows
+        # see the same sign-ups, and on-air hours are never deleted and not rewritten.
+        with transaction.atomic():
+            grid = Slot.objects.filter(position__location__event=event)
+            lock_slots(grid)
+            # A slot under way or with a check-in keeps its time, so then the event is not moved,
+            # and the move is refused rather than read as a shorter event that cancels slots.
+            # shortcut: frozen() queries per slot; fine on a rare edit, batch it if grids grow large.
+            stuck = moved and next(
+                (
+                    (s, why)
+                    for s in grid.select_related("position__location__event")
+                    if (why := frozen(s))
+                ),
                 None,
-                f"{people} {'person is' if people == 1 else 'people are'} signed up in the "
-                f"{len(slots)} slot{pluralize(len(slots))} this would leave outside the event. "
-                "Remove them from their slots, or cancel those slots and tell them, first.",
             )
-        else:
-            was = (
-                f"{event.start:%Y-%m-%d %H:%M}–{event.end:%Y-%m-%d %H:%M} UTC"
-                if event.start and event.end
-                else None
-            )
-            with (
-                transaction.atomic()
-            ):  # all of it or none: never on-air hours deleted and not rewritten
+            n = told = 0
+            if stuck:
+                s, why = stuck
+                form.add_error(
+                    None,
+                    f"The event was not moved. {s.position.name}, "
+                    f"{when.local_span(s.start, s.end, year=True)}: {why} Change the start or "
+                    "the end on its own.",
+                )
+            elif moved:
+                held = grid.filter(signups__isnull=False).distinct()
+                told = sum(retime(request.user, s, s.start + moved, s.end + moved) for s in held)
+                grid.exclude(pk__in=held.values("pk")).update(
+                    start=F("start") + moved, end=F("end") + moved
+                )
+                event.on_air_ranges.update(start=F("start") + moved, end=F("end") + moved)
+                # One that has opened stays open: moved, it would close the role again.
+                event.openings.filter(opens_at__gt=timezone.now()).update(
+                    opens_at=F("opens_at") + moved
+                )
+            else:
+                slots = left_outside(event, start, end)
+                people = SignUp.objects.filter(slot__in=slots).values("user").distinct().count()
+                if people:
+                    form.add_error(
+                        None,
+                        f"{people} {'person is' if people == 1 else 'people are'} signed up in the "
+                        f"{len(slots)} slot{pluralize(len(slots))} this would leave outside the "
+                        "event. Remove them from their slots, or cancel those slots and tell "
+                        "them, first.",
+                    )
+                else:
+                    n = Slot.objects.filter(pk__in=[s.pk for s in slots]).update(cancelled=True)
+            if not form.errors:
                 event.start, event.end = start, end
                 event.save(update_fields=["start", "end"])
-                n = Slot.objects.filter(pk__in=[s.pk for s in slots]).update(cancelled=True)
-                if event.on_air_ranges.exists():  # the on-air hours stay inside the start and end
+                if not moved and event.on_air_ranges.exists():  # they stay inside it
                     set_on_air(event, chosen(event))
                 record(
                     request.user,
@@ -509,13 +562,28 @@ def span_edit(request, pk):
                     after={
                         "start and end": f"{start:%Y-%m-%d %H:%M}–{end:%Y-%m-%d %H:%M} UTC",
                         "slots canceled": n,
+                        **(
+                            {"everything moved by": str(moved), "people told": told}
+                            if moved
+                            else {}
+                        ),
                     },
                 )
+        if not form.errors:
             gone = (
                 f" The {n} slot{pluralize(n)} left outside it {'was' if n == 1 else 'were'} canceled."
                 if n
                 else ""
             )
+            if moved:
+                gone = (
+                    " Every slot, the on-air hours and the openings still to come moved with it."
+                    + (
+                        f" {told} {'person was' if told == 1 else 'people were'} told their new time."
+                        if told
+                        else ""
+                    )
+                )
             messages.success(request, f"Start and end saved.{gone}")
             if end <= timezone.now():  # most often a wrong year
                 messages.warning(
@@ -531,8 +599,10 @@ def span_edit(request, pk):
         submit="Save start and end",
         step="span",
         intro="When the event begins and ends. A break in the middle, as a split contest "
-        "has, goes in the on-air hours on Slots. Made longer, every slot stays, and Add slots to "
-        "the empty hours fills the new time. Made shorter, the slots left outside it are canceled."
+        "has, goes in the on-air hours on Slots. Moved, start and end together, every slot, the "
+        "on-air hours and the openings still to come move with it. Made longer, every slot "
+        "stays, and Add slots to the empty hours fills the new time. Made shorter, the slots "
+        "left outside it are canceled."
         if event.start
         else "When the event begins and ends. A break in the middle, as a split contest "
         "has, goes in the on-air hours on Slots.",
@@ -697,31 +767,33 @@ def position_delete(request, pk, position_id):
     event = captained_event(request, pk)
     pos = get_object_or_404(Position, pk=position_id, location__event=event)
     loc = pos.location
-    people = SignUp.objects.filter(slot__position=pos).values("user").distinct().count()
-    if people:
-        messages.error(
-            request,
-            f"Nothing was removed: {people} {'person is' if people == 1 else 'people are'} signed "
-            "up in its slots. Remove them from their slots, or cancel those slots and tell them, "
-            "first.",
+    with transaction.atomic():
+        lock_slots(pos.slots.all())
+        people = SignUp.objects.filter(slot__position=pos).values("user").distinct().count()
+        if people:
+            messages.error(
+                request,
+                f"Nothing was removed: {people} {'person is' if people == 1 else 'people are'} "
+                "signed up in its slots. Remove them from their slots, or cancel those slots and "
+                "tell them, first.",
+            )
+            return to_step(pk, "locations")
+        only = not Position.objects.filter(location__event=event).exclude(pk=pos.pk).exists()
+        if only and event.state != Event.State.DRAFT:
+            messages.error(
+                request, "Nothing was removed. A published event keeps at least one position."
+            )
+            return to_step(pk, "locations")
+        slots = pos.slots.filter(cancelled=False).count()
+        last_here = loc.positions.count() == 1
+        record(
+            request.user,
+            "event.edited",
+            event,
+            before={"position": pos.name, "location": loc.name, "slots": slots},
+            after={"position": None, **({"location": None} if last_here else {})},
         )
-        return to_step(pk, "locations")
-    only = not Position.objects.filter(location__event=event).exclude(pk=pos.pk).exists()
-    if only and event.state != Event.State.DRAFT:
-        messages.error(
-            request, "Nothing was removed. A published event keeps at least one position."
-        )
-        return to_step(pk, "locations")
-    slots = pos.slots.filter(cancelled=False).count()
-    last_here = loc.positions.count() == 1
-    record(
-        request.user,
-        "event.edited",
-        event,
-        before={"position": pos.name, "location": loc.name, "slots": slots},
-        after={"position": None, **({"location": None} if last_here else {})},
-    )
-    (loc if last_here else pos).delete()
+        (loc if last_here else pos).delete()
     with_it = f" with its {slots} slot{pluralize(slots)}" if slots else ""
     also = f" “{loc.name}” had no other position and went with it." if last_here else ""
     messages.success(request, f"Position “{pos.name}” removed{with_it}.{also}")
@@ -855,8 +927,9 @@ def slots_generate(request, pk):
     # Adding to the empty hours keeps every slot, seat count and sign-up, so it needs neither a
     # confirmation nor an empty roster. Replacing needs both.
     fill = request.POST.get("mode") == "fill"
+    signed_up = "Members have signed up; the grid cannot be rebuilt under them."
     if not fill and signups:
-        messages.error(request, "Members have signed up; the grid cannot be rebuilt under them.")
+        messages.error(request, signed_up)
         return done(request, step_url(pk, "slots"))
     if not form.is_valid():
         return page()
@@ -880,6 +953,10 @@ def slots_generate(request, pk):
     # One transaction: a failure partway leaves the old grid, not half of a new one.
     with transaction.atomic():
         if not fill:
+            lock_slots(existing)
+            if has_signups(event):  # one landed since the check above
+                messages.error(request, signed_up)
+                return done(request, step_url(pk, "slots"))
             existing.delete()
         created = generate_with_capacities(
             event,
@@ -1070,10 +1147,13 @@ def slot_add(request, pk):
 def event_duplicate(request, pk):
     """FR-42: a copy on new dates. The dialog asks when the copy starts, in UTC, and every date
     moves by the difference from this event's start; with no start given, the dates stay."""
+    # A copy is a new event: only a level that creates events makes one (§2.5).
+    if not request.user.may("manage_events"):
+        raise Http404
     event = captained_event(request, pk)
     shift, typed, was = timedelta(0), request.POST.get("start", "").strip(), event.start
     if typed and was:
-        start, unreadable = _typed_utc(typed, request.POST, event)
+        start, unreadable = _typed_utc(typed)
         if start is None:
             messages.error(
                 request,

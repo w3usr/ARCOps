@@ -400,7 +400,7 @@ class User(AbstractBaseUser, PermissionsMixin):
     def has_confirmed_address(self) -> bool:
         """Whether anything on this account has been proved. A page reads it to decide whether
         to show the unconfirmed badge, and the verification deadline is measured against it."""
-        return self.addresses.filter(confirmed=True).exists()
+        return any(a.confirmed for a in self.addresses.all())  # reads a prefetched list
 
     @property
     def verification_overdue(self) -> bool:

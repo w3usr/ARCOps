@@ -46,6 +46,8 @@ class AgreementTemplateAdmin(admin.ModelAdmin):
 class SignedAgreementAdmin(admin.ModelAdmin):
     list_display = ("user", "credential", "state", "signed_at", "expires_on", "approver")
     list_filter = ("state", "credential")
+    # A decision is made on the approvals page, which records it and writes the PDF.
+    readonly_fields = ("state", "approver", "approved_at", "decision_reason")
 
 
 @admin.register(SharedSecret)

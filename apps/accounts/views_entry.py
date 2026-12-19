@@ -3,7 +3,7 @@ mentor-needs pages (FR-119, FR-120, FR-123)."""
 
 from __future__ import annotations
 
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta
 from typing import cast
 
 from django import forms
@@ -70,7 +70,7 @@ class LinkForm(NoColon, forms.Form):
                 "required_domain",
                 "A class link needs a trusted domain; add one to the club configuration if the list is empty.",
             )
-        if d.get("expires_at") and d["expires_at"] <= timezone.now().date():
+        if d.get("expires_at") and d["expires_at"] <= timezone.localdate():
             self.add_error("expires_at", "Choose a date in the future.")
         return d
 
@@ -86,7 +86,11 @@ def entry_links(request):
         form = LinkForm(request.POST)
         if form.is_valid():
             d = form.cleaned_data
-            expires = datetime.combine(d["expires_at"], datetime.max.time()).replace(tzinfo=UTC)
+            # The end of the chosen day on the officer's clock, as every other date box reads.
+            # Where the clocks go back at midnight that minute happens twice: the later one
+            # (fold=1) is the day's end. Nobody typed a time, so there is nothing to refuse.
+            end_of_day = datetime.combine(d["expires_at"], datetime.max.time())
+            expires = end_of_day.replace(tzinfo=timezone.get_current_timezone(), fold=1)
             created = entry.create_link(
                 request.user,
                 label=d["label"],
@@ -121,15 +125,15 @@ def entry_link_action(request, pk):
     link = get_object_or_404(EntryLink, pk=pk)
     action = request.POST.get("action")
     if action == "pause":
-        link.state = EntryLink.State.PAUSED
+        change = {"state": EntryLink.State.PAUSED}
     elif action == "resume":
-        link.state = EntryLink.State.ACTIVE
+        change = {"state": EntryLink.State.ACTIVE}
     elif action == "revoke":
-        link.state = EntryLink.State.REVOKED
+        change = {"state": EntryLink.State.REVOKED}
     elif action == "extend":
-        link.expires_at = max(link.expires_at, timezone.now()) + timedelta(days=30)
+        change = {"expires_at": max(link.expires_at, timezone.now()) + timedelta(days=30)}
     elif action == "verify_all":
-        from .addresses import AddressInUse
+        from .addresses import AddressInUse, GuardianApproves
 
         n, taken = 0, []
         for u in link.joined.exclude(addresses__confirmed=True).distinct():
@@ -142,6 +146,8 @@ def entry_link_action(request, pk):
             except AddressInUse:  # one clash must not stop the rest
                 taken.append(u.short_name)
                 continue
+            except GuardianApproves:  # a minor's guardians approve their address (A65)
+                continue
             n += 1
         messages.success(request, f"{n} account{'s' if n != 1 else ''} marked verified.")
         if taken:
@@ -153,7 +159,16 @@ def entry_link_action(request, pk):
         return redirect("entry_links")
     else:
         raise Http404
-    link.save()
+    # Only the fields this action changes, and never on a link revoked since it was loaded: a
+    # whole save() would write back the state read before a concurrent revoke.
+    rows = EntryLink.objects.filter(pk=link.pk)
+    if action != "revoke":
+        rows = rows.exclude(state=EntryLink.State.REVOKED)
+    if not rows.update(**change):
+        messages.error(request, f"Link “{link.label}” is revoked; make a new link if you need one.")
+        return redirect("entry_links")
+    for field, value in change.items():
+        setattr(link, field, value)
     record(request.user, f"entry_link.{action}", link)
     messages.success(
         request,

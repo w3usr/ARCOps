@@ -13,6 +13,7 @@ def event_header(context, event, tab: str, prefix: str = ""):
     """`tab` is roster, manage, people or log; `prefix` goes before the title for a screen reader and
     the scenario scripts ("Manage", "Who took part"), and is not shown."""
     from ..models import Slot
+    from ..services.manage import has_signups
 
     user = context["request"].user
     captain = user.is_authenticated and user.can_captain(event)
@@ -29,6 +30,10 @@ def event_header(context, event, tab: str, prefix: str = ""):
         "tab": tab,
         "prefix": prefix,
         "captain": captain,
+        # A copy is a new event: an officer's to make, not a captain's (FR-42).
+        "may_duplicate": captain and user.may("manage_events"),
+        # Back to draft only while nobody has signed up; the server refuses it after.
+        "may_unpublish": captain and event.state == "published" and not has_signups(event),
         "start": start,
         "end": end,
         "upcoming": bool(start and now < start),

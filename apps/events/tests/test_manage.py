@@ -118,6 +118,24 @@ def test_only_an_officer_appoints_or_removes_captains(officer):
     assert r.status_code == 404 and ev.state == "draft"
 
 
+def test_a_member_captain_cannot_duplicate_the_event(officer):
+    """FR-42 and §2.5: a copy is a new event, and only an officer creates events. A member made
+    captain is not offered the Publish step's copy, and a post makes none."""
+    c = _as(officer)
+    ev = _build(c)
+    mem = User.objects.create_user(
+        "mo@example.org", "pw-Testing-123", groups=["member"], first_name="Mo", last_name="M"
+    )
+    c.post(f"/events/{ev.pk}/captains/add/", {"user": mem.pk})
+    cm = _as(mem)
+    assert "Another copy" not in cm.get(f"/events/{ev.pk}/manage/publish/").content.decode()
+    assert 'id="dup-dlg"' not in cm.get(f"/events/{ev.pk}/").content.decode()  # the header's menu
+    assert cm.post(f"/events/{ev.pk}/duplicate/").status_code == 404
+    assert not Event.objects.filter(duplicated_from=ev).exists()
+    assert "Another copy" in c.get(f"/events/{ev.pk}/manage/publish/").content.decode()
+    assert 'id="dup-dlg"' in c.get(f"/events/{ev.pk}/").content.decode()
+
+
 def test_the_last_captain_cannot_be_removed(officer):
     c = _as(officer)
     ev = _build(c)

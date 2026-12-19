@@ -72,7 +72,7 @@ def test_a_peer_is_appointed_only_by_somebody_who_holds_that_capability(club_peo
     advisor, officer = club_people["advisor"], club_people["officer"]
     other_advisor = _user("adv2@example.org", ["advisor"])
     assert "advisor" in _names(assignable_groups(advisor)), "an advisor may make another"
-    assert may_set_access(advisor, other_advisor), "and may change that account"
+    assert not may_set_access(advisor, other_advisor), "but not change that account afterwards"
     assert may_set_access(advisor, advisor), "and their own, since nothing on it is above them"
 
     assert "officer" not in _names(assignable_groups(officer)), "an officer appoints members"

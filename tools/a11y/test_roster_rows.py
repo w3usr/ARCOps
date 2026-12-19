@@ -100,7 +100,7 @@ def test_the_time_stays_inside_its_column(live_server, engine, role, width, zone
         page.wait_for_function("document.cookie.split('; ').some(c => c.startsWith('tz='))")
         page.goto(f"{live_server.url}/events/{ev.pk}/")
         layout = page.get_attribute(".roster", "class")
-        over = page.eval_on_selector_all(
+        measured = page.eval_on_selector_all(
             ".r-row .r-time",
             """cells => cells.map(c => {
                 const cs = getComputedStyle(c), box = c.getBoundingClientRect();
@@ -112,7 +112,9 @@ def test_the_time_stays_inside_its_column(live_server, engine, role, width, zone
                 const text = document.createRange();
                 text.selectNodeContents(lead);
                 return [lead.textContent.trim(), text.getBoundingClientRect().right - inner];
-            }).filter(x => x && x[1] > 0.5)""",
+            }).filter(x => x)""",
         )
         browser.close()
+    assert measured, f"no time label was measured in .{layout}"
+    over = [x for x in measured if x[1] > 0.5]
     assert not over, f"labels past the time column's edge in .{layout} (px): {over}"

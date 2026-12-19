@@ -29,7 +29,8 @@ $PY/djlint templates --lint || fail=1
 $PY/djlint templates --check || fail=1
 
 step "Repository guards"
-for g in check_club_neutral check_no_requirement_ids check_interface check_no_attributions; do
+for g in check_club_neutral check_no_requirement_ids check_interface check_no_attributions \
+    check_migrations_deploy_safe; do
     bash "tools/$g.sh" || fail=1
 done
 

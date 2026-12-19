@@ -88,7 +88,8 @@ def create_invitation(
 
 
 def invitation_text(inv: Invitation, base_url: str) -> str:
-    """The ready-to-send text the issuer can copy (FR-104)."""
+    """The ready-to-send text the issuer can copy (FR-104). Its date is the UTC day, as mail's
+    is (A38): the text is read by someone else, on their own clock."""
     club = setting("club.name", "the club")
     contact = setting("club.contact_email", "")
     link = f"{base_url}/me/invite/{inv.token}/"
@@ -96,7 +97,7 @@ def invitation_text(inv: Invitation, base_url: str) -> str:
     return (
         f"{who} invites you to join {club}'s operations site.\n\n"
         f"Open this link to create your account: {link}\n"
-        f"The link works once and expires on {when.day(inv.expires_at)}.\n\n"
+        f"The link works once and expires on {when.day(inv.expires_at.astimezone(when.UTC).date())}.\n\n"
         f"Questions: {contact}"
     )
 
@@ -268,6 +269,7 @@ def admit_from_invitation(inv: Invitation, password: str, **profile) -> User:
         raise InvitationUsed
     proof = profile.pop("proof", "")
     callsign = profile.pop("callsign", "")
+    confirmed = profile.pop("confirmed", True)
     returning, _ = returning_account(address)
     if returning is not None:
         if proof != Address.Proof.MAILBOX:
@@ -291,6 +293,7 @@ def admit_from_invitation(inv: Invitation, password: str, **profile) -> User:
         category=inv.category,
         groups=["member"],
         under_18=inv.is_minor,
+        confirmed=confirmed,
         proof=proof or Address.Proof.VOUCHED,
         **profile,
     )

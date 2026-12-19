@@ -16,6 +16,7 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.cache import add_never_cache_headers
 from django.utils.dateparse import parse_date
 from django.utils.html import format_html
 from django.views.decorators.http import require_http_methods
@@ -138,15 +139,12 @@ DIRECTORY_COLUMNS = [
 ]
 
 
-def _shows(column: dict, full: bool, may_see_archive: bool = False) -> bool:
-    """Whether this reader gets this column: everyone, officers and above, or whoever may read
-    an archived record at all."""
+def _shows(column: dict, full: bool) -> bool:
+    """Whether this reader gets this column: everyone, a member only, or officers and above."""
     if column["show"] == "all":
         return True
     if column["show"] == "member":
         return not full
-    if column["show"] == "archive":
-        return full and may_see_archive
     return full
 
 
@@ -193,10 +191,8 @@ def _class_rank(m, ladder: list, text) -> int:
 def _columns(text, positions: dict, cats: dict, ladder: list):
     return {
         "name": lambda m: (text(m.display_first), text(m.last_name)),
-        "first": lambda m: (text(m.first_name), text(m.last_name)),
         "last": lambda m: (text(m.last_name), text(m.first_name)),
         "fullname": lambda m: (text(m.last_name), text(m.display_first)),
-        "preferred": lambda m: (text(m.preferred_name), text(m.last_name)),
         # A blank is not a small callsign: no-callsign sorts after every callsign going up,
         # and before them coming down, rather than mixing in among the As.
         "callsign": lambda m: (not m.callsign, text(m.callsign)),
@@ -214,18 +210,12 @@ def _columns(text, positions: dict, cats: dict, ladder: list):
             text(m.last_name),
         ),
         # Down the list in the order the club reads it, rather than down the alphabet.
-        "archived": lambda m: (not m.archived_at, text(m.last_name)),
         "status": lambda m: (
             [k for k, _ in User.STATUSES].index(m.status),
             bool(m.archived_at),
             text(m.last_name),
         ),
         "access": lambda m: (text(m.access_label), text(m.last_name)),
-        "email": lambda m: (
-            not m.addresses.all(),
-            text(min((a.address for a in m.addresses.all()), default="")),
-        ),
-        "phone": lambda m: (not m.cell_phone, text(m.cell_phone)),
     }
 
 
@@ -358,7 +348,7 @@ def members(request):
     keys = _sort_keys(positions, cats)
     sort, descending, columns = sorted_columns(
         request,
-        [c for c in DIRECTORY_COLUMNS if _shows(c, full, may_see_archive)],
+        [c for c in DIRECTORY_COLUMNS if _shows(c, full)],
         keys,
         "fullname" if full else "last",
     )
@@ -816,7 +806,7 @@ def member_edit(request, pk):
         elif action == "mark_verified" and may_waive:  # FR-120: the officer's waiver
             try:
                 done = entry.mark_verified(actor, member)
-            except addresses.AddressInUse as exc:
+            except (addresses.AddressInUse, addresses.GuardianApproves) as exc:
                 messages.error(request, str(exc))
             else:
                 if done:
@@ -832,7 +822,7 @@ def member_edit(request, pk):
             raise Http404
 
     ctx_ladder = ladder()
-    return render(
+    page = render(
         request,
         "accounts/member_edit.html",
         {
@@ -849,6 +839,7 @@ def member_edit(request, pk):
             # nothing the POST would refuse.
             "address_may_edit": views_addresses.may_edit(actor, member),
             "address_may_correct": views_addresses.may_correct(actor, member),
+            "address_for_guardians": member != actor and addresses.guardians_approve(member),
             "deletion": deletion_effects(member) if actor.may("delete_accounts") else None,
             "can_revoke": actor.may("approve_agreements"),
             "temp_password": temp_password,
@@ -868,15 +859,28 @@ def member_edit(request, pk):
             "can_archive": (
                 actor.may("archive_members")
                 and member != actor
+                and may_set_access(actor, member)
                 and not member.is_archived
                 and member.status in ("closed", "suspended")
             ),
-            "can_restore": actor.may("archive_members") and member.is_archived,
-            "can_close": actor.may("archive_members") and member != actor and member.has_access,
+            "can_restore": (
+                actor.may("archive_members")
+                and may_set_access(actor, member)
+                and member.is_archived
+            ),
+            "can_close": (
+                actor.may("archive_members")
+                and member != actor
+                and may_set_access(actor, member)
+                and member.has_access
+            ),
             "no_access_because": _no_access_because(member),
             **(_preferences(member) if member == actor else {}),
         },
     )
+    if temp_password:  # a password on the page: never kept for the back button after signing out
+        add_never_cache_headers(page)
+    return page
 
 
 @login_required
@@ -894,6 +898,8 @@ def hours(request):
     label = request.GET.get("course", "") or (labels[0] if labels else "")
     report = course_report(label) if label else {"label": "", "rows": [], "totals": []}
     if request.GET.get("format") == "csv" and label:
+        if not request.user.may("view_member_records"):
+            raise Http404  # the export carries each member's address
         resp = HttpResponse(content_type="text/csv")
         resp["Content-Disposition"] = f'attachment; filename="hours-{label}.csv"'.replace(" ", "_")
         w = csv_writer(resp)

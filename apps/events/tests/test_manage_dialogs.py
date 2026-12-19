@@ -85,7 +85,7 @@ def test_a_save_from_the_dialog_sends_the_page_to_its_step(officer):
     assert r.status_code == 200 and r["HX-Redirect"] == f"/events/{ev.pk}/manage/span/"
     ev.refresh_from_db()
     assert f"{ev.start:%Y-%m-%d %H:%M}" == "2026-07-01 18:00"  # one start and end, edited (A32)
-    r = c.post(url, {"start": "2026-07-02T18:00", "end": "2026-07-02T20:00"})
+    r = c.post(url, {"start": "2026-07-01T18:00", "end": "2026-07-01T21:00"})
     assert r.status_code == 302 and r["Location"] == f"/events/{ev.pk}/manage/span/"
 
 

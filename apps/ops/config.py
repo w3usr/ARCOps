@@ -97,7 +97,7 @@ def read_once(fn):
     """Within the call, each setting is read once, however many slots or people ask for it: a page
     that checks every slot of an event asked for the same few settings thousands of times. The
     first read takes every stored setting in one query. Every request is such a call
-    (`middleware.settings_once`)."""
+    (`read_once` is a middleware too, in MIDDLEWARE)."""
 
     @functools.wraps(fn)
     def wrapper(*args, **kwargs):
@@ -113,7 +113,8 @@ def read_once(fn):
 
 
 def setting(key: str, default: Any = None) -> Any:
-    """A configuration value from the database, falling back to the files, then `default`."""
+    """A configuration value from the database, falling back to the files, then `default`.
+    A value stored as null stays null: a club's file may say "none" on purpose."""
     reads = _reads.get()
     if reads is None:
         return _lookup(key, default)

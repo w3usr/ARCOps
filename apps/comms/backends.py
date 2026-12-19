@@ -11,15 +11,15 @@ import logging
 
 from django.core.mail.backends.smtp import EmailBackend as SMTPBackend
 
-from apps.ops.config import setting
-
 log = logging.getLogger(__name__)
 
 
 class GatedSMTPBackend(SMTPBackend):
     def send_messages(self, email_messages):
-        if str(setting("defaults.email_delivery", "off")).lower() != "on":
-            for m in email_messages:
-                log.info("email delivery off; not sent: %r to %s", m.subject, m.to)
+        from .services import email_enabled
+
+        if not email_enabled():
+            for m in email_messages:  # a log line holds no address or subject (TR-33)
+                log.info("email delivery off; not sent to %d recipients", len(m.recipients()))
             return 0
         return super().send_messages(email_messages)

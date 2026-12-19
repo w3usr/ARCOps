@@ -7,7 +7,18 @@ document.addEventListener("click", (ev) => {
   if (!btn) return;
   const el = document.querySelector(btn.dataset.copy);
   if (!el) return;
-  navigator.clipboard.writeText(el.value || el.textContent).then(() => {
+  // Not a field (an announcement's body): copy it as HTML as well, so a mail program pastes its
+  // links and lists, and as plain text for anywhere that takes only words.
+  const rich = !("value" in el) && window.ClipboardItem;
+  const copied = rich
+    ? navigator.clipboard.write([
+        new ClipboardItem({
+          "text/html": new Blob([el.innerHTML], { type: "text/html" }),
+          "text/plain": new Blob([el.innerText], { type: "text/plain" }),
+        }),
+      ])
+    : navigator.clipboard.writeText(el.value || el.textContent);
+  copied.then(() => {
     const said = document.getElementById("said"); // a changed label alone is not announced (341)
     if (said) {
       said.textContent = "";
@@ -107,11 +118,19 @@ document.addEventListener("click", (ev) => {
 
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("/sw.js").catch(() => {}); // served by Django, never cached (FR-96)
-  // Signed out (base.html marks <main> "plain"): the offline copies of the member's own pages go.
+  // Signed out (base.html marks <main> "plain"): the offline copies of the member's own pages go,
+  // and so does the push subscription, or a shared screen keeps showing the member's reminders.
   if (document.querySelector("main.plain")) {
-    navigator.serviceWorker.ready.then(
-      (r) => r.active && r.active.postMessage("signed-out"),
-    );
+    navigator.serviceWorker.ready.then((r) => {
+      if (r.active) r.active.postMessage("signed-out");
+      // Only where notifications were allowed: there is no subscription otherwise, and asking
+      // for one crashed a test WebKit that has no push service.
+      if (r.pushManager && window.Notification?.permission === "granted")
+        r.pushManager
+          .getSubscription()
+          .then((s) => s && s.unsubscribe())
+          .catch(() => {});
+    });
   }
 }
 
@@ -348,26 +367,30 @@ if (!("command" in HTMLButtonElement.prototype)) {
 
 // Flash messages: a live region that is already on the page when it loads announces nothing,
 // so move focus to it once. The list is tabindex="-1", so it never enters the tab order.
+// A page opened at a #part (a save that comes back to its own section) drops that focus as it
+// scrolls there, so it is taken again once the page has loaded.
 (() => {
   const list = document.getElementById("messages");
-  if (list) list.focus({ preventScroll: true });
+  if (!list) return;
+  list.focus({ preventScroll: true });
+  if (location.hash)
+    addEventListener("load", () => list.focus({ preventScroll: true }), {
+      once: true,
+    });
 })();
 
-// Slot eligibility override: the role select renames the fields that go with it. This was an
-// inline onchange, which the CSP (script-src 'self') blocks, so every override was written
-// against the first role whatever the captain picked.
+// Slot eligibility override: choosing a role starts the boxes from the rule the event applies
+// to it, carried on its choice. The fields keep one name whatever the role, so the form also
+// works without JavaScript.
 document.addEventListener("change", (ev) => {
   const sel = ev.target.closest("[data-role-select]");
   if (!sel || !sel.form) return;
-  sel.form.querySelectorAll("[data-role-field]").forEach((el) => {
-    el.name = el.dataset.roleField + "_" + sel.value;
-  });
-  // ...and starts from the rule the event applies to that role, carried on its choice.
   const rule = JSON.parse(sel.selectedOptions[0]?.dataset.rule || "null");
   if (!rule) return;
   sel.form.querySelectorAll("[data-role-field]").forEach((el) => {
     const f = el.dataset.roleField;
-    if (f === "class") el.value = rule.class || "";
+    if (f === "drawn") el.value = sel.value;
+    else if (f === "class") el.value = rule.class || "";
     else if (f === "minors") el.checked = !!rule.minors_allowed;
     else if (f === "cat")
       el.checked = (rule.categories || []).includes(el.value);

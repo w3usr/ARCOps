@@ -120,7 +120,7 @@ def test_expiry_notices_bundle_agreements_and_summarise_to_approvers():
     SignedAgreement.objects.filter(user=mem).update(expires_on=today - dt.timedelta(days=1))
     r = agreement_expiry_run()
     assert r["expired"] == 2 and r["notices_expiry"] == 1
-    assert Outbox.objects.filter(user=mem, subject__contains="expired today").exists()
+    assert Outbox.objects.filter(user=mem, subject__contains="have expired").exists()
     call_command("agreements_expiry")
     # A rehearsal with --now moves expiry too, not only the notices
     other = _user("rehearse@example.org", first_name="Re", last_name="Hearse")
@@ -415,6 +415,8 @@ def test_password_manage_rotates_and_notifies_current_holders_and_lists_former_v
     )
     r = _confirmed(c).get("/credentials/computer-password/")
     assert b"c0rrect-horse" in r.content
+    # Back or forward after signing out must not bring it back from the browser's cache.
+    assert "no-store" in r.get("Cache-Control", "")
     assert c.get("/credentials/computer-password/")["Location"].startswith(
         "/accounts/reauthenticate/"
     ), "a reload asks again"

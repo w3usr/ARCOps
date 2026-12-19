@@ -31,7 +31,7 @@ from .config import (
 )
 from .groups import label_of
 from .models import ClubSetting
-from .setup import SET_UP_KEY, checklist, is_set_up, mark_set_up
+from .setup import REQUIRED, SET_UP_KEY, checklist, is_set_up, mark_set_up
 from .templatetags.richtext import richtext, sanitise
 from .views_lists import PAGE_OF
 
@@ -529,7 +529,14 @@ def settings_page(request):
                         errors[key] = "A whole number is needed."
                         continue
                 else:
-                    new = raw.strip() or None
+                    # An emptied box is stored empty, not null: a null is a club's deliberate
+                    # "none" in its file, and an unset box left empty stays unset.
+                    new = raw.strip()
+                    if not new and old is None:
+                        continue
+                    if not new and key in REQUIRED:
+                        errors[key] = "This cannot be empty: every page or message uses it."
+                        continue
                 if (
                     key == "defaults.email_delivery"
                     and str(new).lower() == "on"

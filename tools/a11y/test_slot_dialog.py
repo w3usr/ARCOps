@@ -8,7 +8,7 @@ link when the dialog closes.
 
 import pytest
 from playwright.sync_api import expect, sync_playwright
-from test_axe import ACCOUNTS, sign_in  # the sweep lives beside this file
+from test_axe import ACCOUNTS, audit, describe, sign_in  # the sweep lives beside this file
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
@@ -44,6 +44,8 @@ def test_signing_up_in_the_dialog_stays_on_the_roster(live_server, engine):
         page.click(f'a[data-slot="{slot.pk}"]')
         dialog = page.locator("#slot-dialog")
         expect(dialog).to_be_visible()
+        bad = audit(page)
+        assert not bad, describe("the slot dialog", 1280, bad)
         dialog.get_by_role("button", name="Sign up").click()
 
         expect(dialog.locator(".messages")).to_contain_text("Signed up")
@@ -51,6 +53,8 @@ def test_signing_up_in_the_dialog_stays_on_the_roster(live_server, engine):
         expect(dialog).to_contain_text("You hold this slot")
         assert page.url == roster
         expect(page.locator(f"#slot-{slot.pk} .you")).to_be_visible()
+        bad = audit(page)
+        assert not bad, describe("the slot dialog, signed up", 1280, bad)
 
         page.keyboard.press("Escape")
         expect(dialog).to_be_hidden()

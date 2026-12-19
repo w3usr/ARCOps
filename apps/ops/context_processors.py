@@ -6,8 +6,10 @@ from .config import branding, institution_email_domain, setting
 
 
 def club(request):
+    from apps.comms.services import email_enabled
+
     return {
-        "email_delivery_on": str(setting("defaults.email_delivery", "off")).lower() == "on",
+        "email_delivery_on": email_enabled(),
         "vapid_public_key": getattr(dj, "VAPID_PUBLIC_KEY", ""),
         "club": {
             "name": setting("club.name", "Amateur Radio Club"),

@@ -22,6 +22,9 @@ IDENTITY = [
     "club.contact_email",
 ]
 MAIL = ["club.sending_address", "club.sending_display_name"]
+# Every page or message needs these; emptied, the club reads "the club" and its mail goes out
+# from an example address (A66).
+REQUIRED = {"club.name", "club.short_name", "club.sending_address"}
 BRANDING = [
     "branding.logo",
     "branding.favicon",
@@ -64,7 +67,8 @@ def checklist() -> list[dict]:
         return [
             SETTING_WORDS.get(k, (k, ""))[0]
             for k in keys
-            if k in shipped and shipped[k] is not None and setting(k) == shipped[k]
+            if (k in shipped and shipped[k] is not None and setting(k) == shipped[k])
+            or (k in REQUIRED and not setting(k))
         ]
 
     settings_url = reverse("settings_page")

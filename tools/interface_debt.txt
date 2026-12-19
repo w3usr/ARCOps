@@ -16,6 +16,6 @@
 1 templates/comms/announcements.html
 1 templates/comms/my_messages.html
 1 templates/credentials/agreements.html
-3 templates/events/_slot_manage.html
+1 templates/events/_slot_manage.html
 3 templates/events/detail.html
 2 templates/events/stages/_layout.html

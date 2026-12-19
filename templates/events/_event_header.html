@@ -26,32 +26,38 @@ header leaves its own out there.{% endcomment %}
         {% if event.state != "draft" and event.state != "cancelled" %}<c-button href="{% url 'event_announce' event.pk %}" variant="secondary" icon="megaphone"><span class="label">Announce</span></c-button>{% endif %}
         <c-menu id="event-menu" label="More actions for this event" variant="secondary" size="">
           {% if slots %}<a href="{% url 'roster_csv' event.pk %}">{% icon 'download' 'small' %}Export the roster</a>{% endif %}
-          <c-button variant="ghost" icon="copy" commandfor="dup-dlg" command="show-modal">
-            Duplicate this event
-          </c-button>
+          {% if may_duplicate %}
+            <c-button variant="ghost" icon="copy" commandfor="dup-dlg" command="show-modal">
+              Duplicate this event
+            </c-button>
+          {% endif %}
           {% if event.state == "published" %}
             <form method="post" autocomplete="off" action="{% url 'event_state' event.pk %}">{% csrf_token %}<input type="hidden" name="what" value="lock"><c-button type="submit" variant="ghost" icon="lock">Lock the roster</c-button></form>
-            <form method="post" autocomplete="off" action="{% url 'event_publish' event.pk %}">{% csrf_token %}<c-button type="submit" variant="ghost" icon="history">Take it back to draft</c-button></form>
+            {% if may_unpublish %}
+              <form method="post" autocomplete="off" action="{% url 'event_publish' event.pk %}">{% csrf_token %}<c-button type="submit" variant="ghost" icon="history">Take it back to draft</c-button></form>
+            {% endif %}
           {% endif %}
         </c-menu>
         {% comment %}FR-42: the copy on new dates. One dialog for the page, opened from the menu
         above and from the Publish step; every date moves with the start typed here.{% endcomment %}
-        <c-confirm id="dup-dlg" heading="Duplicate this event">
-          <p>A draft copy with the same start and end, on-air hours, locations, slot grid, sign-up rules and openings, and nobody signed up.{% if start %} Everything moves with the start you give it.{% endif %}</p>
-          <form method="post" autocomplete="off" action="{% url 'event_duplicate' event.pk %}" class="stack">
-            {% csrf_token %}
-            {% if start %}
-              <c-field label="The copy starts" for="dup-start" help="This one starts {{ start|utc_time }}.">
-                <input id="dup-start" name="start" type="datetime-local" autocomplete="off" value="{{ start|date:'Y-m-d\TH:i' }}" data-instant required>
-              </c-field>
-            {% endif %}
-            <c-confirm.actions dialog="dup-dlg" keep="Close">
-              <c-button type="submit">
-                Make the copy
-              </c-button>
-            </c-confirm.actions>
-          </form>
-        </c-confirm>
+        {% if may_duplicate %}
+          <c-confirm id="dup-dlg" heading="Duplicate this event">
+            <p>A draft copy with the same start and end, on-air hours, locations, slot grid, sign-up rules and openings, and nobody signed up.{% if start %} Everything moves with the start you give it.{% endif %}</p>
+            <form method="post" autocomplete="off" action="{% url 'event_duplicate' event.pk %}" class="stack">
+              {% csrf_token %}
+              {% if start %}
+                <c-field label="The copy starts" for="dup-start" help="This one starts {{ start|utc_time }}.">
+                  <input id="dup-start" name="start" type="datetime-local" autocomplete="off" value="{{ start|date:'Y-m-d\TH:i' }}" data-instant required>
+                </c-field>
+              {% endif %}
+              <c-confirm.actions dialog="dup-dlg" keep="Close">
+                <c-button type="submit">
+                  Make the copy
+                </c-button>
+              </c-confirm.actions>
+            </form>
+          </c-confirm>
+        {% endif %}
       </div>
     {% endif %}
   </div>

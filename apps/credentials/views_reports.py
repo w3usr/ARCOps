@@ -118,6 +118,9 @@ def access_rosters(request):
     """FR-31, FR-84: who holds station and computer access, with expiry; sortable, filterable, CSV."""
     if not request.user.may("view_reports"):
         raise Http404
+    # Addresses and phones are a member record's, not a report's (FR-87): a level that may read
+    # reports but not records gets the roster without them.
+    contacts = request.user.may("view_member_records")
     today = timezone.now().date()
     q = request.GET.get("q", "").strip()
     picked = chosen(request, "credential", "category", "approver", "expiring")
@@ -199,7 +202,8 @@ def access_rosters(request):
         "phone": settled(lambda r: (not r["a"].user.cell_phone, text(r["a"].user.cell_phone))),
         "status": settled(lambda r: (r["status"],)),
     }
-    sort, descending, columns = sorted_columns(request, SCREEN_COLUMNS, keys, "last")
+    screen = [c for c in SCREEN_COLUMNS if contacts or c["key"] != "institution_email"]
+    sort, descending, columns = sorted_columns(request, screen, keys, "last")
     rows.sort(key=keys[sort], reverse=descending)
 
     if request.GET.get("format") == "csv":
@@ -213,9 +217,7 @@ def access_rosters(request):
                 "first_name",
                 "callsign",
                 "category",
-                "institution_email",
-                "personal_email",
-                "phone",
+                *(["institution_email", "personal_email", "phone"] if contacts else []),
                 "approved_on",
                 "approver",
                 "expires_on",
@@ -231,9 +233,11 @@ def access_rosters(request):
                     a.user.first_name,
                     a.user.callsign,
                     a.user.category,
-                    r["institution_email"],
-                    r["personal_email"],
-                    phone(a.user.cell_phone),
+                    *(
+                        [r["institution_email"], r["personal_email"], phone(a.user.cell_phone)]
+                        if contacts
+                        else []
+                    ),
                     a.approved_at.date().isoformat() if a.approved_at else "",
                     a.approver.full_name if a.approver else "",
                     a.expires_on.isoformat() if a.expires_on else "",
@@ -248,7 +252,7 @@ def access_rosters(request):
             after={
                 "rows": len(rows),
                 "narrowed": bool(q or any(picked.values())),
-                "contacts": True,
+                "contacts": contacts,
             },
         )
         return resp
@@ -269,6 +273,7 @@ def access_rosters(request):
         "credentials/access_rosters.html",
         {
             "rows": rows,
+            "contacts": contacts,
             "today": today,
             "q": q,
             "chosen": picked,
@@ -393,6 +398,8 @@ def member_roster(request):
         rows = [r for r in rows if r["graduated"]]
     if request.GET.get("format") == "csv":
         contacts = request.GET.get("contacts") == "1"
+        if contacts and not request.user.may("view_member_records"):
+            raise Http404  # contact details are a member record's, not a report's (FR-87)
         resp = HttpResponse(content_type="text/csv")
         resp["Content-Disposition"] = (
             f'attachment; filename="members{"-contacts" if contacts else ""}.csv"'

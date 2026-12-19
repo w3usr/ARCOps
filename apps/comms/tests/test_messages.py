@@ -8,7 +8,7 @@ from django.test import Client
 
 from apps.accounts.models import NotificationPreference, User
 from apps.comms.models import MessageTemplate, Outbox
-from apps.comms.services import compose, render_message, seed_templates, send
+from apps.comms.services import compose, deliver_queued, render_message, seed_templates, send
 from apps.ops.models import AuditLog, ClubSetting
 
 pytestmark = pytest.mark.django_db
@@ -486,6 +486,28 @@ def test_a_comma_in_the_sending_name_is_quoted_in_the_from_header():
     )
     compose(_user(), "cancellation", "Cancelled", "<p>Sorry</p>")
     assert mail.outbox[0].from_email == '"Test Radio Club, N0CLB" <ops@example.org>'
+
+
+def test_a_cleared_sending_address_falls_back_rather_than_breaking_mail():
+    """The settings page saves an emptied box as nothing."""
+    _on()
+    ClubSetting.objects.update_or_create(key="club.sending_address", defaults={"value": None})
+    m = compose(_user(), "cancellation", "Cancelled", "<p>Sorry</p>")
+    assert m.state == Outbox.State.SENT
+    assert mail.outbox[0].from_email.endswith("<ops@example.org>")
+
+
+def test_a_sending_address_mail_cannot_carry_fails_the_message_not_the_run():
+    """A run that stopped there left every message it had claimed as interrupted."""
+    _on()
+    ClubSetting.objects.update_or_create(
+        key="club.sending_address", defaults={"value": "cl\u00fcb@example.org"}
+    )
+    m = send("account.admitted", _user(), "account", queued=True)
+    deliver_queued()
+    m.refresh_from_db()
+    assert m.state == Outbox.State.FAILED
+    assert m.error and m.error != "Interrupted while sending."
 
 
 def test_a_template_reads_only_what_a_message_shows_about_a_member():

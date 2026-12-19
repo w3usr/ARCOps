@@ -63,3 +63,40 @@ def test_signing_out_clears_the_offline_pages(live_server, engine):
     assert kept == [True, True], "signed in, both pages are kept for offline reading"
     assert left == [False, False], "signing out removes both"
     assert not any("N0CAN" in body for body in shown), "signed out and offline, neither is shown"
+
+
+# Notifications allowed, and the browser's push subscription replaced by one that records being
+# ended: a test browser has no push service to subscribe with.
+FAKE_SUBSCRIPTION = """
+if (window.PushManager && window.Notification) {
+  Object.defineProperty(Notification, 'permission', {get: () => 'granted'});
+  PushManager.prototype.getSubscription = () => Promise.resolve({
+    unsubscribe: () => { localStorage.setItem('unsubscribed', 'yes'); return Promise.resolve(true); },
+  });
+}
+"""
+
+
+def test_signing_out_ends_the_push_subscription(live_server, engine):
+    """A member who allowed reminders on the station's computer stops getting them there once
+    signed out, so the next person does not see the member's schedule."""
+    base = live_server.url
+    with sync_playwright() as p:
+        browser = getattr(p, engine).launch()
+        page = browser.new_page()
+        page.add_init_script(FAKE_SUBSCRIPTION)
+        sign_in(page, base, ACCOUNTS["member"])
+        page.goto(f"{base}/")
+        if not page.evaluate("'PushManager' in window && 'Notification' in window"):
+            browser.close()
+            pytest.skip(f"Playwright's {engine} has no push")
+        page.evaluate("localStorage.removeItem('unsubscribed')")  # the sign-in page ended it too
+        page.reload(wait_until="networkidle")
+        signed_in = page.evaluate("localStorage.getItem('unsubscribed')")
+
+        page.get_by_role("button", name="Sign out").click()
+        page.wait_for_url("**/accounts/login/**")
+        page.wait_for_function("localStorage.getItem('unsubscribed') === 'yes'", timeout=10_000)
+        browser.close()
+
+    assert signed_in is None, "signed in, the subscription is kept"

@@ -14,6 +14,10 @@ class Event(models.Model):
         COMPLETED = "completed", "Completed"
         CANCELLED = "cancelled", "Canceled"  # the label is shown; the stored key keeps its spelling
 
+    # Its slots do not run: a canceled event, or one completed before its last slot. It keeps its
+    # sign-ups for the record, but they are nobody's plans: no check-in, no confirm, no listing.
+    NOT_RUNNING = (State.COMPLETED, State.CANCELLED)
+
     type = models.CharField(max_length=20, default="contest")  # key from config
     title = models.CharField(max_length=200)
     description_html = models.TextField(blank=True)

@@ -102,7 +102,7 @@ def pages_for(role: str) -> list[str]:
     from apps.accounts.models import User
     from apps.comms.models import MessageTemplate
     from apps.credentials.models import AgreementTemplate
-    from apps.events.models import Event, SignUp, Slot
+    from apps.events.models import Event, SignUp, Slot, Waitlist
 
     ev = Event.objects.order_by("pk").first()
     slot = (
@@ -160,8 +160,15 @@ def pages_for(role: str) -> list[str]:
                 "slots/add",
                 "openings/add",
                 "details",
+                f"locations/{ev.locations.first().pk}/positions/add",
             )
         ),  # forms
+        f"/events/signup/{SignUp.objects.filter(slot__position__location__event=ev).first().pk}/remove/",
+        # The sign-in library's own pages for an account.
+        "/accounts/password/change/",
+        "/accounts/reauthenticate/",
+        "/accounts/2fa/",
+        "/accounts/logout/",
         f"/events/{ev.pk}/announce/",
         "/events/new/",
         "/events/health/",
@@ -185,7 +192,11 @@ def pages_for(role: str) -> list[str]:
     agreement = AgreementTemplate.objects.filter(is_current=True).order_by("pk").first()
     advisor = ["/credentials/approvals/", "/members/?archived=yes"]
     if role == "advisor":
-        return common + officer + advisor
+        # The demo puts this advisor on a waiting list; the offer is theirs alone.
+        offer = Waitlist.objects.filter(
+            user=User.objects.by_address("dee@example.org").get()
+        ).first()
+        return common + officer + advisor + [f"/events/waitlist/{offer.pk}/accept/"]
     sysadmin = [
         "/me/level/",  # only a sysadmin has levels at all (TR-43)
         "/ops/status/",
@@ -201,10 +212,13 @@ def pages_for(role: str) -> list[str]:
         "/ops/lists/categories/new/",
         "/ops/lists/positions/",
         "/ops/lists/positions/president/",
+        "/ops/lists/positions/new/",
         "/ops/lists/roles/",
         "/ops/lists/roles/operator/",
+        "/ops/lists/roles/new/",
         "/ops/lists/kinds/",
         "/ops/lists/kinds/setup/",
+        "/ops/lists/kinds/new/",
         "/ops/lists/credentials/",
         "/ops/lists/credentials/station_access/",
         "/ops/lists/credentials/new/",
@@ -222,6 +236,8 @@ ACCOUNTS = {
     "guardian": "pat@example.org",
     "minor": "kim@example.org",
 }
+# The accounts the demo gives no IT access, so the computer password page refuses them.
+NO_IT_ACCESS = {"member", "guardian", "minor"}
 
 
 def sign_in(page, base, email, raise_level: bool = False):
@@ -292,9 +308,17 @@ def test_every_page_passes_axe_and_fits_a_phone(live_server, engine, role):
 
     base = live_server.url
     email = ACCOUNTS[role]
-    # A refusal page is still a page someone reads (the computer password for a member without
-    # IT access, for instance); a missing page is a broken list.
-    urls = anonymous_pages() if email is None else [(u, (200, 403)) for u in pages_for(role)]
+    # Every page answers 200 but one refusal, itself a page someone reads: the computer password
+    # for an account without IT access. Any other refusal is a permission broken, and a missing
+    # page a broken list.
+    urls = (
+        anonymous_pages()
+        if email is None
+        else [
+            (u, 403 if u == "/credentials/computer-password/" and role in NO_IT_ACCESS else 200)
+            for u in pages_for(role)
+        ]
+    )
     failures: list[str] = []
     with sync_playwright() as p:
         browser = getattr(p, engine).launch()
@@ -305,9 +329,9 @@ def test_every_page_passes_axe_and_fits_a_phone(live_server, engine, role):
                 sign_in(page, base, email, raise_level=role == "sysadmin")
             for url, want in urls:
                 r = page.goto(f"{base}{url}")
-                assert r is not None and r.status in (
-                    want if isinstance(want, tuple) else (want,)
-                ), f"{url} answered {r.status if r else 'nothing'} for {role}, not {want}"
+                assert r is not None and r.status == want, (
+                    f"{url} answered {r.status if r else 'nothing'} for {role}, not {want}"
+                )
                 page.wait_for_load_state("networkidle")
                 # At either width: the officer's directory fit a phone, where tables stack, and
                 # scrolled sideways at 1280px.

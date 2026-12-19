@@ -83,6 +83,7 @@ def duplicate_event(source: Event, actor, shift: timedelta = timedelta(0)) -> Ev
                 s.pk = None
                 s.position = pos
                 s.control_operator = None
+                s.closed = False  # closed for this year's reasons, not next year's
                 s.start += shift
                 s.end += shift
                 s.save()

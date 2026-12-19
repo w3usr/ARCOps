@@ -64,23 +64,23 @@
           {% else %}
             <c-field label="{{ r.label }}" for="s-{{ forloop.parentloop.counter }}-{{ forloop.counter }}" tag="{% if r.interface %}edited here{% endif %}">
               {% if r.kind == "lines" %}
-                <textarea id="s-{{ forloop.parentloop.counter }}-{{ forloop.counter }}" name="{{ r.key }}" rows="5" spellcheck="false">{{ r.value }}</textarea>
+                <textarea id="s-{{ forloop.parentloop.counter }}-{{ forloop.counter }}" name="{{ r.key }}"{% if r.error %} aria-invalid="true" aria-describedby="s-{{ forloop.parentloop.counter }}-{{ forloop.counter }}_error"{% endif %} rows="5" spellcheck="false">{{ r.value }}</textarea>
               {% elif r.kind == "tz" %}
-                <select id="s-{{ forloop.parentloop.counter }}-{{ forloop.counter }}" name="{{ r.key }}">{% for z in zones %}<option value="{{ z }}"{% if z == r.value %} selected{% endif %}>{{ z }}</option>{% endfor %}</select>
+                <select id="s-{{ forloop.parentloop.counter }}-{{ forloop.counter }}" name="{{ r.key }}"{% if r.error or r.value and r.value not in zones %} aria-invalid="true" aria-describedby="s-{{ forloop.parentloop.counter }}-{{ forloop.counter }}_error"{% endif %}>{% for z in zones %}<option value="{{ z }}"{% if z == r.value %} selected{% endif %}>{{ z }}</option>{% endfor %}</select>
               {% elif r.kind == "color" %}
                 <span class="row">
-                  <input id="s-{{ forloop.parentloop.counter }}-{{ forloop.counter }}" name="{{ r.key }}" type="color" value="{{ r.value|default:default_accent }}">
+                  <input id="s-{{ forloop.parentloop.counter }}-{{ forloop.counter }}" name="{{ r.key }}"{% if r.error %} aria-invalid="true" aria-describedby="s-{{ forloop.parentloop.counter }}-{{ forloop.counter }}_error"{% endif %} type="color" value="{{ r.value|default:default_accent }}">
                   <code>{{ r.value }}</code></span>
               {% elif r.kind == "image" %}
                 <div class="row">{% if r.url %}<img src="{{ r.url }}" alt="Current {{ r.label|lower }}" class="brand-preview">{% else %}<span class="muted">none</span>{% endif %}
-                  <input id="s-{{ forloop.parentloop.counter }}-{{ forloop.counter }}" name="{{ r.key }}" type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp,image/x-icon">
+                  <input id="s-{{ forloop.parentloop.counter }}-{{ forloop.counter }}" name="{{ r.key }}"{% if r.error %} aria-invalid="true" aria-describedby="s-{{ forloop.parentloop.counter }}-{{ forloop.counter }}_error"{% endif %} type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp,image/x-icon">
                 {% if r.url %}<c-check id="s-{{ forloop.parentloop.counter }}-{{ forloop.counter }}-clear" name="{{ r.key }}__clear">Remove<span class="sr-only"> the {{ r.label|lower }}</span></c-check>{% endif %}</div>
               {% elif r.kind == "rich" %}
-                <textarea id="s-{{ forloop.parentloop.counter }}-{{ forloop.counter }}" name="{{ r.key }}" class="tinymce" data-mce-conf="{{ rich_conf }}">{{ r.value }}</textarea>
+                <textarea id="s-{{ forloop.parentloop.counter }}-{{ forloop.counter }}" name="{{ r.key }}"{% if r.error %} aria-invalid="true" aria-describedby="s-{{ forloop.parentloop.counter }}-{{ forloop.counter }}_error"{% endif %} class="tinymce" data-mce-conf="{{ rich_conf }}">{{ r.value }}</textarea>
               {% elif r.kind == "int" %}
-                <input id="s-{{ forloop.parentloop.counter }}-{{ forloop.counter }}" name="{{ r.key }}" inputmode="numeric" pattern="[0-9]*" class="num" size="5" value="{{ r.value }}">
+                <input id="s-{{ forloop.parentloop.counter }}-{{ forloop.counter }}" name="{{ r.key }}"{% if r.error %} aria-invalid="true" aria-describedby="s-{{ forloop.parentloop.counter }}-{{ forloop.counter }}_error"{% endif %} inputmode="numeric" pattern="[0-9]*" class="num" size="5" value="{{ r.value }}">
               {% else %}
-                <input id="s-{{ forloop.parentloop.counter }}-{{ forloop.counter }}" name="{{ r.key }}" value="{{ r.value }}">
+                <input id="s-{{ forloop.parentloop.counter }}-{{ forloop.counter }}" name="{{ r.key }}"{% if r.error %} aria-invalid="true" aria-describedby="s-{{ forloop.parentloop.counter }}-{{ forloop.counter }}_error"{% endif %} value="{{ r.value }}">
               {% endif %}
               <c-slot name="help">
                 {% if r.help %}{{ r.help }} {% endif %}{% if r.kind == "image" %}PNG, JPEG, SVG, WebP, or ICO, 2 MB at most. Today: <code>{{ r.value|default:"none" }}</code>. {% endif %}<code class="settingkey">{{ r.key }}</code>

@@ -10,7 +10,7 @@ temporary password.
 
 import secrets
 
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 
 from apps.accounts.models import User
 from apps.ops.audit import record
@@ -29,7 +29,11 @@ class Command(BaseCommand):
     def handle(self, *args, **opts):
         password = secrets.token_urlsafe(12)
         address = opts["email"].lower().strip()
-        user = User.objects.by_address(address).first()
+        # Only a proved address names an account: anyone may add an address unconfirmed, and
+        # such a copy neither gets promoted nor stops a new account holding it confirmed.
+        user = User.objects.by_address(address, confirmed_only=True).first()
+        if user is not None and user.under_18:
+            raise CommandError(f"{address} belongs to a member under 18, who is never a sysadmin.")
         created = user is None
         if created:
             # The address is confirmed because whoever runs this command at the server console

@@ -35,7 +35,7 @@
       <form method="post" autocomplete="off" action="{% url 'event_state' event.pk %}">{% csrf_token %}<input type="hidden" name="what" value="complete"><c-confirm.actions dialog="complete-dlg" keep="Not yet"><c-button type="submit">Mark completed</c-button></c-confirm.actions></form>
     </c-confirm>
 {% endif %}
-{% if event.state == "published" %}<form method="post" autocomplete="off" action="{% url 'event_publish' event.pk %}" class="inline">{% csrf_token %}<input type="hidden" name="from" value="manage"><c-button type="submit" variant="ghost" icon="history">Take it back to draft</c-button></form>{% endif %}
+{% if event.state == "published" and not signups_exist %}<form method="post" autocomplete="off" action="{% url 'event_publish' event.pk %}" class="inline">{% csrf_token %}<input type="hidden" name="from" value="manage"><c-button type="submit" variant="ghost" icon="history">Take it back to draft</c-button></form>{% endif %}
 </c-slot>
 <div class="panel-body">
   <p class="helptext">Published: members see it and sign up as the openings allow. Locked: members still see it, and changes to sign-ups go through a captain. Completed is set here, or on its own once the last slot has ended.</p>
@@ -60,13 +60,15 @@
   </ul>
 </c-panel>
 
-<c-panel heading="Another copy" id="more" help="A draft copy on new dates: the same start and end, on-air hours, locations, slot grid, sign-up rules and openings, all moved with its start, and nobody signed up. For next year's running, or a similar event.">
-  <c-slot name="actions">
-    <c-button variant="secondary" icon="copy" commandfor="dup-dlg" command="show-modal">
-      Duplicate this event
-    </c-button>
-  </c-slot>
-</c-panel>
+{% if may_manage_events %}
+  <c-panel heading="Another copy" id="more" help="A draft copy on new dates: the same start and end, on-air hours, locations, slot grid, sign-up rules and openings, all moved with its start, and nobody signed up. For next year's running, or a similar event.">
+    <c-slot name="actions">
+      <c-button variant="secondary" icon="copy" commandfor="dup-dlg" command="show-modal">
+        Duplicate this event
+      </c-button>
+    </c-slot>
+  </c-panel>
+{% endif %}
 
 {% comment %}Only an event still to run can be canceled: not one completed
 or canceled.{% endcomment %}
@@ -117,7 +119,7 @@ or canceled.{% endcomment %}
         <c-field label="Reason" for="cancel-reason" help="Sent to everyone signed up." required>
           <input id="cancel-reason" name="reason" maxlength="300" required>
         </c-field>
-        <c-check id="cc" name="confirm" value="yes">
+        <c-check id="cc" name="confirm" value="yes" required>
           I understand this cannot be undone
         </c-check>
         <c-confirm.actions dialog="dz-cancel" keep="Keep the event">

@@ -95,26 +95,21 @@ def assignable_groups(actor, subject=None):
 def may_set_access(actor, subject) -> bool:
     """Whether this person may decide which groups that account is in.
 
-    Two halves, and the second matters as much as the first: you may only change an account at
-    or below your own level. Without it an officer could edit the advisor's account and drop
-    them to Member, taking the club over by demotion rather than by promotion.
+    Two halves, and the second matters as much as the first: you may only change an account
+    below your own level. Without it an officer could edit the advisor's account and drop them
+    to Member, taking the club over by demotion rather than by promotion.
 
-    **At** your own level, rather than below it, for somebody holding `appoint_peers`: an
-    advisor may hand the club to a second advisor, and may set their own access, because
-    everything they could set is something they already hold. A sysadmin's account stays a
-    sysadmin's, and so does the sysadmin checkbox.
+    Your **own** access is yours to set when nothing you could set is above what you hold: a
+    sysadmin at the top level, or somebody holding `appoint_peers`. An advisor may make a second
+    advisor, and from then on that account is not theirs to change (A64). A sysadmin's account
+    stays a sysadmin's, and so does the sysadmin checkbox.
     """
     if not actor.may("assign_groups"):
         return False
-    at_the_top = actor.is_superuser and getattr(actor, "acting_capabilities", None) is None
-    if subject.is_superuser:
-        return at_the_top  # a sysadmin's account is a sysadmin's to change
     if subject.pk == actor.pk:
-        # Your own access is yours to change when nothing you could set is above what you hold:
-        # a sysadmin at the top level, or anyone who may appoint their own peers.
+        at_the_top = actor.is_superuser and getattr(actor, "acting_capabilities", None) is None
         return at_the_top or actor.may("appoint_peers")
-    theirs, mine = capabilities_held(subject), capabilities_held(actor)
-    return theirs <= mine if actor.may("appoint_peers") else theirs < mine
+    return outranks(actor, subject)
 
 
 def outranks(actor, subject) -> bool:

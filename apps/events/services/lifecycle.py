@@ -94,7 +94,7 @@ def announce_published(actor, event: Event) -> int:
     from .notify import mail_when
 
     start, end = event.start, event.end
-    when = mail_when(start, end, event, " to ") if start and end else ""
+    when = mail_when(start, end, event) if start and end else ""
     link = dj.SITE_URL + reverse("event_detail", args=[event.pk])
     members = people_who_may("view_directory")
     n = 0

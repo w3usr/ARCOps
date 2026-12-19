@@ -157,6 +157,17 @@ def _date_header() -> str:
     return format_datetime(timezone.now().astimezone(zone))
 
 
+def sender() -> str:
+    """The club's From: its display name and sending address, quoted, since a name with a comma
+    would read as two mailboxes."""
+    return formataddr(  # `or`: a value imported empty must not leave a message without a From
+        (
+            setting("club.sending_display_name") or "Club Operations",
+            setting("club.sending_address") or "ops@example.org",
+        )
+    )
+
+
 def email_enabled() -> bool:
     return str(setting("defaults.email_delivery", "off")).lower() == "on"
 
@@ -177,17 +188,12 @@ def deliver(msg: Outbox) -> Outbox:
         msg.state, msg.error = Outbox.State.FAILED, "No address to send it to."
         msg.save(update_fields=["state", "error"])
         return msg
-    from_addr = formataddr(  # quotes a name with a comma in it, which would read as two mailboxes
-        (
-            setting("club.sending_display_name", "Club Operations"),
-            setting("club.sending_address", "ops@example.org"),
-        )
-    )
     reply_to = msg.reply_to or (
         [setting("club.contact_email", "")] if setting("club.contact_email", "") else None
     )
-    small_print = _small_print(msg)
-    try:
+    try:  # from here on, a fault fails this message, never the run delivering the queue
+        from_addr = sender()
+        small_print = _small_print(msg)
         email = EmailMultiAlternatives(
             msg.subject,
             msg.body_text + _plain_text(small_print),

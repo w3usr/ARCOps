@@ -85,8 +85,9 @@ def dashboard(request):
     now = timezone.now()
     my_signups = (
         SignUp.objects.filter(user=request.user, slot__end__gte=now, slot__cancelled=False)
-        # A canceled event keeps its slots and sign-ups for the record; they are nobody's plans.
-        .exclude(slot__position__location__event__state=Event.State.CANCELLED)
+        # A canceled event, or one completed early, keeps its slots and sign-ups for the record;
+        # they are nobody's plans.
+        .exclude(slot__position__location__event__state__in=Event.NOT_RUNNING)
         .select_related(
             "slot", "slot__position", "slot__position__location", "slot__position__location__event"
         )
@@ -223,7 +224,7 @@ def manifest(request):
     from .config import branding
 
     b = branding()
-    short = setting("club.short_name", "Club")
+    short = setting("club.short_name") or "Club"  # imported empty, the manifest still needs one
     host = request.get_host()
     icons = []
     seen: set[str] = set()

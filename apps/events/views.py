@@ -315,6 +315,11 @@ def check_in(request, signup_id):
         if su.user == request.user
         else redirect("slot_detail", pk=su.slot.event.pk, slot_id=su.slot.pk)
     )
+    state = su.slot.event.state
+    if state in Event.NOT_RUNNING:  # FR-44
+        over = "was canceled" if state == Event.State.CANCELLED else "is over"
+        messages.error(request, f"This event {over}, so this slot can no longer be checked in.")
+        return back
     if not checkin_window_open(su.slot, now):
         if now > su.slot.end:
             messages.error(request, "This slot has ended, so it can no longer be checked in.")
@@ -387,7 +392,7 @@ def my_schedule(request):
     now = timezone.now()
     signups = (
         SignUp.objects.filter(user=request.user, slot__cancelled=False)
-        .exclude(slot__position__location__event__state=Event.State.CANCELLED)
+        .exclude(slot__position__location__event__state__in=Event.NOT_RUNNING)
         .select_related(
             "user",  # the page reads each one's under_18
             "slot",
@@ -418,6 +423,11 @@ def my_schedule(request):
 @require_POST
 def confirm_signup(request, signup_id):
     su = get_object_or_404(SignUp, pk=signup_id, user=request.user)
+    state = su.slot.event.state
+    if state in Event.NOT_RUNNING:  # FR-44
+        over = "was canceled" if state == Event.State.CANCELLED else "is over"
+        messages.error(request, f"This event {over}, so there is nothing to confirm.")
+        return redirect("my_schedule")
     su.confirmed_at = timezone.now()
     su.save(update_fields=["confirmed_at"])
     messages.success(request, "Confirmed. Thank you.")

@@ -115,12 +115,13 @@ Moved, they are told and confirm again; split, they are in both parts; merged, w
   carries that rule, the first is drawn filled in, and app.js fills the boxes when the role changes.
   Saved unchanged, nothing is stored.{% endcomment %}
   {% with first=override.0.rule %}
+    <input type="hidden" name="drawn_for" value="{{ override.0.key }}" data-role-field="drawn">
     <div class="row">
       <c-field label="Role" for="se-role-{{ slot.pk }}"><select id="se-role-{{ slot.pk }}" name="role" data-role-select>{% for r in override %}<option value="{{ r.key }}" data-rule="{{ r.json }}">{{ r.label }}</option>{% endfor %}</select></c-field>
-      <div class="field"><span class="label">Categories</span>{% for c in categories %}<c-check id="se-cat-{{ slot.pk }}-{{ c.key }}" name="cat_{{ override.0.key }}" data-role-field="cat" value="{{ c.key }}" checked="{% if c.key in first.categories %}1{% endif %}">{{ c.label }}</c-check>{% endfor %}</div>
-      <c-field label="Minimum class" for="se-class-{{ slot.pk }}"><select id="se-class-{{ slot.pk }}" name="class_{{ override.0.key }}" data-role-field="class"><option value=""{% if not first.class %} selected{% endif %}>none</option><option value="any"{% if first.class == 'any' %} selected{% endif %}>Any class</option>{% for l in ladder %}<option value="{{ l }}"{% if first.class == l %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></c-field>
-      <div class="field"><span class="label">Required credentials</span>{% for ct in override_credentials %}<c-check id="se-cred-{{ slot.pk }}-{{ ct.key }}" name="cred_{{ override.0.key }}" data-role-field="cred" value="{{ ct.key }}" checked="{% if ct.key in first.credentials %}1{% endif %}">{{ ct.label }}</c-check>{% endfor %}</div>
-      <div class="field"><c-check id="se-minors-{{ slot.pk }}" name="minors_{{ override.0.key }}" data-role-field="minors" checked="{% if first.minors_allowed %}1{% endif %}">Minors may sign up</c-check></div>
+      <c-field set label="Categories">{% for c in categories %}<c-check id="se-cat-{{ slot.pk }}-{{ c.key }}" name="cat" data-role-field="cat" value="{{ c.key }}" checked="{% if c.key in first.categories %}1{% endif %}">{{ c.label }}</c-check>{% endfor %}</c-field>
+      <c-field label="Minimum class" for="se-class-{{ slot.pk }}"><select id="se-class-{{ slot.pk }}" name="class" data-role-field="class"><option value=""{% if not first.class %} selected{% endif %}>none</option><option value="any"{% if first.class == 'any' %} selected{% endif %}>Any class</option>{% for l in ladder %}<option value="{{ l }}"{% if first.class == l %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></c-field>
+      <c-field set label="Required credentials">{% for ct in override_credentials %}<c-check id="se-cred-{{ slot.pk }}-{{ ct.key }}" name="cred" data-role-field="cred" value="{{ ct.key }}" checked="{% if ct.key in first.credentials %}1{% endif %}">{{ ct.label }}</c-check>{% endfor %}</c-field>
+      <div class="field"><c-check id="se-minors-{{ slot.pk }}" name="minors" data-role-field="minors" checked="{% if first.minors_allowed %}1{% endif %}">Minors may sign up</c-check></div>
     </div>
   {% endwith %}
   <div class="actions form-actions">

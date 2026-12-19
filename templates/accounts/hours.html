@@ -7,7 +7,7 @@
   heading, and the toolbar holds only what chooses the course.{% endcomment %}
   <c-page-head heading="Hours by course">
     <c-slot name="actions">
-      {% if label %}
+      {% if label and perms.ops.view_member_records %}
         <c-button variant="secondary" icon="download" href="?course={{ label|urlencode }}&format=csv">
           Download CSV
         </c-button>

@@ -1548,7 +1548,28 @@ confirmation completed it. A security scan on 2026-12-15 reported it.
 
 **Decided** by SK on 2026-12-15. *Record:* this addendum.
 
+### A44. TR-27: a migration leaves the release before it working
+
+**Original (TR-27).** "Django migrations, committed, run by `deploy.sh` before the service
+[…]". Nothing said what a migration may do to the release still running while it is applied.
+
+**Decision.** A deploy migrates the database first and restarts the application after, so for a
+few seconds, longer with one database per club, the previous release answers requests against the
+new schema. Run on PostgreSQL 17, that release failed after a column was removed (the log and the
+leaderboard) and after a column was added that it could not insert without (creating an account).
+Four migrations from the month before had that shape. From now on:
+- **A column or table is dropped or renamed one release after the code stops using it**, never in
+  the release that stops using it. The migration that drops it carries a line
+  `# deploy-safe: <why the running code no longer needs it>`.
+- **A new column the old code does not know about has a database default** (`db_default=`) or
+  allows NULL, so a row the previous release inserts still succeeds.
+- `tools/check_migrations_deploy_safe.sh`, run by `tools/check.sh` and CI, refuses either kind in
+  any migration newer than those already written, unless it carries that line.
+
+**Decided** by SK on 2026-12-18, choosing the rule and a guard over leaving it for review.
+*Record:* this addendum.
+
 <sub>Addendum drafted by Claude (Anthropic), `claude-opus-5-5`, at SK's direction on 2026-10-19
-(A1 to A4), 2026-10-20 (A5), 2026-10-26 (A6), 2026-10-28 (A7), 2026-10-30 (A8), 2026-11-03 (A9), 2026-11-06 (A10), 2026-11-12 (A11), 2026-11-16 (A12, A13), 2026-11-19 (A14, A15), 2026-11-23 (A16 to A19), 2026-11-24 (A20), 2026-11-25 (A21 to A27), 2026-11-27 (A28 and its amendment, A29), 2026-11-30 (A30 to A33), 2026-12-03 (A34, A35), 2026-12-04 (their merge and adoption) 2026-12-08 (A36), 2026-12-09 (A37) 2026-12-10 (A38, A39), 2026-12-11 (A40), 2026-12-14 (A41) and 2026-12-15 (A42, A43), from the dated decision records named in each entry; the
+(A1 to A4), 2026-10-20 (A5), 2026-10-26 (A6), 2026-10-28 (A7), 2026-10-30 (A8), 2026-11-03 (A9), 2026-11-06 (A10), 2026-11-12 (A11), 2026-11-16 (A12, A13), 2026-11-19 (A14, A15), 2026-11-23 (A16 to A19), 2026-11-24 (A20), 2026-11-25 (A21 to A27), 2026-11-27 (A28 and its amendment, A29), 2026-11-30 (A30 to A33), 2026-12-03 (A34, A35), 2026-12-04 (their merge and adoption) 2026-12-08 (A36), 2026-12-09 (A37) 2026-12-10 (A38, A39), 2026-12-11 (A40), 2026-12-14 (A41), 2026-12-15 (A42, A43) and 2026-12-18 (A44), from the dated decision records named in each entry; the
 technical requirements above are unchanged.<br>Co-Authored-By: Claude Opus 5.5
 &lt;noreply@anthropic.com&gt;</sub>

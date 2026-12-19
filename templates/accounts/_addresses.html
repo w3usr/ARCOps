@@ -21,7 +21,7 @@ depending on delivery.{% endcomment %}
           {% if a.proof == "vouched" or not a.proof %}
             {% if address_subject_is_self %}
               <form method="post" autocomplete="off" class="inline">{% csrf_token %}<input type="hidden" name="action" value="address_send_link"><input type="hidden" name="address" value="{{ a.address }}"><c-button type="submit" variant="secondary" size="small">Prove it is yours</c-button></form>
-            {% elif address_may_edit %}
+            {% elif address_may_edit and not address_for_guardians %}
               <form method="post" autocomplete="off" class="inline">{% csrf_token %}<input type="hidden" name="action" value="address_confirm"><input type="hidden" name="address" value="{{ a.address }}"><c-button type="submit" variant="secondary" size="small">Confirm it myself</c-button></form>
             {% endif %}
           {% endif %}
@@ -31,6 +31,8 @@ depending on delivery.{% endcomment %}
         {% else %}
           {% if address_subject_is_self %}
             <form method="post" autocomplete="off" class="inline">{% csrf_token %}<input type="hidden" name="action" value="address_send_link"><input type="hidden" name="address" value="{{ a.address }}"><c-button type="submit" variant="secondary" size="small">Send the confirmation link</c-button></form>
+          {% elif address_for_guardians %}
+            <p>A guardian approves it by sending it the confirmation link.</p>
           {% elif address_may_edit %}
             <form method="post" autocomplete="off" class="inline">{% csrf_token %}<input type="hidden" name="action" value="address_send_link"><input type="hidden" name="address" value="{{ a.address }}"><c-button type="submit" variant="secondary" size="small">Send them the link</c-button></form>
             <form method="post" autocomplete="off" class="inline">{% csrf_token %}<input type="hidden" name="action" value="address_confirm"><input type="hidden" name="address" value="{{ a.address }}"><c-button type="submit" variant="secondary" size="small">Confirm it myself</c-button></form>
@@ -39,7 +41,7 @@ depending on delivery.{% endcomment %}
         {% comment %}A member sets their own club mail and takes their own addresses off; an
       officer who needs to shut an account out suspends it, where the act is named and
         reasoned.{% endcomment %}
-        {% if address_may_correct %}<form method="post" autocomplete="off" class="inline">{% csrf_token %}<input type="hidden" name="action" value="address_delivery"><input type="hidden" name="address" value="{{ a.address }}"><c-button type="submit" variant="secondary" size="small">Turn club mail {% if a.delivery %}off{% else %}on{% endif %}</c-button></form>{% endif %}
+        {% if address_may_correct %}{% if a.delivery or a.confirmed or not address_for_guardians %}<form method="post" autocomplete="off" class="inline">{% csrf_token %}<input type="hidden" name="action" value="address_delivery"><input type="hidden" name="address" value="{{ a.address }}"><c-button type="submit" variant="secondary" size="small">Turn club mail {% if a.delivery %}off{% else %}on{% endif %}</c-button></form>{% endif %}{% endif %}
         {% if a.can_remove and address_may_correct %}<c-button variant="ghost-danger" size="small" icon="trash" commandfor="addr-rm-{{ forloop.counter }}" command="show-modal">Remove this address</c-button>{% endif %}
       </div>
       {% if a.can_remove and address_may_correct %}

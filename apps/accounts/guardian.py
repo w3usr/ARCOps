@@ -15,6 +15,7 @@ from django.contrib.auth.decorators import login_required
 from django.http import HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
 from apps.ops.audit import record
@@ -78,8 +79,8 @@ class ActingForMiddleware:
                 if request.method not in ("GET", "HEAD", "OPTIONS") and not request.path.startswith(
                     MINOR_MAY_POST
                 ):
-                    return HttpResponseForbidden(
-                        "A member under 18 signs in read-only; a guardian acts for them (REQUIREMENTS §2.4). Ask your guardian to do this from their account."
+                    return HttpResponseForbidden(  # §2.4
+                        "A member under 18 signs in read-only; a guardian acts for them. Ask your guardian to do this from their account."
                     )
         return self.get_response(request)
 
@@ -126,6 +127,7 @@ def act_stop(request):
     return redirect("dashboard")
 
 
+@never_cache  # shows a password: never kept for the back button after signing out
 @login_required
 @require_POST
 def ward_password(request, pk):

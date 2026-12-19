@@ -8,6 +8,7 @@ from apps.ops import when
 from apps.ops.config import setting
 
 from ..models import Event, Slot
+from .waitlist import offers_out
 
 
 def mentor_role_key() -> str:
@@ -37,9 +38,10 @@ def mentor_needs(*, viewer_is_member: bool) -> list[dict]:
         )
         rows = []
         open_total = 0
+        offered = offers_out(slots)
         for s in slots:
             cap = next((c.capacity for c in s.capacities.all() if c.role == role), 0)
-            taken = sum(1 for su in s.signups.all() if su.role == role)
+            taken = sum(1 for su in s.signups.all() if su.role == role) + offered[s.pk, role]
             open_seats = max(0, cap - taken)
             if open_seats:
                 open_total += open_seats

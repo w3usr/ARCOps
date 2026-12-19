@@ -27,8 +27,12 @@ jobs:
         run: bash tools/check_interface.sh
       - name: Comments cite the public record, not people
         run: bash tools/check_no_attributions.sh
+      - name: Migrations leave the running release working (technical addendum A44)
+        run: bash tools/check_migrations_deploy_safe.sh
       - name: The club's own words for a dependency's strings (TR-45), as tools/check.sh and the deploy build them
         run: python manage.py compile_locale --settings=config.settings.test
+      - name: Migrations match the models, as tools/check.sh checks
+        run: python manage.py makemigrations --check --dry-run --settings=config.settings.test
       - name: Types on the whole application (mypy, non-strict; technical addenda A22, A40)
         run: mypy
       - name: Tests, with coverage

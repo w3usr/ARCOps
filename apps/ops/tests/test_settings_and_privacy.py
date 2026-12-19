@@ -260,3 +260,28 @@ def test_the_stations_directions_are_rich_text_and_cleaned():
     )
     assert r.status_code == 302
     assert ClubSetting.objects.get(key="club.station_directions_html").value == "<p>Room 596</p>"
+
+
+@pytest.mark.parametrize("key", ["club.name", "club.short_name", "club.sending_address"])
+def test_a_setting_every_page_or_message_needs_cannot_be_emptied(key):
+    """Emptied, the club's name read "the club" everywhere and its mail went out from an example
+    address into spam, with the setup checklist still calling Mail done (A66)."""
+    set_setting(None, key, "Kept Value")
+    c, _ = _as("sysadmin")
+    r = c.post("/ops/settings/", {key: "  "})
+    body = r.content.decode()
+    assert r.status_code == 200 and "Nothing was saved" in body and "cannot be empty" in body
+    assert setting(key) == "Kept Value"
+
+
+def test_a_stored_empty_sending_address_leaves_password_reset_mail_working(settings):
+    """A value imported empty is read as nothing; the reset mail then took that as its From
+    address and the reset page failed with a server error."""
+    from django.core import mail
+
+    settings.EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
+    set_setting(None, "club.sending_address", None)
+    c, u = _as("sysadmin")
+    r = Client().post("/accounts/password/reset/", {"email": u.email})
+    assert r.status_code == 302 and len(mail.outbox) == 1
+    assert mail.outbox[0].from_email.endswith("<ops@example.org>")

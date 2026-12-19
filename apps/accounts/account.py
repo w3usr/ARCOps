@@ -50,24 +50,28 @@ def editable_fields(actor: User, subject: User) -> list[str]:
     record is nobody's to type (it is refreshed by the license sync), and the student fields
     belong to the Student category.
     """
+    # Who may be appointed to what (§2.3): a group is yours to grant when everything it grants
+    # is something you already hold, and only an account below you is yours to change.
+    from apps.ops.groups import may_set_access, outranks
+
     is_self = actor.pk == subject.pk
+    # Only an account below your own: a peer's or a sysadmin's account is not yours (A64).
+    reach = is_self or outranks(actor, subject)
+    privileged = actor.may("edit_member_privileges") and reach
     fields: list[str] = []
-    if is_self or actor.may("edit_member_privileges"):
+    if is_self or privileged:
         fields += list(OWN_FIELDS)
         if not subject.name_from_uls:
             fields += list(NAME_FIELDS)
-        if subject.category == "student" or actor.may("edit_member_privileges"):
+        if subject.category == "student" or privileged:
             fields += list(STUDENT_FIELDS)
     # Including on your own account: one person may be both faculty advisor and license
     # trustee, and recording offices is the job this capability names.
-    if actor.may("set_club_position"):
+    if actor.may("set_club_position") and reach:
         fields += list(POSITION_FIELDS)
-    if actor.may("edit_member_privileges"):
+    if privileged:
         fields += [f for f in POSITION_FIELDS if f not in fields]
         fields += list(PRIVILEGE_FIELDS)
-    # Who may be appointed to what (§2.3): a group is yours to grant when everything it grants
-    # is something you already hold, and only an account below you is yours to change.
-    from apps.ops.groups import may_set_access
 
     # Only while there is access to change. Once an account is closed or suspended the way back
     # is the control that says so, "Let them back in as a member", which records who let them in

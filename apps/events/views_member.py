@@ -278,9 +278,13 @@ def ical_feed(request, token):
         "slot__position__location__event"
     )
     site = request.build_absolute_uri("/").rstrip("/")
+    now = timezone.now()
     for su in signups:
         slot, event = su.slot, su.slot.event
-        if event.state == Event.State.CANCELLED:
+        # A finished event's past slots stay on the calendar; slots that will not run go.
+        if event.state == Event.State.CANCELLED or (
+            event.state in Event.NOT_RUNNING and slot.end > now
+        ):
             continue
         lines += [
             "BEGIN:VEVENT",

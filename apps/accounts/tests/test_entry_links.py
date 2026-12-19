@@ -443,3 +443,18 @@ def test_signing_in_by_joining_is_not_remembered_on_the_device(world):
     c = Client()
     c.post(f"/join/{link.token}/form/", {**FORM, "email": "kid@uni.example", "category": "student"})
     assert "_auth_user_id" in c.session and c.session.get_expire_at_browser_close()
+
+
+def test_a_revoked_link_stays_revoked(world):
+    """The page promises a revoked link cannot be resumed; the server keeps the promise against
+    a hand-made POST: no resume, no pause (a step towards resume), no extension."""
+    link = _link(world["off"], "community", label="Gone")
+    c = _as(world["off"])
+    c.post(f"/me/entry-links/{link.pk}/", {"action": "revoke"})
+    link.refresh_from_db()
+    expires = link.expires_at
+    for action in ("resume", "pause", "extend"):
+        r = c.post(f"/me/entry-links/{link.pk}/", {"action": action}, follow=True)
+        assert "is revoked; make a new link" in r.content.decode(), action
+        link.refresh_from_db()
+        assert link.state == EntryLink.State.REVOKED and link.expires_at == expires, action

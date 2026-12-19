@@ -341,14 +341,14 @@ DEFAULT_TEMPLATES: list[dict] = [
     },
     {
         "key": "agreement.expired_notice",
-        "subject": "Your {{ club.short_name }} access agreements expired today",
+        "subject": "Your {{ club.short_name }} access agreements have expired",
         "body_html": "<p>{{ user.display_first }}, these agreements expired on {{ expires|date:'j F Y' }} and no longer satisfy a slot's requirements:</p><ul>{% for t in titles %}<li>{{ t }}</li>{% endfor %}</ul><p>Re-sign them to get that access back.</p><p><a href=\"{{ link }}\">Open Agreements</a></p>",
         "variables": ["user.display_first", "expires", "titles", "link"],
     },
     {
         "key": "agreement.expiry_summary",
-        "subject": "{{ count }} member(s) with agreements {% if expired %}expired today{% else %}expiring within {{ days }} days{% endif %}",
-        "body_html": "<p>{% if expired %}These members' agreements expired today{% else %}These members' agreements expire within the next {{ days }} days, each on the date beside their name{% endif %}; the re-sign queue on Approvals is built to be worked through in bulk:</p><ul>{% for m in members %}<li>{{ m }}</li>{% endfor %}</ul><p><a href=\"{{ link }}\">Open Approvals</a></p>",
+        "subject": "{{ count }} member(s) with agreements {% if expired %}that have expired{% else %}expiring within {{ days }} days{% endif %}",
+        "body_html": "<p>{% if expired %}These members' agreements have expired, each on the date beside their name{% else %}These members' agreements expire within the next {{ days }} days, each on the date beside their name{% endif %}; the re-sign queue on Approvals is built to be worked through in bulk:</p><ul>{% for m in members %}<li>{{ m }}</li>{% endfor %}</ul><p><a href=\"{{ link }}\">Open Approvals</a></p>",
         "variables": ["count", "expired", "days", "expires", "members", "link"],
     },
     {
@@ -424,6 +424,19 @@ DEFAULT_TEMPLATES: list[dict] = [
             "The advisor is passing them a one-time password to set their own.</p>"
         ),
         "variables": ["minor.full_name", "minor.display_first"],
+    },
+    {
+        "key": "guardian.approve_address",
+        "subject": "Approve {{ address }} for {{ minor.display_first }}?",
+        "body_html": (
+            "<p>{{ added_by }} added {{ address }} to {{ minor.full_name }}'s "
+            "{{ club.short_name }} account. Nothing is sent to it yet, and it signs nobody in.</p>"
+            "<p>If it is {{ minor.display_first }}'s, act for them from your profile and choose "
+            "<strong>Send the confirmation link</strong> beside it. Once the link is opened it "
+            "signs them in, and you can turn club mail on for it. If it is not theirs, remove "
+            "it there.</p>"
+        ),
+        "variables": ["minor.full_name", "minor.display_first", "address", "added_by"],
     },
     {
         "key": "account.converted",
@@ -512,6 +525,7 @@ TEMPLATE_WORDS: dict[str, tuple[str, str]] = {
     "password.rotation_summary": ("The password rotation ran", "the sysadmins"),
     "account.closure_requested": ("Somebody asked to close their account", "the faculty advisors"),
     "guardian.converted": ("A minor's account is now their own", "the guardians"),
+    "guardian.approve_address": ("Approve an address on a minor's account", "the guardians"),
     "account.converted": ("Your account is now your own", "the member who turned 18"),
     "account.verify_address": ("Confirm an address", "whoever added it"),
 }

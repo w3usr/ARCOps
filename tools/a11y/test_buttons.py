@@ -6,10 +6,10 @@ from playwright.sync_api import sync_playwright
 from test_axe import ACCOUNTS, sign_in  # the sweep lives beside this file
 
 PAGES = (
-    "/events/1/",
-    "/events/1/manage/slots/",
-    "/events/1/manage/locations/",
-    "/events/1/manage/publish/",
+    "/events/{ev}/",
+    "/events/{ev}/manage/slots/",
+    "/events/{ev}/manage/locations/",
+    "/events/{ev}/manage/publish/",
     "/members/",
     "/me/",
 )
@@ -44,14 +44,18 @@ MEASURE = """() => {
 
 
 def test_buttons_are_big_enough_and_their_outlines_read(live_server, engine):
+    from apps.events.models import Event
+
+    ev = Event.objects.order_by("pk").values_list("pk", flat=True).first()
     with sync_playwright() as p:
         browser = getattr(p, engine).launch()
         found = {}
         for scheme in ("light", "dark"):
             page = browser.new_page(viewport={"width": 1280, "height": 900}, color_scheme=scheme)
             sign_in(page, live_server.url, ACCOUNTS["officer"])
-            for path in PAGES:
-                page.goto(live_server.url + path)
+            for path in (u.format(ev=ev) for u in PAGES):
+                r = page.goto(live_server.url + path)
+                assert r is not None and r.status == 200, f"{path} is not the page to measure"
                 if bad := page.evaluate(MEASURE):
                     found[f"{scheme} {path}"] = bad
             page.close()

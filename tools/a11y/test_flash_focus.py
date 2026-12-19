@@ -9,16 +9,10 @@ never showed it. Measured in a real browser, because only the cascade shows the 
 from playwright.sync_api import sync_playwright
 from test_axe import ACCOUNTS, sign_in  # the sweep lives beside this file
 
-FLASH = """() => {
-    let list = document.getElementById('messages');
-    if (!list) {
-        list = Object.assign(document.createElement('ul'), {id: 'messages', className: 'messages', tabIndex: -1});
-        list.innerHTML = '<li class="msg success"><span class="lvl">Done:</span> Saved.</li>';
-        document.querySelector('main').prepend(list);
-    }
-    list.focus({preventScroll: true});
+DRAWN = """() => {
+    const list = document.activeElement;
     const s = getComputedStyle(list);
-    return {outline: s.outlineStyle, shadow: s.boxShadow};
+    return {focused: list.id, outline: s.outlineStyle, shadow: s.boxShadow};
 }"""
 
 
@@ -27,8 +21,15 @@ def test_a_focused_flash_message_draws_no_ring_after_a_key_press(live_server, en
         browser = getattr(p, engine).launch()
         page = browser.new_page(viewport={"width": 1280, "height": 900})
         sign_in(page, live_server.url, ACCOUNTS["member"])
-        page.keyboard.press("Tab")
-        drawn = page.evaluate(FLASH)
+        page.goto(f"{live_server.url}/me/edit/")
+        # Saved with the keyboard, so the page that says "Done" loads after a key press.
+        page.get_by_role("button", name="Save notification settings").focus()
+        with page.expect_navigation():
+            page.keyboard.press("Enter")
+        page.wait_for_load_state("networkidle")
+        drawn = page.evaluate(DRAWN)
         browser.close()
 
-    assert drawn == {"outline": "none", "shadow": "none"}, f"the flash list draws {drawn}"
+    assert drawn == {"focused": "messages", "outline": "none", "shadow": "none"}, (
+        f"the flash list draws {drawn}"
+    )

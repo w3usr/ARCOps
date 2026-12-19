@@ -51,7 +51,7 @@ def utc_record(t):
 
 @register.filter
 def plain_day(d):
-    """`21 Nov 2026`: a plain date, or an instant's UTC date."""
+    """`21 Nov 2026`: a plain date, or an instant's date in the current zone (the viewer's on a page, A38)."""
     return when_.day(d)
 
 

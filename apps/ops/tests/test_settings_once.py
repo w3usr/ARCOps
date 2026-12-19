@@ -74,3 +74,45 @@ def test_the_settings_page_does_not_ask_once_per_setting():
     with CaptureQueriesContext(connection) as q:
         assert c.get("/ops/settings/").status_code == 200
     assert len(_settings_reads(q)) <= 4, len(_settings_reads(q))
+
+
+def test_a_setting_stored_as_null_stays_null_in_and_out_of_a_request():
+    """A club's file may say "nothing" on purpose: an empty list of credentials needing an
+    institution address asks for none. Read as the caller's default, it asked for both."""
+    key, default = "credentials_needing_institution_email", ["station_access", "it_access"]
+    set_setting(None, key, None)
+    assert setting(key, default) is None
+    assert read_once(lambda: setting(key, default))() is None
+
+
+def test_mail_still_has_a_sender_with_the_sending_address_stored_as_null():
+    """An empty sending address broke every message; the page now refuses to empty it (A66),
+    and a value imported empty still leaves the From line whole."""
+    from apps.comms.services import sender
+
+    set_setting(None, "club.sending_address", None)
+    set_setting(None, "club.sending_display_name", None)
+    assert sender() == "Club Operations <ops@example.org>"
+
+
+def test_emptying_an_optional_text_box_stores_it_empty_not_null():
+    """Stored as null, an emptied box read as the template's None; stored empty, it reads empty
+    and a deliberate null elsewhere keeps its meaning."""
+    set_setting(None, "club.university", "Example University")
+    u = User.objects.create_user(
+        "sa@example.org", "pw-Testing-123", is_superuser=True, first_name="A", last_name="B"
+    )
+    c = Client()
+    c.force_login(u)
+    s = c.session
+    s["acting_view"] = "sysadmin"
+    s.save()
+    assert c.post("/ops/settings/", {"club.university": "  "}).status_code == 302
+    assert setting("club.university", "x") == ""
+    assert c.post("/ops/settings/", {"club.department": ""}).status_code == 302
+    assert setting("club.department", "x") is None, "an unset box left empty stays unset"
+
+
+def test_the_manifest_still_loads_with_the_short_name_cleared():
+    set_setting(None, "club.short_name", None)
+    assert Client().get("/manifest.webmanifest").status_code == 200

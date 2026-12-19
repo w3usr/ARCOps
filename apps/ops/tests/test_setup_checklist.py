@@ -42,6 +42,8 @@ def test_the_checklist_names_what_is_still_the_example_until_marked(sysadmin):
 
     set_setting(None, "club.callsign", "W1AW")
     assert "Club callsign" not in _line("Club identity")["still"]
+    set_setting(None, "club.sending_address", None)  # imported empty: not done either (A66)
+    assert "Mail comes from" in _line("Mail")["still"]
 
     # Mail cannot be switched on before the club is marked set up; nothing else saves either.
     r = c.post("/ops/settings/", {"defaults.email_delivery": "on", "club.short_name": "Mine"})

@@ -1,9 +1,11 @@
 {% extends "base.html" %}
 {% block title %}Invitation · {{ club.short_name }} · {{ product.name }}{% endblock %}
 {% block content %}
-  <h1>This invitation is for a member under 18</h1>
+  <h1>Joining under 18</h1>
   <p>
-    A parent or guardian manages the account of a member under 18. The guardian sign-up flow is
-    being finished; the club officer who sent this will complete it with the guardian directly.
+    A parent or guardian manages the account of a member under 18, so this link cannot make one,
+    and nothing you typed was kept. Ask a club officer for an invitation in your parent's or
+    guardian's name: it goes to their email, and they set up your account with theirs.
+    {% if club.contact_email %}You can write to <a href="mailto:{{ club.contact_email }}">{{ club.contact_email }}</a>.{% endif %}
   </p>
 {% endblock %}

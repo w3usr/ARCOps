@@ -1,6 +1,7 @@
 """Phase 7: guardians and minors (§2.4, FR-10, FR-64, FR-67, FR-70, FR-109, FR-113)."""
 
 import datetime as dt
+import re
 
 import pytest
 from django.test import Client
@@ -554,7 +555,7 @@ def test_a_guardian_resets_their_minor_s_password_and_nobody_else_can():
     c = Client()
     c.force_login(guardian)
     r = c.post(f"/me/wards/{minor.pk}/password/")
-    assert r.status_code == 200
+    assert r.status_code == 200 and "no-store" in r["Cache-Control"]
     minor.refresh_from_db()
     shown = r.context["password"]
     assert shown in r.content.decode() and minor.check_password(shown)
@@ -603,3 +604,42 @@ def test_a_guardian_cannot_act_for_a_ward_whose_access_was_removed():
     assert c.get("/").context["user"] == guardian, "a session already acting stops"
     assert c.post(f"/me/wards/{minor.pk}/act/").status_code == 403, "and none starts"
     assert c.get("/").context["user"] == guardian
+
+
+def test_a_guardian_approves_an_address_an_officer_adds_to_a_minors_account():
+    """A confirmed address signs the minor in and receives the password reset, so on a minor's
+    account it is the guardians' to approve (A65). An officer may add one: it receives nothing
+    and proves nothing until a guardian, acting for the minor, sends it the confirmation link.
+    The officer's own word no longer confirms it, and the guardians are told."""
+    from apps.accounts import addresses
+
+    def sent_to(address):  # mail is off in tests; every message is still filed (FR-82)
+        return [m for m in Outbox.objects.order_by("pk") if address in m.to_addresses]
+
+    officer, guardian, minor = _family()
+    off = _as(officer)
+    page = f"/members/{minor.pk}/edit/"
+    off.post(page, {"action": "address_add", "address": "kid.new@example.org"})
+    row = [a for a in addresses.on_file(minor) if a.address == "kid.new@example.org"][0]
+    assert not row.confirmed and not row.delivery, "nothing reaches it before a guardian approves"
+    assert not sent_to("kid.new@example.org"), "no link from an officer"
+    told = sent_to("parent@example.org")
+    assert told and "kid.new@example.org" in told[0].subject, "the guardians are asked"
+
+    body = off.get(page).content.decode()
+    assert "Send them the link" not in body and "Confirm it myself" not in body
+    for action in ("address_confirm", "address_send_link"):
+        off.post(page, {"action": action, "address": "kid.new@example.org"})
+    assert "kid.new@example.org" not in addresses.confirmed(minor)
+    assert not sent_to("kid.new@example.org")
+    with pytest.raises(addresses.GuardianApproves):
+        addresses.mark_confirmed(minor, "kid.new@example.org", officer)
+
+    g = _as(guardian)  # the guardian approves by sending the link while acting for the minor
+    g.post(f"/me/wards/{minor.pk}/act/")
+    g.post(page, {"action": "address_send_link", "address": "kid.new@example.org"})
+    link = sent_to("kid.new@example.org")
+    assert link, "the guardian's approval sends the link to the address"
+    path = re.search(r"https?://[^/\s]+(/verify-address/[^\s\"<]+)", link[0].body_html).group(1)
+    Client().get(path)
+    assert "kid.new@example.org" in addresses.confirmed(minor)

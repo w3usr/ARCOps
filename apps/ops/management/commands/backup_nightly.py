@@ -22,6 +22,29 @@ from django.db import connection
 from apps.ops.jobs import ScheduledCommand
 
 
+def _copy_database(tmp: Path) -> Path:
+    """One consistent copy of the database, safe against a live server: SQLite's VACUUM INTO, or
+    on Postgres a pg_dump (its custom format, for pg_restore) from the same connection settings."""
+    if connection.vendor == "postgresql":
+        db = tmp / "ops.dump"
+        args, env = connection.client.settings_to_cmd_args_env(
+            connection.settings_dict, ["--format=custom", f"--file={db}"]
+        )
+        # No shell; `pg_dump` from PATH, as psql is for dbshell.
+        done = subprocess.run(  # noqa: S603
+            ["pg_dump", *args[1:]],  # noqa: S607
+            env={**os.environ, **(env or {})},
+            check=False,
+        )
+        if done.returncode:
+            raise CommandError(f"pg_dump exited {done.returncode}")
+        return db
+    db = tmp / "ops.sqlite3"
+    with connection.cursor() as c:
+        c.execute("VACUUM INTO %s", [str(db)])
+    return db
+
+
 class Command(ScheduledCommand):
     help = "Write tonight's encrypted backup and drop those past the retention (TR-22)."
     job_name = "backup:nightly"
@@ -36,9 +59,7 @@ class Command(ScheduledCommand):
         part = out / f".{name}.part"  # not *.age: the puller neither checks nor keeps it as one
         try:
             with tempfile.TemporaryDirectory() as tmp:
-                db = Path(tmp) / "ops.sqlite3"
-                with connection.cursor() as c:  # one consistent copy, safe against a live server
-                    c.execute("VACUUM INTO %s", [str(db)])
+                db = _copy_database(Path(tmp))
                 with part.open("wb") as fh:
                     # No shell; the recipient is from the root-owned env file; `age` from PATH.
                     age = subprocess.Popen(  # noqa: S603
@@ -47,7 +68,7 @@ class Command(ScheduledCommand):
                         stdout=fh,
                     )
                     with tarfile.open(fileobj=age.stdin, mode="w|gz") as tar:
-                        tar.add(db, arcname="ops.sqlite3")
+                        tar.add(db, arcname=db.name)
                         if Path(settings.MEDIA_ROOT).is_dir():
                             tar.add(settings.MEDIA_ROOT, arcname="media")
                     age.stdin.close()

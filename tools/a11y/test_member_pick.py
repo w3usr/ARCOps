@@ -7,7 +7,7 @@ dialog, then that the person chosen is signed up.
 
 import pytest
 from playwright.sync_api import expect, sync_playwright
-from test_axe import ACCOUNTS, sign_in  # the sweep lives beside this file
+from test_axe import ACCOUNTS, audit, describe, sign_in  # the sweep lives beside this file
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
@@ -45,6 +45,8 @@ def test_typing_part_of_a_name_offers_them_and_signs_them_up(live_server, engine
         box.press_sequentially(member.last_name[:3].lower())
         choice = dialog.get_by_role("radio", name=member.full_name, exact=False)
         expect(choice).to_be_visible()
+        bad = audit(page)
+        assert not bad, describe("the member picker", 1280, bad)
         choice.check()
         dialog.get_by_role("button", name="Add").click()
         expect(dialog.locator(".messages")).to_contain_text("signed up as")

@@ -3,6 +3,7 @@
 Re-timed, the people stay, are told the old and the new time, and confirm again. Split, each
 person is in both halves, since they signed up for the whole of it, and nobody is told. Merged,
 which only back-to-back slots of one position can be, everyone from both is in the one slot.
+Whatever the change, a reminder already sent is sent again, as its links name the slot's hours.
 None of it once a slot has started or has a check-in or a no-show, so attendance stays true.
 """
 
@@ -122,7 +123,6 @@ def split(actor, slot: Slot, at) -> Slot:
             note=su.note,
             note_at=su.note_at,
             confirmed_at=su.confirmed_at,
-            reminder_sent_at=su.reminder_sent_at,
         )
         ResponsibleAdult.objects.bulk_create(
             ResponsibleAdult(
@@ -141,6 +141,8 @@ def split(actor, slot: Slot, at) -> Slot:
     )
     was_end, slot.end = slot.end, at
     slot.save(update_fields=["end"])
+    # A reminder's links name the slot's hours, so each half is reminded again.
+    slot.signups.update(reminder_sent_at=None)
     record(
         actor,
         "slot.split",
@@ -173,7 +175,9 @@ def merge(actor, first: Slot, second: Slot) -> int:
         if held:  # in both: the hours they hold are the same as before
             if held.confirmed_at and not su.confirmed_at:
                 held.confirmed_at = None
-                held.save(update_fields=["confirmed_at"])
+            # but the reminder's links name the slot's old hours: it is sent again
+            held.reminder_sent_at = None
+            held.save(update_fields=["confirmed_at", "reminder_sent_at"])
             # A minor's responsible adult named only on the later slot stays theirs (FR-64).
             named = {(a.member_id, a.name) for a in held.responsible_adults.all()}
             for a in su.responsible_adults.all():

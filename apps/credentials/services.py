@@ -134,6 +134,29 @@ def approve(
     agreement.approver = actor
     agreement.approved_at = timezone.now()
     agreement.save()
+    # A renewal replaces the approval it renews: left standing, its own expiry told somebody
+    # who holds a valid approval that their access had lapsed. Only earlier signatures of the
+    # same agreement (any version, as FR-30 matches) are renewed: a newer approval, or another
+    # agreement granting the same access, stands.
+    same = (
+        {"template__key": agreement.template.key}
+        if agreement.template
+        else {"credential": agreement.credential}
+    )
+    today = timezone.now().date()
+    for old in SignedAgreement.objects.filter(
+        user=agreement.user,
+        state=SignedAgreement.State.APPROVED,
+        signed_at__lt=agreement.signed_at,
+        **same,
+    ).exclude(pk=agreement.pk):
+        old.state = SignedAgreement.State.EXPIRED
+        old.expires_on = min(old.expires_on or today, today)
+        old.decision_reason = "replaced by a later approval"
+        old.notice_expiry_sent_on = today  # nothing lapsed, so nothing to tell
+        old.save(update_fields=["state", "expires_on", "decision_reason", "notice_expiry_sent_on"])
+        record(actor, "agreement.superseded", old, after={"by": agreement.pk})
+        log_decision(old, CredentialDecision.Action.SUPERSEDED, actor, note=old.decision_reason)
     record(
         actor,
         "agreement.approved",
@@ -464,16 +487,20 @@ def agreement_expiry_run(now=None) -> dict:
             f"{user.full_name}{' ' + user.callsign if user.callsign else ''}: {when.day(expires)}"
         )
         sent30 += 1
-    # day-of notices: expired today (state now expired, expires_on == yesterday or today)
+    # day-of notices: expired and not yet told. A week back, so a night the job failed (the mail
+    # server down) delays the notice rather than losing it; the sent date keeps it to once.
     just = SignedAgreement.objects.filter(
         state=SignedAgreement.State.EXPIRED,
-        expires_on__gte=today - dt.timedelta(days=1),
+        expires_on__gte=today - dt.timedelta(days=7),
         expires_on__lte=today,
         notice_expiry_sent_on__isnull=True,
-    )
+    ).select_related("credential")
+    held = held_agreements(just.values_list("user_id", flat=True))
     expired_summary = []
     for user, items in bundle(just).items():
-        if not user.is_active or not user.has_access:
+        # Renewed since: nothing has lapsed for them.
+        items = [a for a in items if not holds_in(held, user.pk, a.credential.key, today)]
+        if not items or not user.is_active or not user.has_access:
             continue
         send(
             "agreement.expired_notice",
@@ -489,7 +516,10 @@ def agreement_expiry_run(now=None) -> dict:
         SignedAgreement.objects.filter(pk__in=[a.pk for a in items]).update(
             notice_expiry_sent_on=today
         )
-        expired_summary.append(f"{user.full_name}{' ' + user.callsign if user.callsign else ''}")
+        expired_summary.append(
+            f"{user.full_name}{' ' + user.callsign if user.callsign else ''}: "
+            f"{when.day(max(a.expires_on for a in items))}"
+        )
         sent0 += 1
     summaries = 0
     approvals_link = site + reverse("approvals")
@@ -658,7 +688,9 @@ def rotate_shared_secret(actor, plaintext: str, effective_date: dt.date) -> dict
     )
     set_shared_secret(actor, plaintext, effective_date)
     link = dj.SITE_URL + reverse("computer_password")
-    current = [u for u in User.objects.with_access() if holds(u, "it_access", today)]
+    members = list(User.objects.with_access())
+    held = held_agreements([u.pk for u in members] + list(previous_viewers))
+    current = [u for u in members if holds_in(held, u.pk, "it_access", today)]
     for u in current:
         send(
             "password.rotated",
@@ -671,7 +703,7 @@ def rotate_shared_secret(actor, plaintext: str, effective_date: dt.date) -> dict
     former = [
         u.full_name + (f" {u.callsign}" if u.callsign else "")
         for u in User.objects.filter(pk__in=previous_viewers)
-        if not holds(u, "it_access", today)
+        if not holds_in(held, u.pk, "it_access", today)
     ]
     # To whoever rotated it and to the sysadmins, who act on it on the computers (FR-34).
     readers = {actor, *User.objects.filter(is_superuser=True, is_active=True)}
@@ -695,7 +727,8 @@ def rotate_shared_secret(actor, plaintext: str, effective_date: dt.date) -> dict
 
 # Raise this whenever the rendered document changes, so every stored file is rebuilt the next
 # time it is asked for. 1: the standing band, the record of decisions, and the watermark.
-PDF_RENDER_VERSION = 1
+# 2: dates in UTC, the signer as they signed, and the title in the footer made safe.
+PDF_RENDER_VERSION = 2
 
 
 # A list item whose whole content is one paragraph. PDF/UA-1 (7.2-20) lets a list item hold only
@@ -717,41 +750,58 @@ def render_agreement_pdf(agreement: SignedAgreement) -> bytes:
     WeasyPrint is imported here so the web worker pays for it only when a PDF is made."""
     import weasyprint
     from django.template.loader import render_to_string
+    from weasyprint.urls import URLFetcher
 
-    html = render_to_string(
-        "credentials/agreement_pdf.html",
-        {
-            "a": agreement,
-            "template": agreement.template,
-            "club_name": setting("club.name", "the club"),
-            "club_short": setting("club.short_name", "the club"),
-            # The document carries its own standing and how it got there.
-            "decisions": list(agreement.decisions.order_by("at", "pk")),
-            "built_at": timezone.now(),
-            # The watermark's colour, as six hex digits: the template writes it into an SVG
-            # background, where a "#" would have to be escaped anyway.
-            "watermark": ""
-            if agreement.state == SignedAgreement.State.SIGNED
-            else watermark_background(
-                agreement.get_state_display().upper(),
-                {
+    # A record's dates are UTC (A38), whoever's request first draws it.
+    with timezone.override(dt.UTC):
+        html = render_to_string(
+            "credentials/agreement_pdf.html",
+            {
+                "a": agreement,
+                "template": agreement.template,
+                "club_name": setting("club.name", "the club"),
+                # These two are written into CSS strings, in the page's running footer.
+                "club_short": _css_text(setting("club.short_name", "the club")),
+                "css_title": _css_text(
+                    agreement.template.title if agreement.template else agreement.credential.label
+                ),
+                # The document carries its own standing and how it got there.
+                "decisions": list(agreement.decisions.order_by("at", "pk")),
+                "built_at": timezone.now(),
+                # The watermark's colour, as six hex digits: the template writes it into an SVG
+                # background, where a "#" would have to be escaped anyway.
+                "watermark": ""
+                if agreement.state == SignedAgreement.State.SIGNED
+                else watermark_background(
+                    agreement.get_state_display().upper(),
+                    {
+                        "approved": "1b6e3a",
+                        "revoked": "9b1c1c",
+                        "declined": "8a5a00",
+                        "expired": "8a5a00",
+                    }.get(agreement.state, "555555"),
+                ),
+                "watermark_color": {
                     "approved": "1b6e3a",
                     "revoked": "9b1c1c",
                     "declined": "8a5a00",
                     "expired": "8a5a00",
                 }.get(agreement.state, "555555"),
-            ),
-            "watermark_color": {
-                "approved": "1b6e3a",
-                "revoked": "9b1c1c",
-                "declined": "8a5a00",
-                "expired": "8a5a00",
-            }.get(agreement.state, "555555"),
-        },
-    )
-    return weasyprint.HTML(string=pdf_list_items(html), base_url="/").write_pdf(
-        pdf_variant="pdf/ua-1", pdf_tags=True
-    )
+            },
+        )
+    # The page carries everything it draws as data: URLs, so nothing else is ever fetched, from
+    # the network or the server's files, whatever a title manages to put into the CSS.
+    return weasyprint.HTML(
+        string=pdf_list_items(html),
+        base_url="/",
+        url_fetcher=URLFetcher(allowed_protocols={"data"}),
+    ).write_pdf(pdf_variant="pdf/ua-1", pdf_tags=True)
+
+
+def _css_text(value) -> str:
+    """Text for inside a CSS string: a line break or other control character there ends the
+    string, and what follows is read as CSS."""
+    return re.sub(r"[\x00-\x1f\x7f]", " ", str(value or ""))
 
 
 # --------------------------------------------------------------------- watermark ---
@@ -766,6 +816,7 @@ def render_agreement_pdf(agreement: SignedAgreement) -> bytes:
 # construction and the word still says what it says to a reader's eye.
 
 
+@functools.cache
 def _word_outline(word: str, size: float) -> tuple[str, float]:
     """The word as one SVG path, plus its width, from the outlines of a real font.
 
@@ -850,9 +901,9 @@ def _seal_data_uri() -> str:
     return ""
 
 
-@functools.cache
 def watermark_background(word: str, color: str) -> str:
-    """A `background-image` value: the club's seal, and the standing across it.
+    """A `background-image` value: the club's seal, and the standing across it. Only the word's
+    outline is cached: the seal is read each time, so a new logo is in the next PDF.
 
     Returns an empty string where neither can be drawn, and the page simply has no watermark.
     """

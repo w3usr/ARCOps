@@ -106,6 +106,14 @@ def _credential_word(key: str) -> str:
     return key.replace("_", " ")
 
 
+def slot_day(slot):
+    """The slot's date where the event is held, the day a credential must be valid on: an evening
+    slot west of Greenwich is already the next day in UTC."""
+    from .roster import display_zone  # roster imports this module
+
+    return slot.start.astimezone(display_zone(slot.event)).date()
+
+
 def _satisfied(rule: list[dict], people, slot, held=None) -> tuple[bool, list[str]]:
     """Does this set of people satisfy every requirement? Returns (ok, missing labels).
 
@@ -114,7 +122,7 @@ def _satisfied(rule: list[dict], people, slot, held=None) -> tuple[bool, list[st
     are carried by whoever in the slot holds them (FR-122: any role in the slot may carry
     station and IT access). `held` (credentials.held_agreements) spares a query per person.
     """
-    on = slot.start.date()
+    on = slot_day(slot)
     missing = []
     for req in rule:
         key = req["credential"]
@@ -186,7 +194,7 @@ def evaluate(slot, signups=None, held=None) -> SlotStatus:
 
     # A slot that can run is Covered, whoever it depends on: no "depends on one person" state
     # (A28).
-    low = below_preferred(slot.event, [u for u, air in people if air], slot.start.date())
+    low = below_preferred(slot.event, [u for u, air in people if air], slot_day(slot))
     status = SlotStatus("viable", [f"below preferred class ({low})"] if low else [])
     if low:
         status.below_preferred = low
@@ -201,7 +209,7 @@ def may_control(slot, signup) -> bool:
     return (
         signup.role in on_air_roles()
         and getattr(signup.user, "license", None) is not None
-        and holds(signup.user, "amateur_license", slot.start.date())
+        and holds(signup.user, "amateur_license", slot_day(slot))
     )
 
 
@@ -235,7 +243,10 @@ def checkin_opens(slot):
 
 
 def checkin_window_open(slot, now) -> bool:
-    """FR-113: from when check-in opens until the slot ends."""
+    """FR-113: from when check-in opens until the slot ends, while the event can still run: an
+    event completed early or canceled keeps its sign-ups, but its slots do not run (FR-44)."""
+    if slot.event.state in slot.event.NOT_RUNNING:
+        return False
     return checkin_opens(slot) <= now <= slot.end
 
 

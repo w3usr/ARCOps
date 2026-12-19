@@ -89,18 +89,7 @@ def test_it_sorts_by_last_name_unasked(directory):
 
 def test_every_column_sorts_and_turns_round(directory):
     c = _as(directory)
-    for key in (
-        "name",
-        "first",
-        "last",
-        "preferred",
-        "callsign",
-        "category",
-        "position",
-        "access",
-        "email",
-        "phone",
-    ):
+    for key in ("fullname", "callsign", "class", "category", "position", "status", "access"):
         up = c.get(f"/members/?sort={key}&dir=asc")
         down = c.get(f"/members/?sort={key}&dir=desc")
         assert up.status_code == down.status_code == 200, key
@@ -108,7 +97,7 @@ def test_every_column_sorts_and_turns_round(directory):
 
 
 def test_the_heading_says_which_way_it_is_sorted(directory):
-    body = _as(directory).get("/members/?sort=first&dir=desc").content.decode()
+    body = _as(directory).get("/members/?sort=callsign&dir=desc").content.decode()
     assert 'aria-sort="descending"' in body
     assert body.count('aria-sort="none"') >= 5, "the other columns say they are not sorted"
 
