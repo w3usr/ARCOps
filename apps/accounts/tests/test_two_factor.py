@@ -65,7 +65,7 @@ def test_turning_it_on_makes_sign_in_ask():
     client, _ = _sign_in()
     client.post("/me/two-step/", {"state": "on"})
     member.refresh_from_db()
-    assert member.two_factor_enabled and member.two_factor_enabled_at
+    assert member.two_factor_enabled
     assert AuditLog.objects.filter(action="two_factor.enabled").exists()
 
     client, response = _sign_in()

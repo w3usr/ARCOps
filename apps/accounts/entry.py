@@ -25,6 +25,7 @@ from apps.ops.audit import record
 from apps.ops.config import setting
 from apps.ops.groups import people_who_may
 
+from .addresses import AddressInUse
 from .models import Address, EntryLink, User
 
 # An identifier rather than the product's name (see apps/accounts/addresses.py): changing it
@@ -114,6 +115,19 @@ def send_verification(user: User, base_url: str) -> None:
     send(key, user, "account", {"link": url, "days": verification_days()})
 
 
+def holders_of(email: str):
+    """The accounts an address keeps a join out for: all of them, confirmed or not, except a
+    community join whose address was never confirmed. That account exists only once it is
+    (FR-121), so whoever typed someone else's address there does not keep its owner out."""
+    return User.objects.by_address(email).exclude(
+        joined_via__isnull=False,
+        is_active=False,
+        last_login__isnull=True,
+        suspended_at__isnull=True,
+        archived_at__isnull=True,
+    )
+
+
 def join_through_link(
     link: EntryLink, *, email: str, password: str, category: str, base_url: str, **profile
 ) -> User | None:
@@ -126,19 +140,34 @@ def join_through_link(
         # The link's row lock makes a second join at the same moment wait and then count this one,
         # so a cap holds on Postgres too (SQLite's IMMEDIATE mode does it there).
         link = EntryLink.objects.select_for_update().get(pk=link.pk)
-        if link.why_closed() or User.objects.by_address(email).exists():
+        # Every holder but a community join never confirmed, and that one too when it is this
+        # same form sent twice: same link, same password. Anybody else's join waits beside it,
+        # and the first address confirmed from its mailbox wins (FR-121).
+        if (
+            link.why_closed()
+            or holders_of(email).exists()
+            or any(
+                u.check_password(password)
+                for u in User.objects.by_address(email).filter(joined_via=link)
+            )
+        ):
             return None
-        user = User.objects.create_user(
-            email=email,
-            password=password,
-            category=category if is_class else "community",
-            groups=["member"] if is_class else [],
-            joined_via=link,
-            verification_deadline=now + timedelta(days=verification_days()) if is_class else None,
-            joined_with=email if is_class else "",
-            confirmed=False,  # they typed it; the link they are sent proves it
-            **profile,
-        )
+        try:
+            user = User.objects.create_user(
+                email=email,
+                password=password,
+                category=category if is_class else "community",
+                groups=["member"] if is_class else [],
+                joined_via=link,
+                verification_deadline=now + timedelta(days=verification_days())
+                if is_class
+                else None,
+                joined_with=email if is_class else "",
+                confirmed=False,  # they typed it; the link they are sent proves it
+                **profile,
+            )
+        except AddressInUse:  # it signs another class-link joiner in while their window is open
+            return None
         if not is_class:
             user.is_active = False  # exists only once the address is confirmed
             user.save(update_fields=["is_active"])

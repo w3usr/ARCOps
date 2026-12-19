@@ -72,11 +72,9 @@ def two_factor(request):
             )
             return redirect("mfa_index")
         user.two_factor_enabled = True
-        # Where the club requires it, this date is the grace period's start (mfa.deadline), so
-        # switching on again never restarts it: add a key, switch on, delete it, repeat.
-        if not (mfa.is_required(user) and user.two_factor_enabled_at):
-            user.two_factor_enabled_at = timezone.now()
-        user.save(update_fields=["two_factor_enabled", "two_factor_enabled_at"])
+        # The date beside it is the grace period's start (mfa.deadline), which only the club's
+        # requirement sets: a choice made long ago must not have used one up.
+        user.save(update_fields=["two_factor_enabled"])
         record(user, "two_factor.enabled", user)
         messages.success(request, "Two-step verification is on. Sign-in will ask for it.")
     elif mfa.is_required(user):

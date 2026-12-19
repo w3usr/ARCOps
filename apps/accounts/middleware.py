@@ -87,7 +87,12 @@ def _two_factor_gate(request, user):
     """
     from . import mfa
 
-    if not mfa.is_required(user) or mfa.has_factor(user):
+    required = mfa.is_required(user)
+    if not required and user.two_factor_enabled_at:
+        # Not required any more: a requirement made again later starts a fresh grace period.
+        user.two_factor_enabled_at = None
+        user.save(update_fields=["two_factor_enabled_at"])
+    if not required or mfa.has_factor(user):
         return None
     if not user.two_factor_enabled_at:
         user.two_factor_enabled_at = timezone.now()

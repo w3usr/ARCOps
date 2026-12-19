@@ -30,16 +30,36 @@ def too_many_requests(request):
     return render(request, "429.html", status=429)
 
 
+def _straight_to_app_server(request) -> bool:
+    """Made on the server itself, not through the web server in front. That one sets X-Real-IP
+    and X-Forwarded-For on everything it passes on (client_ip relies on it too) and a visitor
+    cannot remove them; the peer is then the local socket or loopback."""
+    meta = request.META
+    return (
+        not meta.get("HTTP_X_REAL_IP")
+        and not meta.get("HTTP_X_FORWARDED_FOR")
+        and meta.get("REMOTE_ADDR", "") in ("", "127.0.0.1", "::1")
+    )
+
+
 def healthz(request):
-    """Database reachability, the last ULS sync, and outbox failures in the last day."""
+    """Database reachability for anyone; for a sysadmin, or a request made on the server, also
+    the last ULS sync, outbox failures in the last day, and every job's last success."""
     status = 200
-    body = {"version": settings.APP_VERSION, "db": "ok"}
+    body = {"db": "ok"}
     try:
         with connection.cursor() as cur:
             cur.execute("SELECT 1")
     except Exception as exc:  # noqa: BLE001
         body["db"] = f"error: {exc.__class__.__name__}"
         status = 503
+    user = getattr(request, "user", None)  # the self-check's in-process request has none
+    if status != 200 or not (
+        _straight_to_app_server(request)
+        or (user is not None and user.is_authenticated and user.may("view_job_status"))
+    ):
+        return JsonResponse(body, status=status)
+    body["version"] = settings.APP_VERSION
     last = JobRun.objects.filter(name="uls:sync", outcome="ok").order_by("-finished").first()
     body["last_uls_sync"] = last.finished.isoformat() if last and last.finished else None
     since = timezone.now() - timedelta(hours=24)

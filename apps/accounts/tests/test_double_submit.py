@@ -91,7 +91,8 @@ def test_the_join_form_answers_a_beaten_submit_as_for_any_taken_address(monkeypa
     r = Client().post(f"/join/{link.token}/form/", form)
     assert r.status_code == 200 and "Check your email" in r.content.decode()
     assert User.objects.by_address("new@example.org").count() == 1
-    assert Outbox.objects.filter(body_html__contains="already has an account").exists()
+    # Told by the message the first submit sent; a community join never confirmed hears nothing more.
+    assert Outbox.objects.filter(subject__startswith="Confirm your address").count() == 1
 
 
 def test_a_minor_invitation_without_an_address_admits_one_minor_for_two_submits():

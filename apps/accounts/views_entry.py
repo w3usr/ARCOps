@@ -243,7 +243,7 @@ def _address_taken_page(request, link, email):
     """The same page as success; the person is told by email instead."""
     from apps.comms.services import send
 
-    existing = User.objects.by_address(email).first()
+    existing = entry.holders_of(email).first()
     if existing:
         send("account.address_in_use", existing, "account")
     return render(request, "accounts/join_sent.html", {"link": link, "email": email})
@@ -339,7 +339,8 @@ def join_form(request, token):
                 return render(
                     request, "accounts/join_sent.html", {"link": link, "email": d["email"]}
                 )
-            elif refusal or User.objects.by_address(d["email"]).first():
+            # A community join never confirmed neither stops this one nor hears of it.
+            elif refusal or entry.holders_of(d["email"]).exists():
                 return _address_taken_page(request, link, d["email"])
             else:
                 user = entry.join_through_link(
@@ -399,9 +400,8 @@ def return_through(request, token):
         return page
     form = SetPasswordForm(user, request.POST or None)
     if request.method == "POST" and form.is_valid():
-        user = bring_back(
-            link.created_by or user, user, form.cleaned_data["new_password1"], reviewed=False
-        )
+        # Their own act from their own mailbox: whoever made the link did nothing here.
+        user = bring_back(user, user, form.cleaned_data["new_password1"], reviewed=False)
         entry.returned_through(link, user)
         if user.is_provisional:  # never admitted: back in the officers' review queue (FR-121)
             entry.notify_officers_of_provisional(user, _base(request))

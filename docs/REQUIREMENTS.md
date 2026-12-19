@@ -3845,7 +3845,35 @@ setup checklist's line for it open.
 
 **Decided** by SK on 2026-12-18. *Record:* this addendum.
 
+### A67. FR-120, FR-121: a second join through the same link waits beside the first
+
+**Original (FR-120, FR-121).** Responses to the join form never reveal whether an address is
+in use, and a community joiner becomes an account only once their address is confirmed.
+
+**Decision.** A join through a community link with an address that another join through the same
+link holds unconfirmed is no longer refused. Both wait, each sent its own confirmation link, and
+the first address confirmed from its mailbox takes it; the other link then says the address is
+taken. Only the same form sent twice, with the same password, makes no second account. Before, a
+person who typed someone else's address kept its owner out of that link. This follows the
+sign-in library's documented approach (several sign-ups may share an unconfirmed address, and
+only one can ever confirm it) and the published guidance on accounts claimed before their owner
+arrives (an account is usable only once the mailbox proves it).
+
+**Decided** by SK on 2026-12-19. *Record:* this addendum.
+
+### A68. §2.6: a grace period's start is set only by the club's requirement
+
+**Original (§2.6).** A level the club requires two-step verification of is told first, and sent
+to enroll once the club's grace period has passed.
+
+**Decision.** The grace period counts from the first time the requirement meets the account, never
+from when the member chose to turn the step on. Turning it on no longer dates the account, and a
+date left from that is cleared once, so a member who chose it long ago and later lost their key is
+given the full grace period when the club starts requiring it.
+
+**Decided** by SK on 2026-12-19. *Record:* this addendum.
+
 <sub>Addendum drafted by Claude (Anthropic), `claude-opus-5-5`, at SK's direction on 2026-10-19
-(A1 to A4), 2026-10-22 (A5 to A8), 2026-10-26 (A9, A10), 2026-10-27 (A11), 2026-10-30 (A12), 2026-10-31 (A13, A12's amendment), 2026-11-03 (A14), 2026-11-05 (A15), 2026-11-06 (A16) and 2026-11-10 (A17, A18), and with `claude-fable-5-2` on 2026-11-11 (A19 to A23), and with `claude-opus-5-5` on 2026-11-12 (A24 to A27), 2026-11-16 (A28 to A35) and 2026-11-17 (A36, A37), 2026-11-18 (A38), 2026-11-19 (A39), 2026-11-23 (A40 to A42) 2026-11-24 (A43 to A45), 2026-11-25 (A46), 2026-11-26 (A47, A48), 2026-11-27 (A49), 2026-11-30 (A50, A51), 2026-12-08 (A52 to A56), 2026-12-09 (A57 to A59), 2026-12-10 (A60), 2026-12-11 (A61), 2026-12-15 (A62), 2026-12-16 (A63) and 2026-12-18 (A64 to A66), from the dated decision records named
+(A1 to A4), 2026-10-22 (A5 to A8), 2026-10-26 (A9, A10), 2026-10-27 (A11), 2026-10-30 (A12), 2026-10-31 (A13, A12's amendment), 2026-11-03 (A14), 2026-11-05 (A15), 2026-11-06 (A16) and 2026-11-10 (A17, A18), and with `claude-fable-5-2` on 2026-11-11 (A19 to A23), and with `claude-opus-5-5` on 2026-11-12 (A24 to A27), 2026-11-16 (A28 to A35) and 2026-11-17 (A36, A37), 2026-11-18 (A38), 2026-11-19 (A39), 2026-11-23 (A40 to A42) 2026-11-24 (A43 to A45), 2026-11-25 (A46), 2026-11-26 (A47, A48), 2026-11-27 (A49), 2026-11-30 (A50, A51), 2026-12-08 (A52 to A56), 2026-12-09 (A57 to A59), 2026-12-10 (A60), 2026-12-11 (A61), 2026-12-15 (A62), 2026-12-16 (A63) 2026-12-18 (A64 to A66) and 2026-12-19 (A67, A68), from the dated decision records named
 in each entry; the requirements above are unchanged.
 <br>Co-Authored-By: Claude Opus 5.5 &lt;noreply@anthropic.com&gt;</sub>

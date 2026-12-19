@@ -485,6 +485,10 @@ def signup_no_show(request, signup_id):
     event = su.slot.event
     if not request.user.can_captain(event):
         raise Http404
+    # Without a check-in there is no credit to remove; the mark would only lock the sign-up in.
+    if not su.no_show and not su.checked_in_at:
+        messages.error(request, "Only a checked-in sign-up can be marked a no-show.")
+        return redirect("slot_detail", pk=event.pk, slot_id=su.slot_id)
     su.no_show = not su.no_show
     su.save(update_fields=["no_show"])
     record(request.user, "signup.no_show" if su.no_show else "signup.no_show_undone", su)

@@ -190,6 +190,8 @@ class User(AbstractBaseUser, PermissionsMixin):
     # happens because somebody turned it on, and each member may turn it on or off (§2.6,
     # apps/accounts/mfa.py).
     two_factor_enabled = models.BooleanField(default=False)
+    # Despite the name: when the club's requirement first met this account unenrolled, the
+    # start of its grace period (mfa.deadline); turning it on by choice leaves it alone.
     two_factor_enabled_at = models.DateTimeField(null=True, blank=True)
     is_active = models.BooleanField(default=True)
     date_joined = models.DateTimeField(default=timezone.now)

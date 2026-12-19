@@ -1569,7 +1569,25 @@ Four migrations from the month before had that shape. From now on:
 **Decided** by SK on 2026-12-18, choosing the rule and a guard over leaving it for review.
 *Record:* this addendum.
 
+### A45. TR-33: a visitor's `/healthz` says only whether the database answers
+
+**Original (TR-33).** "`/healthz` returns the database's reachability, the last `uls:sync` time,
+and the outbox failure count, and is what `deploy/run-remote.sh status` reads."
+
+**Decision.** Anyone on the internet could read the full answer: the release, every job's last
+success, whether mail is on, and the day's mail failures and server errors, at about 45 queries a
+request. A visitor now gets `{"db": "ok"}` (or the error) with 200 or 503, from one query. The
+full answer, as TR-33 describes it, goes to a request made on the server itself, which is how the
+deploy, the self-check and the status read fetch it, and to a signed-in member who may see job
+status. A request counts as made on the server when it carries neither `X-Real-IP` nor
+`X-Forwarded-For` and comes from the local socket or loopback: the web server in front sets both
+headers on everything it passes on, and a visitor cannot remove them. A front end that stops
+setting them would show visitors the full answer again.
+
+**Decided** by SK on 2026-12-18, approving the fix to the audit's finding.
+*Record:* this addendum.
+
 <sub>Addendum drafted by Claude (Anthropic), `claude-opus-5-5`, at SK's direction on 2026-10-19
-(A1 to A4), 2026-10-20 (A5), 2026-10-26 (A6), 2026-10-28 (A7), 2026-10-30 (A8), 2026-11-03 (A9), 2026-11-06 (A10), 2026-11-12 (A11), 2026-11-16 (A12, A13), 2026-11-19 (A14, A15), 2026-11-23 (A16 to A19), 2026-11-24 (A20), 2026-11-25 (A21 to A27), 2026-11-27 (A28 and its amendment, A29), 2026-11-30 (A30 to A33), 2026-12-03 (A34, A35), 2026-12-04 (their merge and adoption) 2026-12-08 (A36), 2026-12-09 (A37) 2026-12-10 (A38, A39), 2026-12-11 (A40), 2026-12-14 (A41), 2026-12-15 (A42, A43) and 2026-12-18 (A44), from the dated decision records named in each entry; the
+(A1 to A4), 2026-10-20 (A5), 2026-10-26 (A6), 2026-10-28 (A7), 2026-10-30 (A8), 2026-11-03 (A9), 2026-11-06 (A10), 2026-11-12 (A11), 2026-11-16 (A12, A13), 2026-11-19 (A14, A15), 2026-11-23 (A16 to A19), 2026-11-24 (A20), 2026-11-25 (A21 to A27), 2026-11-27 (A28 and its amendment, A29), 2026-11-30 (A30 to A33), 2026-12-03 (A34, A35), 2026-12-04 (their merge and adoption) 2026-12-08 (A36), 2026-12-09 (A37) 2026-12-10 (A38, A39), 2026-12-11 (A40), 2026-12-14 (A41), 2026-12-15 (A42, A43) and 2026-12-18 (A44, A45), from the dated decision records named in each entry; the
 technical requirements above are unchanged.<br>Co-Authored-By: Claude Opus 5.5
 &lt;noreply@anthropic.com&gt;</sub>

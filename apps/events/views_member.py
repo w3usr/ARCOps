@@ -385,7 +385,13 @@ def health_overview(request):
     if not request.user.may("manage_events"):
         raise Http404
     now = timezone.now()
-    weeks = int(request.GET.get("weeks") or setting("defaults.health_overview_weeks", 6))
+    weeks = int(setting("defaults.health_overview_weeks", 6))
+    try:
+        asked = int(request.GET.get("weeks", ""))
+    except ValueError:
+        asked = 0
+    if 1 <= asked <= 52:  # anything else: the club's default
+        weeks = asked
     until = now + timedelta(weeks=weeks)
     rows = []
     for e in Event.objects.filter(
