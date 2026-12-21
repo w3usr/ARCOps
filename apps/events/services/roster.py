@@ -113,6 +113,18 @@ def present(
     return Presentation("covered", "Covered")
 
 
+def class_counts(signups) -> str:
+    """FR-121: what a Provisional member sees of a slot's people, e.g. '1 G, 2 U'.
+
+    C, R, and M are a club, a RACES station, and a military recreation station: the FCC
+    gives none of them an operator class, so they sit below the ladder and above the
+    people holding no license at all.
+    """
+    order = "EAGTNCRMU"
+    counts = Counter(su.user.license_letter for su in signups)
+    return ", ".join(f"{counts[k]} {k}" for k in order if k in counts)
+
+
 @dataclass
 class Cell:
     slot: Slot
@@ -129,15 +141,7 @@ class Cell:
 
     @property
     def class_counts(self) -> str:
-        """FR-121: what a Provisional member sees of a slot's people, e.g. '1 G, 2 U'.
-
-        C, R, and M are a club, a RACES station, and a military recreation station: the FCC
-        gives none of them an operator class, so they sit below the ladder and above the
-        people holding no license at all.
-        """
-        order = "EAGTNCRMU"
-        counts = Counter(su.user.license_letter for su in self.signups)
-        return ", ".join(f"{counts[k]} {k}" for k in order if k in counts)
+        return class_counts(self.signups)
 
 
 @dataclass

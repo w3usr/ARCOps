@@ -651,3 +651,67 @@ def test_the_digest_reads_the_settings_once_however_many_it_goes_to():
         counts.append(sum("ops_clubsetting" in q["sql"] for q in ctx.captured_queries))
         User.objects.filter(pk__in=[p.pk for p in people]).delete()
     assert counts[0] == counts[1], counts
+
+
+def test_a_provisional_readers_reminder_names_nobody_and_gives_the_clubs_address():
+    """§2.1, FR-121: someone not yet admitted sees no other names or contact details, in a
+    reminder as on the roster: counts by class, no control operator, and the club's address in
+    place of the captains' and advisors'. A member's reminder in the same slot is unchanged."""
+    now = timezone.now()
+    ClubSetting.objects.update_or_create(
+        key="club.contact_email", defaults={"value": "club@example.org"}
+    )
+    cap = _user(
+        "cap@example.org", "officer", first_name="Cap", last_name="Tain", cell_phone="555-0100"
+    )
+    _user("adv@example.org", "advisor", first_name="Dee", last_name="Visor", cell_phone="555-0199")
+    mem = _user("mem@example.org", first_name="Ann", last_name="Other", callsign="N0ANN")
+    new = _user("new@example.org", "provisional", first_name="Neu", last_name="Comer")
+    e, slots = _event(now + timedelta(hours=20), captain=cap)
+    SignUp.objects.create(slot=slots[0], user=mem, role="operator")
+    SignUp.objects.create(slot=slots[0], user=new, role="observer")
+    notify.send_reminders(now)
+    body = _msgs(new, "reminder").get().body_html
+    for hidden in ("Ann", "N0ANN", "Cap", "Tain", "cap@example.org", "555-0100", "Dee", "555-0199"):
+        assert hidden not in body, hidden
+    assert "Control operator" not in body
+    assert "<strong>With you:</strong> 1 " in body and "club@example.org" in body
+    theirs = _msgs(mem, "reminder").get().body_html
+    assert (
+        "Neu" in theirs and "Cap Tain" in theirs and "555-0100" in theirs and "Dee Visor" in theirs
+    )
+
+
+def test_a_provisional_readers_day_reminder_names_nobody_either():
+    """The day's reminder (A49) follows the same rule for each of its slots."""
+    cap = _user(
+        "cap@example.org", "officer", first_name="Cap", last_name="Tain", cell_phone="555-0100"
+    )
+    mem = _user("mem@example.org", first_name="Ann", last_name="Other")
+    new = _user("new@example.org", "provisional", first_name="Neu", last_name="Comer")
+    start = _local_morning(3)
+    e, slots = _event(start, hours=2, captain=cap)
+    for s in slots:
+        SignUp.objects.create(slot=s, user=mem, role="operator")
+        SignUp.objects.create(slot=s, user=new, role="observer")
+    notify.send_reminders(start - timedelta(hours=23))
+    body = _msgs(new, "reminder").get().body_html
+    assert "2 slots" in body and "Ann" not in body and "Cap" not in body and "555-0100" not in body
+    assert body.count("<strong>With you:</strong> 1 ") == 2
+
+
+def test_a_locked_rosters_cannot_link_names_no_captain_to_a_provisional_reader():
+    """FR-44 sends a late change to a captain; FR-121 keeps their names from someone not yet
+    admitted, who is pointed to the club's address instead."""
+    now = timezone.now()
+    ClubSetting.objects.update_or_create(
+        key="club.contact_email", defaults={"value": "club@example.org"}
+    )
+    cap = _user("cap@example.org", "officer", first_name="Cap", last_name="Tain")
+    new = _user("new@example.org", "provisional", first_name="Neu", last_name="Comer")
+    e, slots = _event(now + timedelta(hours=5), captain=cap)
+    su = SignUp.objects.create(slot=slots[0], user=new, role="observer")
+    Event.objects.filter(pk=e.pk).update(state=Event.State.LOCKED)
+    r = Client().get(f"/events/cannot/{notify.confirm_token(su, 'cannot')}/")
+    body = r.content.decode()
+    assert r.status_code == 409 and "Cap" not in body and "club@example.org" in body

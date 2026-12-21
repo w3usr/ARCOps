@@ -288,7 +288,12 @@ def cannot_by_token(request, token):
         return render(request, "events/token_kept.html", {"why": su.kept}, status=409)
     event = su.slot.event
     if event.state == Event.State.LOCKED:  # FR-44, as the signed-in cancel
-        captains = ", ".join(c.user.short_name for c in event.captaincies.select_related("user"))
+        # FR-121: someone not yet admitted sees no other names; the club's address still shows.
+        captains = (
+            ", ".join(c.user.short_name for c in event.captaincies.select_related("user"))
+            if su.user.is_member
+            else ""
+        )
         why = "The roster is locked, so a late change goes through a captain" + (
             f": {captains}." if captains else "."
         )

@@ -6643,3 +6643,11 @@ carries the actual running model ID.
 - **Nature of Contribution**: Code generation; tests; research (Django migration docs, allauth configuration docs, the pre-hijacked accounts paper). Every fix began from a test that failed for the stated reason. tools/check.sh quick all clear (95% coverage); the accessibility suite passed in Chromium and WebKit before the last two changes, which touch no page (Firefox left to CI); the migration was not run on Postgres.
 - **Human Review Status**: Pending review
 - **Git Hash**: de31dfa
+
+## [2026-12-21 09:59 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: Security audit 2.1: the clean-tree medium-effort Claude Security scan of the events views, notify service and token/list/detail templates (three findings; the earlier javascript: link finding stays fixed), then, at SK's request, one fix per finding with tests.
+- **Sections/Files Affected**: apps/events/services/notify.py and roster.py (a reminder to someone not yet admitted as a member gives counts by class instead of names, no control operator, and the club's contact address instead of the captains' and advisors' contact details; the count by class shared with the roster); apps/events/views.py (the locked roster's cannot-make-it page names no captain to such a reader; the confirm, confirm-all and cannot-make-it links refuse a minor's sign-up unless a guardian is signed in and acting for them); templates/events/token_kept.html (its comment); apps/ops/views.py (every branding file is served with a Content-Security-Policy that allows no script and sandboxes it); tests in apps/events/tests/test_notify.py and apps/ops/tests/test_settings_and_privacy.py.
+- **Nature of Contribution**: Analysis (security scan); code generation; tests. Each finding's new tests failed before its fix and pass after it. tools/check.sh quick all clear before each commit; the accessibility sweep passes in Chromium and WebKit (Firefox left to CI).
+- **Human Review Status**: Pending review
+- **Git Hash**: [F1] pending; [F2] pending; [F3] pending

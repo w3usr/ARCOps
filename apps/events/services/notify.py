@@ -27,7 +27,7 @@ from apps.ops.templatetags.labels import role_label
 from apps.ops.when import day as plain_day
 
 from ..models import Event, SignUp, Slot, SlotWarning, Waitlist
-from .roster import UTC, _span, display_zone
+from .roster import UTC, _span, class_counts, display_zone
 from .viability import evaluate, held_for, needs_from_reasons
 
 CONFIRM_SALT = "signup-confirm"
@@ -243,12 +243,14 @@ def drop_empty_sections(html: str) -> str:
 
 
 def _slot_lines(su: SignUp) -> dict:
-    """What a reminder says about one slot of the reader's."""
+    """What a reminder says about one slot of the reader's. A reader not yet admitted as a member
+    gets counts by class instead of names, and no control operator, as on the roster (FR-121)."""
     slot = su.slot
-    co = evaluate(slot).control_operator
+    member = su.user.is_member
+    co = evaluate(slot).control_operator if member else None
     place = slot.position.location
     local = display_zone(slot.event)
-    others = slot.signups.select_related("user").exclude(pk=su.pk)
+    others = list(slot.signups.select_related("user").exclude(pk=su.pk))
     return {
         "role": role_label(su.role),
         "when_lead": when_text(slot, UTC),
@@ -257,25 +259,35 @@ def _slot_lines(su: SignUp) -> dict:
         "location": ", ".join(x for x in (place.name, place.address) if x),
         "position": slot.position.name,
         "control_operator": co.short_name if co else "",
-        "others": ", ".join(s.user.short_name_lettered for s in others),
+        "others": (
+            ", ".join(s.user.short_name_lettered for s in others)
+            if member
+            else class_counts(others)
+        ),
         "confirm_link": dj.SITE_URL + reverse("confirm_by_token", args=[confirm_token(su)]),
         "cannot_link": dj.SITE_URL + reverse("cannot_by_token", args=[confirm_token(su, "cannot")]),
     }
 
 
-def _shared_lines(event: Event, places: list) -> dict:
+def _shared_lines(event: Event, places: list, member: bool = True) -> dict:
     """What a reminder says once, however many slots it covers: each location's directions and
     notes, then the event's (FR-51, FR-77), and who to contact. The person is signed up there, so
-    a private residence's are theirs to read."""
+    a private residence's are theirs to read. A reader not yet admitted as a member sees no other
+    names or contact details (§2.1, FR-121), so the club's own address stands in for the
+    captains and advisors."""
     kbyg = ""
     for place in places:
         directions = drop_empty_sections(place.directions_html)
         kbyg += (
             f"<h2>Getting to {escape(place.name)}</h2>{directions}" if directions else ""
         ) + drop_empty_sections(place.kbyg_html)
+    kbyg += drop_empty_sections(event.kbyg_html) + _contest_kbyg(event)
+    if not member:
+        club = setting("club.contact_email", "")
+        return {"kbyg": kbyg, "captains": [club] if club else [], "advisors": []}
     caps = captains_of(event)
     return {
-        "kbyg": kbyg + drop_empty_sections(event.kbyg_html) + _contest_kbyg(event),
+        "kbyg": kbyg,
         "captains": [contact_line(c) for c in caps],
         "advisors": [contact_line(a) for a in advisors() if a not in caps],
     }
@@ -287,7 +299,7 @@ def send_one_reminder(su: SignUp, now: datetime | None = None) -> None:
     ctx = {
         "event": event,
         **_slot_lines(su),
-        **_shared_lines(event, [su.slot.position.location]),
+        **_shared_lines(event, [su.slot.position.location], su.user.is_member),
     }
     send("reminder", su.user, "reminder", ctx, link=slot_link(su.slot))
     su.reminder_sent_at = now
@@ -309,7 +321,7 @@ def send_day_reminder(signups: list[SignUp], now: datetime | None = None) -> Non
         "slots": slots,
         "confirm_link": dj.SITE_URL
         + reverse("confirm_all_by_token", args=[confirm_all_token(signups)]),
-        **_shared_lines(event, places),
+        **_shared_lines(event, places, signups[0].user.is_member),
     }
     send("reminder.day", signups[0].user, "reminder", ctx)
     SignUp.objects.filter(pk__in=[su.pk for su in signups]).update(reminder_sent_at=now)
