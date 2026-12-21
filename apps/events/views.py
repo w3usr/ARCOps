@@ -231,6 +231,21 @@ def cancel_signup(request, signup_id):
     return redirect("event_detail", pk=slot.event.pk)
 
 
+def _minor_refused(request, su: SignUp):
+    """§2.4: a member under 18 cannot confirm or cancel; their guardian does, acting for them.
+    A reminder's links work signed out, where nobody can tell the minor from a guardian, so a
+    minor's sign-up changes through them only with a guardian signed in and acting."""
+    if su.user.under_18 and not (
+        request.user == su.user and getattr(request, "acting_guardian", None)
+    ):
+        why = (
+            "A sign-up of a member under 18 is changed by their guardian: ask your guardian, "
+            "who can do it from their own account, acting for you."
+        )
+        return render(request, "events/token_kept.html", {"why": why}, status=403)
+    return None
+
+
 def confirm_by_token(request, token):
     """FR-72, FR-100: the confirm link in a reminder works without signing in. A used or expired
     token shows a clear message and a route to sign in. Addendum A59: the link opens a page whose
@@ -240,6 +255,8 @@ def confirm_by_token(request, token):
     su = signup_from_token(token)
     if su is None:
         return render(request, "events/token_invalid.html", status=410)
+    if refused := _minor_refused(request, su):
+        return refused
     already = su.confirmed_at is not None
     if not already and request.method != "POST":
         return render(request, "events/token_confirmed.html", {"signup": su, "ask": True})
@@ -260,6 +277,8 @@ def confirm_all_by_token(request, token):
     if not found or not found[0]:
         return render(request, "events/token_invalid.html", status=410)
     signups, left_out = found
+    if refused := _minor_refused(request, signups[0]):  # one token, one member
+        return refused
     already = all(su.confirmed_at for su in signups)
     context = {"signups": signups, "left_out": left_out, "already": already}
     if not already and request.method != "POST":  # A59, as the single confirm link
@@ -280,6 +299,8 @@ def cannot_by_token(request, token):
     su = signup_from_token(token, "cannot")
     if su is None:
         return render(request, "events/token_invalid.html", status=410)
+    if refused := _minor_refused(request, su):
+        return refused
     if request.method == "GET" and request.GET.get("kept"):
         # Keep it: say so here, signed out as well as in; My schedule would ask for a sign-in.
         # Nothing is recorded, and keeping a slot is not confirming attendance.

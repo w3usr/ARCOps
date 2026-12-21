@@ -539,7 +539,8 @@ def test_cannot_make_one_then_confirm_the_rest():
 
 def test_a_minors_day_reminder_reaches_every_guardian_and_names_the_minor():
     """FR-70 and addendum A41, for the day's reminder (A49): one message, to the minor and each
-    active guardian, saying whose it is; its confirm-all link works from the guardian's copy."""
+    active guardian, saying whose it is; its confirm-all link works for a guardian acting for
+    the minor."""
     import re
 
     from django.core import mail
@@ -566,7 +567,14 @@ def test_a_minors_day_reminder_reaches_every_guardian_and_names_the_minor():
     sent_to = {a for msg in mail.outbox for a in msg.to}
     assert {"mum@example.org", "dad@example.org"} <= sent_to
     link = re.search(r'href="[^"]*(/events/confirm-all/[^"]+)"', m.body_html).group(1)
-    assert b"down for 2 slots" in Client().post(link).content
+    # §2.4: signed out, the minor and a guardian look alike, so the link changes nothing there;
+    # a guardian signed in and acting for the minor confirms with it.
+    assert Client().post(link).status_code == 403
+    assert not SignUp.objects.filter(user=kid, confirmed_at__isnull=False).exists()
+    c = Client()
+    c.force_login(mum)
+    c.post(f"/me/wards/{kid.pk}/act/")
+    assert b"down for 2 slots" in c.post(link).content
     assert SignUp.objects.filter(user=kid, confirmed_at__isnull=False).count() == 2
 
 
@@ -715,3 +723,31 @@ def test_a_locked_rosters_cannot_link_names_no_captain_to_a_provisional_reader()
     r = Client().get(f"/events/cannot/{notify.confirm_token(su, 'cannot')}/")
     body = r.content.decode()
     assert r.status_code == 409 and "Cap" not in body and "club@example.org" in body
+
+
+def test_a_minors_reminder_links_change_nothing_unless_a_guardian_acts_for_them():
+    """§2.4: a member under 18 cannot confirm or cancel. The reminder's links work signed out,
+    where the minor cannot be told from a guardian, so they refuse a minor's sign-up there, and
+    for a guardian signed in as themselves; acting for the minor, the guardian can."""
+    from apps.accounts.guardian import link_guardian
+
+    off = _user("off@example.org", "officer", first_name="Ann", last_name="Officer")
+    kid = _user("kid@example.org", first_name="Kim", last_name="Minor", under_18=True)
+    mum = _user("mum@example.org", first_name="Pat", last_name="Parent")
+    link_guardian(off, kid, mum)
+    e, slots = _event(timezone.now() + timedelta(hours=20))
+    su = SignUp.objects.create(slot=slots[0], user=kid, role="observer")
+    confirm = f"/events/confirm/{notify.confirm_token(su)}/"
+    cannot = f"/events/cannot/{notify.confirm_token(su, 'cannot')}/"
+    signed_out, as_mum = Client(), Client()
+    as_mum.force_login(mum)
+    for c in (signed_out, as_mum):
+        for path in (confirm, cannot):
+            for r in (c.get(path), c.post(path)):
+                assert r.status_code == 403 and "ask your guardian" in r.content.decode()
+    su.refresh_from_db()
+    assert su.confirmed_at is None
+    as_mum.post(f"/me/wards/{kid.pk}/act/")
+    assert b"Confirmed, thank you" in as_mum.post(confirm).content
+    assert b"Sign-up canceled" in as_mum.post(cannot).content
+    assert not SignUp.objects.filter(pk=su.pk).exists()

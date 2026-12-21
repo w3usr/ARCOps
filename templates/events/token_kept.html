@@ -2,8 +2,8 @@
 {% block title %}Sign-up kept · {{ club.short_name }} · {{ product.name }}{% endblock %}
 {% block content %}
   {% comment %}A reminder's I cannot make it link on a sign-up that stays in the record: the event
-is over, or attendance is recorded. Or the roster is locked (FR-44). Nothing
-  changes.{% endcomment %}
+is over, or attendance is recorded. Or the roster is locked (FR-44). Or the sign-up is a
+  minor's, which only a guardian acting for them changes (§2.4). Nothing changes.{% endcomment %}
   <h1>Nothing changed</h1>
   <p>{{ why }}{% if club.contact_email %} The club: <a href="mailto:{{ club.contact_email }}">{{ club.contact_email }}</a>.{% endif %}</p>
   <div class="actions"><c-button href="{% url 'account_login' %}?next={% url 'my_schedule' %}">Sign in to see your schedule</c-button></div>
