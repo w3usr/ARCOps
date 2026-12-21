@@ -285,3 +285,20 @@ def test_a_stored_empty_sending_address_leaves_password_reset_mail_working(setti
     r = Client().post("/accounts/password/reset/", {"email": u.email})
     assert r.status_code == 302 and len(mail.outbox) == 1
     assert mail.outbox[0].from_email.endswith("<ops@example.org>")
+
+
+def test_a_branding_file_is_served_sandboxed_so_script_in_an_svg_never_runs(settings, tmp_path):
+    """FR-89: an uploaded image is served from this site, and an SVG opened by its own URL would
+    run any script inside it as a page here. Every branding file carries a policy that allows no
+    script and sandboxes it, an SVG already on disk included; an <img> shows it as before."""
+    settings.MEDIA_ROOT = tmp_path
+    (tmp_path / "branding").mkdir()
+    svg = b'<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'
+    (tmp_path / "branding" / "logo.svg").write_bytes(svg)
+    (tmp_path / "branding" / "logo.png").write_bytes(b"\x89PNG\r\n\x1a\n")
+    for name, ctype in (("logo.svg", "image/svg+xml"), ("logo.png", "image/png")):
+        r = Client().get(f"/branding/{name}")
+        assert r.status_code == 200 and r["Content-Type"] == ctype
+        policy = [p.strip() for p in r["Content-Security-Policy"].split(";")]
+        assert "default-src 'none'" in policy and "sandbox" in policy
+        assert not any(p.startswith("script-src") for p in policy)

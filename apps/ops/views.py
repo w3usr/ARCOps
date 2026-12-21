@@ -311,6 +311,9 @@ def branding_file(request, name):
     ctype = mimetypes.guess_type(safe)[0] or "application/octet-stream"
     resp = FileResponse(path.open("rb"), content_type=ctype)
     resp["Cache-Control"] = "public, max-age=86400"
+    # An SVG opened by its own URL is a page on this site; this keeps any script in it from
+    # running, for files already uploaded too. An <img> and the PDF read the file unaffected.
+    resp["Content-Security-Policy"] = "default-src 'none'; style-src 'unsafe-inline'; sandbox"
     return resp
 
 
